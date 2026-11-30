@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useActionState, useMemo, useState } from "react";
 import { BladPola, idBledu, maBlad } from "@/components/BladPola";
 import { KomunikatFormularza } from "@/components/KomunikatFormularza";
@@ -58,7 +59,16 @@ const KLASA_POLA =
 const KLASA_ETYKIETY = "block text-[13px] font-semibold text-[#3E3344] mb-1";
 
 export function ModeracjaScreen({ pozycje, statystyki, firmy, przejecia }: ModeracjaScreenProps) {
-  const [zakladka, setZakladka] = useState<Zakladka>("kolejka");
+  const searchParams = useSearchParams();
+  const zadanaZakladka = searchParams.get("zakladka");
+  const poczatkowaZakladka: Zakladka =
+    zadanaZakladka === "firmy" ||
+    zadanaZakladka === "przejecia" ||
+    zadanaZakladka === "dodaj-ogloszenie" ||
+    zadanaZakladka === "imprezy-zlecenia"
+      ? zadanaZakladka
+      : "kolejka";
+  const [zakladka, setZakladka] = useState<Zakladka>(poczatkowaZakladka);
 
   const [stanDecyzji, akcjaDecyzji, czekaDecyzja] = useActionState(
     rozstrzygnijZgloszenie,
