@@ -35,8 +35,8 @@ export function ZleceniaScreen({ zlecenia, kryteria, pelnyZakres }: ZleceniaScre
               Giełda zleceń
             </h1>
             <p className="m-0 text-[17px] leading-[1.6] text-[#3E3344] max-w-[70ch]">
-              Klient opisuje raz, czego szuka. Firmy odpowiadają ceną. Zlecenia są anonimowe do
-              momentu, w którym klient sam doda ofertę do krótkiej listy.
+              Aktualne zapytania od osób organizujących wesela, przyjęcia rodzinne i wydarzenia
+              firmowe. Wybierz zlecenie ze swojego regionu i przedstaw swoją propozycję.
             </p>
           </div>
           <div className="shrink-0 text-left md:text-right">
@@ -156,7 +156,7 @@ export function ZleceniaScreen({ zlecenia, kryteria, pelnyZakres }: ZleceniaScre
                       </div>
                     ) : (
                       <div className="text-[13px] text-[#8B7F91] font-semibold italic">
-                        w abonamencie
+                        dla firm z katalogu
                       </div>
                     )}
                   </div>
@@ -180,8 +180,8 @@ export function ZleceniaScreen({ zlecenia, kryteria, pelnyZakres }: ZleceniaScre
 
                 {zlecenie.opis.rodzaj === "brak" && (
                   <p className="m-0 mb-5 text-[15px] leading-[1.7] text-[#6A5C70] max-w-[78ch]">
-                    Opis wydarzenia widzą firmy z katalogu. Zlecenia są anonimowe, więc klient
-                    opisuje je raz, a nie każdemu z osobna.
+                    Szczegółowy opis wydarzenia oraz budżet są dostępne dla firm zarejestrowanych w
+                    katalogu Gościnnie.
                   </p>
                 )}
 
@@ -193,24 +193,21 @@ export function ZleceniaScreen({ zlecenia, kryteria, pelnyZakres }: ZleceniaScre
                     >
                       Zobacz i złóż ofertę
                     </Link>
-                    <span className="text-[13px] text-[#6A5C70]">
-                      Jedna oferta na zlecenie. Konkurencja nie widzi Twojej ceny.
-                    </span>
                   </div>
                 ) : (
                   <div className="border border-[#E2D5CA] rounded-[14px] bg-[#F2E9E2] p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div>
                       <div className="text-[15px] font-bold text-[#241C2B] mb-1">
                         {zlecenie.opis.rodzaj === "zajawka"
-                          ? "Widzisz początek opisu wydarzenia"
-                          : "Pełny opis i budżet w abonamencie"}
+                          ? "Podgląd opisu wydarzenia"
+                          : "Pełne szczegóły dla firm z katalogu"}
                       </div>
                       <div className="text-[13px] text-[#55485A]">
-                        Pełny opis, budżet i składanie ofert są dla firm z abonamentem.
+                        Dodaj bezpłatnie swoją firmę, aby widzieć pełne zapytania i składać oferty.
                       </div>
                     </div>
                     <Link
-                      href="/dla-firm"
+                      href="/rejestracja-firmy"
                       className="shrink-0 text-[14px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors rounded-[10px] px-5 py-2.5 border-0 cursor-pointer shadow-2xs"
                     >
                       Dodaj firmę bezpłatnie
@@ -222,45 +219,35 @@ export function ZleceniaScreen({ zlecenia, kryteria, pelnyZakres }: ZleceniaScre
           )}
         </div>
 
-        {/* Aside: Information for Vendors */}
+        {/* Aside: Actions for Clients & Vendors */}
         <aside className="w-full lg:w-[360px] shrink-0 sticky top-6 space-y-5">
           <div className="border border-[#E2D5CA] rounded-[18px] bg-white p-6 shadow-xs">
-            <h3 className="font-fraunces text-[20px] font-medium mb-3">Zasady anonimowej giełdy</h3>
-            <ul className="text-[14px] text-[#3E3344] leading-[1.6] space-y-2.5 pl-4 m-0 mb-5">
-              <li>Klient opisuje wydarzenie raz, bez dzwonienia po 20 numerach.</li>
-              <li>Firmy nie widzą wzajemnie swoich cen ani liczby zgłoszeń.</li>
-              <li>Limit 10 ofert na jedno zlecenie — zyskują najszybsi.</li>
-              <li>Dane kontaktowe klienta odblokowują się, gdy doda Cię do krótkiej listy.</li>
-            </ul>
-            <div className="border-t border-[#EFE5DD] pt-4">
-              <div className="text-[13px] font-bold text-[#6A5C70] mb-1 uppercase tracking-wider">
-                Czas powiadomień według planu:
-              </div>
-              <div className="text-[13px] text-[#3E3344] space-y-1">
-                <div>
-                  Wyróżniony: <strong>natychmiast (0 min)</strong>
-                </div>
-                <div>
-                  Pełny: <strong>po 15 minutach</strong>
-                </div>
-                <div>
-                  Start: <strong>po 60 minutach</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="border border-[#E2D5CA] rounded-[18px] bg-[#FAF6F2] p-6 shadow-2xs">
-            <h4 className="font-fraunces text-[18px] font-medium mb-2">Sam szukasz wykonawcy?</h4>
-            <p className="text-[14px] text-[#55485A] leading-[1.5] mb-4">
-              Jako właściciel lokalu możesz potrzebować DJ-a, fotografa lub dekoratora na własne
-              wydarzenie.
+            <h3 className="font-fraunces text-[21px] font-medium mb-2">Organizujesz przyjęcie?</h3>
+            <p className="text-[14px] text-[#55485A] leading-[1.6] m-0 mb-5">
+              Wystaw bezpłatne ogłoszenie ze swoim terminem i oczekiwaniami, a wolne lokale i
+              usługodawcy sami prześlą Ci wyceny do porównania.
             </p>
             <Link
               href="/dodaj-zlecenie"
-              className="w-full text-center text-[14px] font-bold text-[#241C2B] bg-white border border-[#241C2B] hover:bg-[#241C2B] hover:text-white transition-colors rounded-[10px] py-2.5 cursor-pointer"
+              className="block w-full text-center text-[15px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors rounded-[12px] py-3.5 cursor-pointer shadow-2xs"
             >
-              Wystaw zlecenie bezpłatnie →
+              Wystaw zlecenie bezpłatnie
+            </Link>
+          </div>
+
+          <div className="border border-[#E2D5CA] rounded-[18px] bg-[#FAF6F2] p-6 shadow-2xs">
+            <h4 className="font-fraunces text-[19px] font-medium mb-2">
+              Prowadzisz salę lub usługi?
+            </h4>
+            <p className="text-[14px] text-[#55485A] leading-[1.6] m-0 mb-4">
+              Dołącz bezpłatnie do katalogu Gościnnie, przeglądaj zapytania ze swojej okolicy i
+              odpowiadaj bezpośrednio zainteresowanym klientom.
+            </p>
+            <Link
+              href="/rejestracja-firmy"
+              className="block w-full text-center text-[14px] font-bold text-[#241C2B] bg-white border border-[#241C2B] hover:bg-[#241C2B] hover:text-white transition-colors rounded-[10px] py-2.5 cursor-pointer"
+            >
+              Dodaj swoją firmę →
             </Link>
           </div>
         </aside>

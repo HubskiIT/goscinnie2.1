@@ -108,12 +108,7 @@ export function RejestracjaKlientaScreen({ powrot }: { powrot?: string | null })
           </button>
         </form>
 
-        <p className="mt-6 mb-0 text-[13px] leading-[1.65] text-[#6A5C70]">
-          Po nieudanej próbie oba pola z hasłem wracają puste. Hasła nie odsyłamy z powrotem do
-          przeglądarki, bo trafiłoby do historii formularza i do pamięci podręcznej.
-        </p>
-
-        <p className="mt-4 mb-0 text-[15px] text-[#6A5C70]">
+        <p className="mt-6 mb-0 text-[15px] text-[#6A5C70]">
           Masz już konto?{" "}
           <Link href={adresLogowania} className="text-[#8A5405] underline hover:text-[#241C2B]">
             Zaloguj się

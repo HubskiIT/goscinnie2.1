@@ -16,8 +16,8 @@ export function KontaktScreen() {
           Kontakt
         </h1>
         <p className="m-0 mb-9 text-[17px] leading-[1.6] text-[#3E3344] max-w-[70ch]">
-          Serwis prowadzi jedna osoba, więc odpowiedź przychodzi od człowieka, zwykle w ciągu
-          jednego dnia roboczego. Nie mamy infolinii i nie udajemy, że mamy.
+          Masz pytanie dotyczące konta, wizytówki firmy lub działania serwisu? Napisz do nas —
+          odpowiadamy osobiście, zazwyczaj w ciągu jednego dnia roboczego.
         </p>
 
         <div className="flex flex-col lg:flex-row gap-6 items-start">
