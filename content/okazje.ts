@@ -36,7 +36,7 @@ export const OKAZJE: readonly Okazja[] = [
       "wodzirej",
       "dekoracje",
     ],
-    opis: "",
+    opis: "Wybór miejsca na wesele decyduje o klimacie całego przyjęcia, logistyce gości i komforcie noclegu. Zwróć uwagę na układ sali, zaplecze gastronomiczne, dostępność parkingu lub ogrodu oraz możliwość rezerwacji noclegów na miejscu. W Gościnnie porównasz oferty sal, dworków i stodół bezpośrednio z właścicielami i dobierzesz sprawdzonych usługodawców na jeden termin.",
   },
   {
     slug: "komunia",
@@ -44,7 +44,7 @@ export const OKAZJE: readonly Okazja[] = [
     naCo: "komunię",
     rodzajeLokali: ["sala-bankietowa", "restauracja", "dwor-palac", "agroturystyka"],
     kategorieUslugodawcow: ["catering", "fotograf", "tort", "animator"],
-    opis: "",
+    opis: "Przyjęcie komunijne to zwykle kameralny lub średniej wielkości obiad rodzinny, w którym liczy się spokojna atmosfera, osobna sala lub wydzielona strefa oraz menu dopasowane zarówno do dorosłych, jak i dzieci. Warto też sprawdzić, czy lokal ma bezpieczną przestrzeń na zewnątrz i czy współpracuje z animatorem albo cukiernią.",
   },
   {
     slug: "chrzciny",
@@ -52,7 +52,7 @@ export const OKAZJE: readonly Okazja[] = [
     naCo: "chrzciny",
     rodzajeLokali: ["restauracja", "sala-bankietowa", "agroturystyka"],
     kategorieUslugodawcow: ["catering", "fotograf", "tort"],
-    opis: "",
+    opis: "Na chrzciny najlepiej sprawdzają się restauracje i mniejsze sale bankietowe blisko kościoła lub domu, z łatwym dojazdem i udogodnieniami dla rodzin z małymi dziećmi. Przed rezerwacją zapytaj o wyłączność sali, czas trwania przyjęcia, wariant menu obiadowego oraz możliwość dostarczenia własnego tortu.",
   },
   {
     slug: "urodziny",
@@ -60,7 +60,7 @@ export const OKAZJE: readonly Okazja[] = [
     naCo: "urodziny",
     rodzajeLokali: ["restauracja", "klub", "sala-bankietowa", "ogrod-plener"],
     kategorieUslugodawcow: ["catering", "dj", "animator", "tort", "fotobudka"],
-    opis: "",
+    opis: "Urodziny możesz zorganizować zarówno jako uroczysty obiad w restauracji, jak i swobodną imprezę w klubie, sali bankietowej czy plenerze. Kluczowe jest dopasowanie przestrzeni do liczby gości, charakteru muzyki oraz zasad dotyczących własnego alkoholu, dekoracji i godzin zakończenia zabawy.",
   },
   {
     slug: "osiemnastka",
@@ -68,7 +68,7 @@ export const OKAZJE: readonly Okazja[] = [
     naCo: "osiemnastkę",
     rodzajeLokali: ["klub", "sala-bankietowa", "restauracja"],
     kategorieUslugodawcow: ["dj", "fotobudka", "barman", "tort"],
-    opis: "",
+    opis: "Osiemnastka wymaga miejsca, które zapewnia dobrą akustykę, parkiet do tańca i jasne zasady organizacyjne dla imprez młodzieżowych. Zwróć uwagę na dostępność ochrony, nagłośnienia, oświetlenia oraz możliwość zamówienia DJ-a, barmana lub fotobudki bez ukrytych opłat dodatkowych.",
   },
   {
     slug: "rocznica",
@@ -76,7 +76,7 @@ export const OKAZJE: readonly Okazja[] = [
     naCo: "rocznicę",
     rodzajeLokali: ["restauracja", "dwor-palac", "sala-bankietowa"],
     kategorieUslugodawcow: ["catering", "fotograf", "zespol-muzyczny", "tort"],
-    opis: "",
+    opis: "Rocznica ślubu lub jubileusz rodzinny to okazja, przy której ważna jest elegancka oprawa, dopracowana kuchnia i spokojna przestrzeń do rozmów. Wybierając restaurację, dworek lub salę bankietową, sprawdź dostępność muzyki na żywo, menu degustacyjnego oraz możliwość przygotowania pamiątkowej sesji zdjęciowej.",
   },
   {
     slug: "stypa",
@@ -84,7 +84,7 @@ export const OKAZJE: readonly Okazja[] = [
     naCo: "stypę",
     rodzajeLokali: ["restauracja", "sala-bankietowa"],
     kategorieUslugodawcow: ["catering"],
-    opis: "",
+    opis: "Organizacja stypy wymaga sprawnej, dyskretnej obsługi i lokalu położonego w dogodnym miejscu dla przyjezdnych gości. Najważniejsze są szybka dostępność terminu, wydzielona, cicha sala oraz prosty, tradycyjny zestaw obiadowy z kawą i ciastem, bez zbędnych formalności.",
   },
   {
     slug: "spotkanie-firmowe",
@@ -92,7 +92,7 @@ export const OKAZJE: readonly Okazja[] = [
     naCo: "spotkanie firmowe",
     rodzajeLokali: ["sala-konferencyjna", "hotel", "restauracja", "dwor-palac"],
     kategorieUslugodawcow: ["catering", "fotograf", "transport"],
-    opis: "",
+    opis: "Przy spotkaniu firmowym, szkoleniu lub kolacji integracyjnej liczy się zaplecze techniczne (projektor, nagłośnienie, szybkie Wi-Fi), dogodny dojazd oraz możliwość wystawienia faktury VAT. W jednym miejscu porównasz lokale z cateringiem i dodatkowymi usługami, takimi jak transport czy obsługa fotograficzna.",
   },
   {
     slug: "wigilia-firmowa",
@@ -100,7 +100,7 @@ export const OKAZJE: readonly Okazja[] = [
     naCo: "wigilię firmową",
     rodzajeLokali: ["restauracja", "sala-bankietowa", "hotel", "dwor-palac"],
     kategorieUslugodawcow: ["catering", "dj", "fotograf", "transport"],
-    opis: "",
+    opis: "Wigilia firmowa łączy świąteczną kolację z integracją zespołu, dlatego warto szukać lokali z wyłącznością sali, tradycyjnym lub nowoczesnym menu wigilijnym i opcją oprawy muzycznej. Grudniowe terminy rozchodzą się szybko, więc wystawienie jednego zlecenia pozwala od razu zebrać oferty od wolnych obiektów.",
   },
   {
     slug: "andrzejki",
@@ -108,7 +108,7 @@ export const OKAZJE: readonly Okazja[] = [
     naCo: "andrzejki",
     rodzajeLokali: ["klub", "restauracja", "sala-bankietowa", "stodola"],
     kategorieUslugodawcow: ["dj", "barman", "fotobudka"],
-    opis: "",
+    opis: "Andrzejki to wieczór nastawiony na zabawę taneczną i wspólną integrację, dlatego najlepiej sprawdzają się kluby, sale bankietowe, restauracje z parkietem oraz klimatyczne stodoły. Przed rezerwacją sprawdź, czy obiekt oferuje pakiet z DJ-em i cateringiem, czy pozwala na dowolną aranżację wieczoru.",
   },
   {
     slug: "sylwester",
@@ -116,7 +116,7 @@ export const OKAZJE: readonly Okazja[] = [
     naCo: "sylwestra",
     rodzajeLokali: ["klub", "hotel", "restauracja", "sala-bankietowa", "dwor-palac"],
     kategorieUslugodawcow: ["catering", "dj", "zespol-muzyczny", "barman"],
-    opis: "",
+    opis: "Na przyjęcie sylwestrowe warto szukać miejsca z pełną obsługą gastronomiczną, dobrą muzyką na żywo lub DJ-em oraz — przy większej liczbie gości spoza miasta — z bazą noclegową. W Gościnnie porównasz zarówno propozycje kameralnych kolacji, jak i dużych bali sylwestrowych bezpośrednio od organizatorów.",
   },
 ] as const;
 

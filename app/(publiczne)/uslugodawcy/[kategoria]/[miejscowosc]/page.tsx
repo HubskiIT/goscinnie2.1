@@ -8,7 +8,8 @@ import { pobierzUslugodawcow } from "@/content/ogloszenia";
 import { widzZZadania } from "@/lib/auth/widz";
 import { uslugodawcyZBazy } from "@/lib/katalog";
 import { metadaneStrony } from "@/lib/metadane";
-import { uslugodawcyWg } from "@/lib/trasy";
+import { okruszkiJsonLd } from "@/lib/seo";
+import { TRASY, uslugodawcyWg } from "@/lib/trasy";
 
 interface Props {
   params: Promise<{ kategoria: string; miejscowosc: string }>;
@@ -26,14 +27,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function Strona({ params }: Props) {
-  const { kategoria: slugKategorii } = await params;
+  const { kategoria: slugKategorii, miejscowosc } = await params;
   const kategoria = pobierzKategorie_(slugKategorii);
   if (!kategoria) notFound();
   const zBazy = await uslugodawcyZBazy(await widzZZadania(await headers()));
+  const nazwaMiejsca = nazwaMiejscowosci(miejscowosc);
+  const jsonLd = okruszkiJsonLd([
+    { nazwa: "Gościnnie", sciezka: TRASY.glowna },
+    { nazwa: "Usługodawcy", sciezka: TRASY.uslugodawcy },
+    {
+      nazwa: `${kategoria.nazwa}: ${nazwaMiejsca}`,
+      sciezka: uslugodawcyWg(kategoria.slug, miejscowosc),
+    },
+  ]);
+
   return (
-    <UslugodawcyScreen
-      uslugodawcy={[...zBazy, ...pobierzUslugodawcow()]}
-      kategoria={kategoria.slug}
-    />
+    <>
+      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      <UslugodawcyScreen
+        uslugodawcy={[...zBazy, ...pobierzUslugodawcow()]}
+        kategoria={kategoria.slug}
+      />
+    </>
   );
 }

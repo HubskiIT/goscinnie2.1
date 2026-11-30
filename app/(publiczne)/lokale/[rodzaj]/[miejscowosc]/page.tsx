@@ -7,7 +7,8 @@ import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
 import { widzZZadania } from "@/lib/auth/widz";
 import { lokaleZBazy } from "@/lib/katalog";
 import { metadaneStrony } from "@/lib/metadane";
-import { lokaleWg } from "@/lib/trasy";
+import { okruszkiJsonLd } from "@/lib/seo";
+import { lokaleWg, TRASY } from "@/lib/trasy";
 import type { KryteriaLokali } from "@/lib/wyszukiwanie";
 import { wyszukajLokale } from "@/lib/wyszukiwanie-serwer";
 
@@ -40,11 +41,23 @@ export default async function Strona({ params }: Props) {
     udogodnienia: [],
   };
   const zBazy = await lokaleZBazy(await widzZZadania(await headers()));
+  const jsonLd = okruszkiJsonLd([
+    { nazwa: "Gościnnie", sciezka: TRASY.glowna },
+    { nazwa: "Lokale", sciezka: TRASY.lokale },
+    {
+      nazwa: `${rodzaj.nazwaMnoga}: ${kryteria.miejscowosc}`,
+      sciezka: lokaleWg(rodzaj.slug, miejscowosc),
+    },
+  ]);
+
   return (
-    <LokaleScreen
-      lokale={wyszukajLokale(kryteria, zBazy)}
-      kryteria={kryteria}
-      okolica={kryteria.miejscowosc}
-    />
+    <>
+      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      <LokaleScreen
+        lokale={wyszukajLokale(kryteria, zBazy)}
+        kryteria={kryteria}
+        okolica={kryteria.miejscowosc}
+      />
+    </>
   );
 }

@@ -28,17 +28,27 @@ export default async function Strona() {
   ]);
 
   const adres = adresAplikacji();
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: "Gościnnie",
-    url: adres,
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `${adres}/lokale?miejscowosc={search_term_string}`,
-      "query-input": "required name=search_term_string",
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Gościnnie",
+      url: adres,
+      potentialAction: {
+        "@type": "SearchAction",
+        target: `${adres}/lokale?miejscowosc={search_term_string}`,
+        "query-input": "required name=search_term_string",
+      },
     },
-  };
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "Gościnnie",
+      url: adres,
+      description:
+        "Katalog sal, lokali i usługodawców na wesela, komunie, chrzciny, osiemnastki i przyjęcia firmowe bez prowizji od umów.",
+    },
+  ];
 
   return (
     <>
