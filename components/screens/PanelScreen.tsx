@@ -52,7 +52,9 @@ export function PanelScreen({ firmy, poPublikacji, moderator }: PanelScreenProps
           role="status"
           className="m-0 mb-8 max-w-[720px] rounded-[12px] border border-[#C7D6C8] bg-[#E7EDE7] p-4 text-[15px] leading-[1.6] text-[#3F5142]"
         >
-          Gotowe. Firma jest w katalogu i klienci mogą ją znaleźć w wyszukiwarce.
+          {firmy.some((f) => f.stanModeracji.rodzaj === "czeka")
+            ? "Zapisano. Twój wpis trafił do sprawdzenia — odezwiemy się mailem, gdy pojawi się w katalogu."
+            : "Gotowe. Firma jest w katalogu i klienci mogą ją znaleźć w wyszukiwarce."}
         </p>
       ) : null}
 

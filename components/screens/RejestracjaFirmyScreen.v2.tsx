@@ -2,7 +2,7 @@
 
 import { Check, Headphones, Landmark, Lock, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import { BladPola, idBledu, maBlad } from "@/components/BladPola";
 import { KomunikatFormularza } from "@/components/KomunikatFormularza";
@@ -122,6 +122,7 @@ export function RejestracjaFirmyScreen({
   /** Pozycje „co jest w cenie”, w kolejności. Puste przy lokalu. */
   wCenie?: readonly string[];
 }) {
+  const router = useRouter();
   const searchParams = useSearchParams();
 
   // Krok wznowienia wynika ze stanu szkicu; `?krok=` wolno spełnić tylko w tył.
@@ -206,6 +207,9 @@ export function RejestracjaFirmyScreen({
       ? pobierzRodzajeLokali().map((r) => ({ slug: r.slug, nazwa: r.nazwa }))
       : pobierzKategorie().map((k) => ({ slug: k.slug, nazwa: k.nazwa }));
 
+  /** Rodzaj firmy wynikający z bieżącego wyboru w kreatorze (działa również przed pierwszym przeładowaniem szkicu). */
+  const rodzajFirmy: "venue" | "service" = accountType === "lokal" ? "venue" : "service";
+
   // W podsumowaniu pokazujemy nazwę kategorii, nie jej slug: „Sala weselna",
   // a nie „sala-weselna".
   const nazwaKategorii = wybor.find((pozycja) => pozycja.slug === category)?.nazwa ?? category;
@@ -222,7 +226,10 @@ export function RejestracjaFirmyScreen({
 
       const wynik = await zapiszKrokKategoria(STAN_POCZATKOWY, formData);
       setStanKroku(wynik);
-      if (wynik.status === "zapisano") setStep(3);
+      if (wynik.status === "zapisano") {
+        setStep(3);
+        router.refresh();
+      }
     });
   };
 
@@ -316,12 +323,15 @@ export function RejestracjaFirmyScreen({
 
     startTransition(async () => {
       const wynik =
-        szkic?.rodzaj === "venue"
+        rodzajFirmy === "venue"
           ? await zapiszKrokSzczegolowLokalu(STAN_POCZATKOWY, formData)
           : await zapiszKrokSzczegolowUslugodawcy(STAN_POCZATKOWY, formData);
 
       setStanKroku(wynik);
-      if (wynik.status === "zapisano") setStep(6);
+      if (wynik.status === "zapisano") {
+        setStep(6);
+        router.refresh();
+      }
     });
   };
 
@@ -612,7 +622,9 @@ export function RejestracjaFirmyScreen({
                       required
                       minLength={2}
                       maxLength={120}
-                      placeholder="Dwór Pod Lipami"
+                      placeholder={
+                        accountType === "lokal" ? "Dwór Pod Lipami" : "Studio Światłocień"
+                      }
                       {...opisBledu("nazwa")}
                       className="w-full border border-[#D9CCC2] rounded-[10px] p-3 text-[#241C2B] outline-none focus:border-[#241C2B]"
                     />
@@ -646,7 +658,11 @@ export function RejestracjaFirmyScreen({
                     <BladPola stan={stanKroku} pole="cityId" />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div
+                    className={
+                      accountType === "lokal" ? "grid grid-cols-2 gap-4" : "grid grid-cols-1 gap-4"
+                    }
+                  >
                     <div>
                       <label
                         htmlFor="priceFrom"
@@ -666,39 +682,41 @@ export function RejestracjaFirmyScreen({
                         inputMode="decimal"
                         value={priceFrom}
                         onChange={(e) => setPriceFrom(e.target.value)}
-                        placeholder="180"
+                        placeholder={accountType === "lokal" ? "180" : "2500"}
                         {...opisBledu("cenaOd")}
                         className="w-full border border-[#D9CCC2] rounded-[10px] p-3 text-[#241C2B] outline-none focus:border-[#241C2B]"
                       />
                       <p className="mt-1 text-[12px] text-[#6A5C70]">Sama kwota, bez „zł”.</p>
                       <BladPola stan={stanKroku} pole="cenaOd" />
                     </div>
-                    <div>
-                      <label
-                        htmlFor="capacity"
-                        className="block text-[14px] font-medium text-[#241C2B] mb-1.5"
-                      >
-                        Pojemność (osób)
-                      </label>
-                      <input
-                        id="capacity"
-                        type="text"
-                        inputMode="numeric"
-                        value={capacity}
-                        onChange={(e) => setCapacity(e.target.value)}
-                        placeholder="140 albo 40-140"
-                        {...opisBledu("pojemnoscMax")}
-                        className="w-full border border-[#D9CCC2] rounded-[10px] p-3 text-[#241C2B] outline-none focus:border-[#241C2B]"
-                      />
-                      <p className="mt-1 text-[12px] text-[#6A5C70]">
-                        Jedna liczba to maksimum, przedział to „od-do”.
-                      </p>
-                      {/* Dwa pola serwera, jedno pole na ekranie: przedział
-                          wpisuje się jednym polem, więc komunikat o minimum
-                          też musi tu trafić. */}
-                      <BladPola stan={stanKroku} pole="pojemnoscMax" />
-                      <BladPola stan={stanKroku} pole="pojemnoscMin" />
-                    </div>
+                    {accountType === "lokal" ? (
+                      <div>
+                        <label
+                          htmlFor="capacity"
+                          className="block text-[14px] font-medium text-[#241C2B] mb-1.5"
+                        >
+                          Pojemność (osób)
+                        </label>
+                        <input
+                          id="capacity"
+                          type="text"
+                          inputMode="numeric"
+                          value={capacity}
+                          onChange={(e) => setCapacity(e.target.value)}
+                          placeholder="140 albo 40-140"
+                          {...opisBledu("pojemnoscMax")}
+                          className="w-full border border-[#D9CCC2] rounded-[10px] p-3 text-[#241C2B] outline-none focus:border-[#241C2B]"
+                        />
+                        <p className="mt-1 text-[12px] text-[#6A5C70]">
+                          Jedna liczba to maksimum, przedział to „od-do”.
+                        </p>
+                        {/* Dwa pola serwera, jedno pole na ekranie: przedział
+                            wpisuje się jednym polem, więc komunikat o minimum
+                            też musi tu trafić. */}
+                        <BladPola stan={stanKroku} pole="pojemnoscMax" />
+                        <BladPola stan={stanKroku} pole="pojemnoscMin" />
+                      </div>
+                    ) : null}
                   </div>
 
                   <div className="space-y-3">
@@ -854,23 +872,27 @@ export function RejestracjaFirmyScreen({
               </form>
             )}
 
-            {step === 5 && szkic?.rodzaj != null && (
+            {step === 5 && (
               <form onSubmit={handleSubmitKrok5}>
                 <h2 className="font-fraunces text-[24px] font-medium mb-2">
-                  5. {szkic.rodzaj === "venue" ? "O lokalu" : "O usłudze"}
+                  5. {rodzajFirmy === "venue" ? "O lokalu" : "O usłudze"}
                 </h2>
                 <p className="text-[14px] text-[#6A5C70] mb-6">
-                  {szkic.rodzaj === "venue"
+                  {rodzajFirmy === "venue"
                     ? "Odpowiedzi, o które klienci dopytują telefonicznie. Każda z nich to jedna rozmowa mniej."
                     : "To, o co klienci pytają zaraz po cenie. Każda odpowiedź to jedna rozmowa mniej."}
                 </p>
 
                 <KrokSzczegolow
-                  rodzaj={szkic.rodzaj}
+                  rodzaj={rodzajFirmy}
                   stan={stanKroku}
                   wartosci={wartosciSzczegolow}
                   wCenie={wCenie}
-                  braki={szkic.brakiSzczegolow}
+                  braki={
+                    Object.keys(wartosciSzczegolow).length > 0 || wCenie.length > 0
+                      ? (szkic?.brakiSzczegolow ?? [])
+                      : []
+                  }
                 />
 
                 <div className="flex justify-between mt-8">

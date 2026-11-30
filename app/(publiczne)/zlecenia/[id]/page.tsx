@@ -48,7 +48,7 @@ export default async function Strona({ params }: { params: Promise<{ id: string 
       budzetMin={budzetMin}
       budzetMax={budzetMax}
       jestAutorem={jestAutorem}
-      mozeZlozycOferte={widz.rodzaj === "firma" && widz.abonament}
+      mozeZlozycOferte={!jestAutorem && widz.rodzaj === "firma" && widz.abonament}
       oferty={oferty}
     />
   );

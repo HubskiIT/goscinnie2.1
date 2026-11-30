@@ -54,6 +54,11 @@ export type ZlecenieAutora = ZlecenieJawne & {
   liczbaOfert: number;
 };
 
+/** Zlecenie na liście `/moje` wraz z informacją, czy przeszło już moderację. */
+export type ZlecenieMoje = ZlecenieAutora & {
+  zaakceptowane: boolean;
+};
+
 export type ParametryListy = {
   limit: number;
   offset: number;
@@ -580,7 +585,7 @@ export async function utworzZlecenie(
  * Zlecenia zamknięte i wygasłe też wracają: dla autora to jego historia,
  * a nie śmieci do ukrycia.
  */
-export async function pobierzMojeZlecenia(widz: Widz): Promise<ZlecenieAutora[]> {
+export async function pobierzMojeZlecenia(widz: Widz): Promise<ZlecenieMoje[]> {
   upewnijSieZeGalazUprawnienIstnieje(widz, "pobierzMojeZlecenia");
 
   // Anonim nie ma własnych zleceń. Pusta lista, nie wyjątek: ekran panelu
@@ -603,6 +608,12 @@ export async function pobierzMojeZlecenia(widz: Widz): Promise<ZlecenieAutora[]>
       kontaktEmail: users.email,
       kontaktTelefon: users.phone,
       liczbaOfert: sql<number>`(select count(*)::int from ${bids} where ${bids.requestId} = ${requests.id})`,
+      zaakceptowane: sql<boolean>`exists (
+        select 1 from ${moderationSubmissions}
+        where ${moderationSubmissions.subjectKind} = 'request'
+          and ${moderationSubmissions.subjectId} = ${requests.id}
+          and ${moderationSubmissions.status} = 'approved'
+      )`,
     })
     .from(requests)
     .innerJoin(eventTypes, eq(requests.eventTypeId, eventTypes.id))

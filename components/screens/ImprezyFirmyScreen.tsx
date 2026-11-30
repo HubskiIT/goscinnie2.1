@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { BladPola, idBledu, maBlad } from "@/components/BladPola";
 import { KomunikatFormularza } from "@/components/KomunikatFormularza";
 import { PytaniaPomocnicze, type PytaniePomocnicze } from "@/components/PytaniaPomocnicze";
@@ -50,8 +50,30 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
    * „dodaj imprezę”.
    */
   const [otwartyFormularz, setOtwarty] = useState(false);
+  const [nazwa, setNazwa] = useState("");
   const [okazja, setOkazja] = useState("");
+  const [innaOkazja, setInnaOkazja] = useState("");
+  const [data, setData] = useState("");
+  const [godzinaOd, setGodzinaOd] = useState("");
+  const [godzinaDo, setGodzinaDo] = useState("");
+  const [cenaBiletu, setCenaBiletu] = useState("");
   const [opis, setOpis] = useState("");
+  const [dlaDoroslych, setDlaDoroslych] = useState(false);
+
+  useEffect(() => {
+    if (stan.status === "informacja" && stan.waga !== "ostrzezenie") {
+      setOtwarty(false);
+      setNazwa("");
+      setOkazja("");
+      setInnaOkazja("");
+      setData("");
+      setGodzinaOd("");
+      setGodzinaDo("");
+      setCenaBiletu("");
+      setOpis("");
+      setDlaDoroslych(false);
+    }
+  }, [stan]);
 
   return (
     <main className="w-full max-w-[1100px] mx-auto px-6 sm:px-12 pt-12 pb-20 bg-[#FBF7F4] text-[#241C2B]">
@@ -123,6 +145,8 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
               type="text"
               required
               maxLength={120}
+              value={nazwa}
+              onChange={(e) => setNazwa(e.currentTarget.value)}
               placeholder="np. Sylwester w stodole"
               aria-invalid={maBlad(stan, "nazwa")}
               aria-describedby={maBlad(stan, "nazwa") ? idBledu("nazwa") : undefined}
@@ -167,6 +191,8 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
                 type="text"
                 required
                 maxLength={MAKS_ZNAKOW_INNEJ_OKAZJI}
+                value={innaOkazja}
+                onChange={(e) => setInnaOkazja(e.currentTarget.value)}
                 placeholder="np. wieczór jazzowy, turniej skata"
                 aria-invalid={maBlad(stan, "innaOkazja")}
                 aria-describedby={maBlad(stan, "innaOkazja") ? idBledu("innaOkazja") : undefined}
@@ -186,6 +212,8 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
                 name="data"
                 type="date"
                 required
+                value={data}
+                onChange={(e) => setData(e.currentTarget.value)}
                 aria-invalid={maBlad(stan, "data")}
                 aria-describedby={maBlad(stan, "data") ? idBledu("data") : undefined}
                 className={KLASA_POLA}
@@ -202,6 +230,8 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
                 name="godzinaOd"
                 type="time"
                 required
+                value={godzinaOd}
+                onChange={(e) => setGodzinaOd(e.currentTarget.value)}
                 aria-invalid={maBlad(stan, "godzinaOd")}
                 aria-describedby={maBlad(stan, "godzinaOd") ? idBledu("godzinaOd") : undefined}
                 className={KLASA_POLA}
@@ -211,12 +241,14 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
 
             <div className="flex flex-col gap-2">
               <label htmlFor="i-do" className={KLASA_ETYKIETY}>
-                Koniec
+                Koniec <span className="font-normal text-[#6A5C70]">(opcjonalnie)</span>
               </label>
               <input
                 id="i-do"
                 name="godzinaDo"
                 type="time"
+                value={godzinaDo}
+                onChange={(e) => setGodzinaDo(e.currentTarget.value)}
                 aria-invalid={maBlad(stan, "godzinaDo")}
                 aria-describedby={maBlad(stan, "godzinaDo") ? idBledu("godzinaDo") : undefined}
                 className={KLASA_POLA}
@@ -238,6 +270,8 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
               type="number"
               inputMode="numeric"
               min={0}
+              value={cenaBiletu}
+              onChange={(e) => setCenaBiletu(e.currentTarget.value)}
               placeholder="zostaw puste przy wstępie wolnym"
               aria-invalid={maBlad(stan, "cenaBiletu")}
               aria-describedby={maBlad(stan, "cenaBiletu") ? idBledu("cenaBiletu") : undefined}
@@ -275,7 +309,13 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
           </div>
 
           <label className="flex items-center gap-2.5 text-[15px] text-[#3E3344]">
-            <input type="checkbox" name="dlaDoroslych" className="w-4 h-4" />
+            <input
+              type="checkbox"
+              name="dlaDoroslych"
+              checked={dlaDoroslych}
+              onChange={(e) => setDlaDoroslych(e.currentTarget.checked)}
+              className="w-4 h-4"
+            />
             Impreza tylko dla dorosłych
           </label>
 
