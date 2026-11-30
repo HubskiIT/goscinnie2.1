@@ -540,7 +540,7 @@ export function ProfilScreen({ lokal }: ProfilScreenProps) {
                 ✓ Zapytanie jest w 100% bezpłatne i nie zobowiązuje
               </p>
               <Link
-                href="/f/dwor-pod-lipami/zapytanie"
+                href={`/f/${lokal.slug}/zapytanie`}
                 className="w-full text-[16px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors border-0 rounded-[12px] p-4 cursor-pointer shadow-sm text-center"
               >
                 Zapytaj o ofertę
@@ -575,7 +575,7 @@ export function ProfilScreen({ lokal }: ProfilScreenProps) {
           </div>
         </div>
         <Link
-          href="/f/dwor-pod-lipami/zapytanie"
+          href={`/f/${lokal.slug}/zapytanie`}
           className="text-[15px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors border-0 rounded-[10px] px-6 py-3 cursor-pointer shadow-xs"
         >
           Zapytaj o ofertę

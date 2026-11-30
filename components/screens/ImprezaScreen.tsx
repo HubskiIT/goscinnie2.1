@@ -279,14 +279,6 @@ export function ImprezaScreen({ impreza, lokal }: ImprezaScreenProps) {
             </div>
             <div className="h-[1px] bg-[#EFE5DD]" />
 
-            <div className="flex items-center justify-between text-[15px]">
-              <span className="text-[#6A5C70]">Wolne miejsca</span>
-              <strong className="font-bold">24 z 120</strong>
-            </div>
-            <div className="h-2 rounded-full bg-[#EFE5DD] overflow-hidden">
-              <div className="w-[80%] h-full bg-[#5E7360]" />
-            </div>
-
             <div className="flex gap-3">
               <div className="grow flex flex-col gap-2">
                 <label htmlFor="i-osoby" className="text-[13px] text-[#6A5C70]">
@@ -340,12 +332,12 @@ export function ImprezaScreen({ impreza, lokal }: ImprezaScreenProps) {
               </strong>
             </div>
 
-            <button
-              type="button"
-              className="text-[16px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors border-0 rounded-[12px] p-4 cursor-pointer shadow-sm text-center"
+            <Link
+              href={`/f/${lokal.slug}/zapytanie`}
+              className="block text-[16px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors border-0 rounded-[12px] p-4 cursor-pointer shadow-sm text-center"
             >
-              Zarezerwuj miejsca
-            </button>
+              Zapytaj o miejsca w lokalu
+            </Link>
 
             <p className="m-0 text-[13px] leading-[1.6] text-[#6A5C70]">
               Rezerwację potwierdza lokal, płacisz na miejscu albo przelewem do niego. Serwis nie
@@ -354,24 +346,19 @@ export function ImprezaScreen({ impreza, lokal }: ImprezaScreenProps) {
           </div>
 
           <div className="mt-[18px] border border-[#E2D5CA] rounded-[20px] bg-[#F2E9E2] p-[22px]">
-            <div className="text-[15px] font-bold mb-2.5">Inne terminy tego miejsca</div>
+            <div className="text-[15px] font-bold mb-2">{lokal.nazwa}</div>
+            <p className="m-0 mb-3 text-[13px] text-[#55485A]">{lokal.miejscowosc}</p>
             <Link
-              href="/imprezy"
-              className="block text-left text-[14px] text-[#3E3344] hover:text-[#241C2B] py-2 border-b border-[#E2D5CA] bg-transparent border-0 border-b cursor-pointer w-full"
+              href={`/f/${lokal.slug}`}
+              className="block text-left text-[14px] text-[#8A5405] hover:text-[#241C2B] py-1.5 bg-transparent border-0 cursor-pointer font-semibold"
             >
-              Mikołajki, 6 grudnia
+              Zobacz cały profil lokalu →
             </Link>
             <Link
               href="/imprezy"
-              className="block text-left text-[14px] text-[#3E3344] hover:text-[#241C2B] py-2 border-b border-[#E2D5CA] bg-transparent border-0 border-b cursor-pointer w-full"
+              className="block text-left text-[14px] text-[#3E3344] hover:text-[#241C2B] pt-1.5 bg-transparent border-0 cursor-pointer"
             >
-              Sylwester w ogrodzie, 31 grudnia
-            </Link>
-            <Link
-              href="/f/dwor-pod-lipami"
-              className="block text-left text-[14px] text-[#8A5405] hover:text-[#241C2B] pt-2.5 bg-transparent border-0 cursor-pointer font-semibold"
-            >
-              Zobacz cały profil lokalu
+              Wszystkie zapowiedzi imprez
             </Link>
           </div>
         </aside>

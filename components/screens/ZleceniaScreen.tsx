@@ -1,13 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
-import { KomunikatFormularza } from "@/components/KomunikatFormularza";
 import { PasekFiltrow } from "@/components/PasekFiltrow";
 import { dataDluga, zlote } from "@/content/format";
-import { wyslijOferte } from "@/lib/akcje/formularze";
 import { type KryteriaZlecen, PARAMETRY_ZLECEN } from "@/lib/filtry";
-import { STAN_POCZATKOWY } from "@/lib/formularze";
 import type { ZlecenieDoPokazania } from "@/lib/zlecenia-widok";
 
 interface ZleceniaScreenProps {
@@ -23,15 +19,6 @@ interface ZleceniaScreenProps {
 }
 
 export function ZleceniaScreen({ zlecenia, kryteria, pelnyZakres }: ZleceniaScreenProps) {
-  const [stanOferty, akcjaOferty] = useActionState(wyslijOferte, STAN_POCZATKOWY);
-  const [offerModalOpen, setOfferModalOpen] = useState(false);
-  const [wybraneZlecenie, setWybraneZlecenie] = useState<ZlecenieDoPokazania | null>(null);
-  const [offerPrice, setOfferPrice] = useState("14 400 zł");
-  const [offerScope, setOfferScope] = useState(
-    "Menu komunijne 180 zł/osobę, sala balowa na wyłączność, ogród z placem zabaw, własny tort bez opłaty.",
-  );
-  const ZLECENIE = wybraneZlecenie ?? zlecenia[0];
-
   const sąFiltry =
     kryteria.okazja !== null ||
     kryteria.powiat !== null ||
@@ -200,16 +187,12 @@ export function ZleceniaScreen({ zlecenia, kryteria, pelnyZakres }: ZleceniaScre
 
                 {pelnyZakres ? (
                   <div className="flex flex-wrap items-center gap-4">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWybraneZlecenie(zlecenie);
-                        setOfferModalOpen(true);
-                      }}
+                    <Link
+                      href={`/zlecenia/${zlecenie.id}`}
                       className="text-[15px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors border-0 rounded-[12px] px-7 py-3.5 cursor-pointer shadow-xs"
                     >
-                      Złóż ofertę
-                    </button>
+                      Zobacz i złóż ofertę
+                    </Link>
                     <span className="text-[13px] text-[#6A5C70]">
                       Jedna oferta na zlecenie. Konkurencja nie widzi Twojej ceny.
                     </span>
@@ -219,7 +202,7 @@ export function ZleceniaScreen({ zlecenia, kryteria, pelnyZakres }: ZleceniaScre
                     <div>
                       <div className="text-[15px] font-bold text-[#241C2B] mb-1">
                         {zlecenie.opis.rodzaj === "zajawka"
-                          ? `Widzisz ${zlecenie.opis.tekst.length} znaków z ${zlecenie.opis.znakowWCalosci}`
+                          ? "Widzisz początek opisu wydarzenia"
                           : "Pełny opis i budżet w abonamencie"}
                       </div>
                       <div className="text-[13px] text-[#55485A]">
@@ -282,111 +265,6 @@ export function ZleceniaScreen({ zlecenia, kryteria, pelnyZakres }: ZleceniaScre
           </div>
         </aside>
       </section>
-
-      {/* Interactive Modal: Złóż ofertę */}
-      {offerModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-[20px] border border-[#E2D5CA] max-w-[560px] w-full p-7 sm:p-8 shadow-2xl relative">
-            <button
-              type="button"
-              onClick={() => setOfferModalOpen(false)}
-              className="absolute top-5 right-5 text-[20px] text-[#6A5C70] hover:text-[#241C2B] bg-transparent border-0 cursor-pointer"
-            >
-              ✕
-            </button>
-
-            <span className="text-[12px] font-bold tracking-wider uppercase text-[#5E7360] bg-[#E7EDE7] px-3 py-1 rounded-full mb-2 inline-block">
-              Zlecenie: {ZLECENIE?.okazja}, {ZLECENIE?.liczbaGosci} osób (powiat {ZLECENIE?.powiat})
-            </span>
-
-            <h2 className="font-fraunces text-[26px] font-medium mb-2">
-              Złóż ofertę swojemu klientowi
-            </h2>
-            <p className="text-[14px] text-[#6A5C70] mb-5">
-              Klient widzi wszystkie oferty obok siebie. Żadna inna firma nie zobaczy Twojej ceny.
-            </p>
-
-            <form action={akcjaOferty} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="o-cena"
-                  className="block text-[13px] font-bold text-[#6A5C70] uppercase mb-1"
-                >
-                  Cena łączna brutto za całe zamówienie
-                </label>
-                <input
-                  id="o-cena"
-                  name="o-cena"
-                  type="text"
-                  value={offerPrice}
-                  onChange={(e) => setOfferPrice(e.target.value)}
-                  required
-                  className="w-full border border-[#D9CCC2] rounded-[10px] p-3 text-[16px] font-semibold text-[#241C2B] outline-none focus:border-[#241C2B]"
-                />
-                <span className="text-[12px] text-[#8B7F91]">
-                  Budżet klienta wynosi: do 18 000 zł
-                </span>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="o-zakres"
-                  className="block text-[13px] font-bold text-[#6A5C70] uppercase mb-1"
-                >
-                  Zakres oferty i co zawiera cena
-                </label>
-                <textarea
-                  id="o-zakres"
-                  name="o-zakres"
-                  rows={3}
-                  value={offerScope}
-                  onChange={(e) => setOfferScope(e.target.value)}
-                  required
-                  className="w-full border border-[#D9CCC2] rounded-[10px] p-3 text-[14px] text-[#241C2B] outline-none focus:border-[#241C2B]"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="o-waznosc"
-                  className="block text-[13px] font-bold text-[#6A5C70] uppercase mb-1"
-                >
-                  Termin ważności oferty
-                </label>
-                <select
-                  id="o-waznosc"
-                  name="o-waznosc"
-                  className="w-full border border-[#D9CCC2] rounded-[10px] p-3 text-[14px] text-[#241C2B] outline-none focus:border-[#241C2B] bg-white"
-                >
-                  <option>Ważna przez 14 dni</option>
-                  <option>Ważna przez 7 dni</option>
-                  <option>Ważna przez 30 dni</option>
-                </select>
-              </div>
-
-              <div className="pt-3 flex gap-3">
-                <div className="mb-4">
-                  <KomunikatFormularza stan={stanOferty} />
-                </div>
-
-                <button
-                  type="submit"
-                  className="grow text-[15px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors border-0 rounded-[12px] p-3.5 cursor-pointer shadow-xs text-center"
-                >
-                  Wyślij ofertę do klienta
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOfferModalOpen(false)}
-                  className="text-[14px] text-[#6A5C70] hover:text-[#241C2B] border border-[#D9CCC2] rounded-[12px] px-5 py-3.5 bg-transparent cursor-pointer"
-                >
-                  Anuluj
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
