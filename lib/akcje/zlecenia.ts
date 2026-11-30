@@ -62,7 +62,9 @@ export async function dodajZlecenie(
    * w przeglądarce i wraca po założeniu konta.
    */
   const widz = await widzZZadania(await headers());
-  if (widz.rodzaj === "anonim") redirect(TRASY.rejestracja);
+  if (widz.rodzaj === "anonim") {
+    redirect(`${TRASY.rejestracjaKlienta}?powrot=${encodeURIComponent(TRASY.dodajZlecenie)}`);
+  }
 
   const zapis = await utworzZlecenie(widz, wynik.data);
 

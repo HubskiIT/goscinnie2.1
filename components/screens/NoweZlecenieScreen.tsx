@@ -109,13 +109,21 @@ const PYTANIA_ZLECENIA: readonly PytaniePomocnicze[] = [
   },
 ];
 
-export function NoweZlecenieScreen({ zalogowany }: { zalogowany: boolean }) {
+export function NoweZlecenieScreen({
+  zalogowany,
+  domyslnaOkazja = "",
+}: {
+  zalogowany: boolean;
+  domyslnaOkazja?: string;
+}) {
   const [stan, akcja, czeka] = useActionState(dodajZlecenie, STAN_POCZATKOWY);
   const [szkic, setSzkic] = useState<Szkic>({});
+  const [szkicZaladowany, setSzkicZaladowany] = useState(false);
 
   // Szkic czytamy po zamontowaniu, bo `sessionStorage` nie istnieje na serwerze.
   useEffect(() => {
     setSzkic(odczytajSzkic());
+    setSzkicZaladowany(true);
   }, []);
 
   /** Wartość pola: najpierw to, co odesłała nieudana walidacja, potem szkic. */
@@ -133,7 +141,7 @@ export function NoweZlecenieScreen({ zalogowany }: { zalogowany: boolean }) {
    * „Inną okazję” w liście i schowane pole na jej nazwę.
    */
   const [wybranaOkazjaRecznie, setWybranaOkazja] = useState<string | null>(null);
-  const wybranaOkazja = wybranaOkazjaRecznie ?? wartosc("okazja");
+  const wybranaOkazja = wybranaOkazjaRecznie ?? (wartosc("okazja") || domyslnaOkazja);
   const [opisReczny, setOpisReczny] = useState<string | null>(null);
   const wartoscOpisu = opisReczny ?? wartosc("opis");
 
@@ -161,7 +169,10 @@ export function NoweZlecenieScreen({ zalogowany }: { zalogowany: boolean }) {
             <p className="mb-7 rounded-[12px] border border-[#E2D5CA] bg-[#F2E9E2] p-4 text-[15px] leading-[1.6] text-[#3E3344]">
               Wypełnij spokojnie formularz. Do wysłania potrzebne jest konto, więc po kliknięciu
               „Opublikuj zlecenie" przeniesiemy Cię na{" "}
-              <Link href={TRASY.rejestracja} className="underline">
+              <Link
+                href={`${TRASY.rejestracjaKlienta}?powrot=${encodeURIComponent(TRASY.dodajZlecenie)}`}
+                className="underline"
+              >
                 rejestrację
               </Link>
               , a wpisane dane będą czekać.
@@ -193,7 +204,7 @@ export function NoweZlecenieScreen({ zalogowany }: { zalogowany: boolean }) {
                 id="z-okazja"
                 name="okazja"
                 required
-                defaultValue={wartosc("okazja")}
+                value={wybranaOkazja}
                 onChange={(zdarzenie) => setWybranaOkazja(zdarzenie.currentTarget.value)}
                 aria-invalid={maBlad(stan, "okazja")}
                 aria-describedby={maBlad(stan, "okazja") ? idBledu("okazja") : undefined}
@@ -291,6 +302,7 @@ export function NoweZlecenieScreen({ zalogowany }: { zalogowany: boolean }) {
                 nie miałoby czym go wypełnić.
               */}
               <PoleMiejscowosci
+                key={szkicZaladowany ? "szkic" : "start"}
                 nazwaPola="miejscowosc"
                 nazwaPolaId="cityId"
                 wartoscPoczatkowa={wartosc("miejscowosc")}

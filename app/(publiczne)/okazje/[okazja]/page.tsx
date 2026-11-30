@@ -107,7 +107,7 @@ export default async function Strona({ params }: Props) {
             Szukaj lokalu
           </Link>
           <Link
-            href="/dodaj-zlecenie"
+            href={`/dodaj-zlecenie?okazja=${okazja.slug}`}
             className="text-[16px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-[12px] px-6 py-3.5 hover:bg-[#241C2B] hover:text-white transition-colors"
           >
             Dodaj zlecenie

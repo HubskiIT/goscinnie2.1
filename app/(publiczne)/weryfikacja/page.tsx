@@ -29,6 +29,7 @@ export default function WeryfikacjaPage() {
 function Weryfikacja() {
   const searchParams = useSearchParams();
   const email = searchParams.get("email") ?? "";
+  const powrot = searchParams.get("powrot") ?? "";
   const [stan, akcja, czeka] = useActionState(zweryfikujEmail, STAN_POCZATKOWY);
   const [stanWysylki, akcjaWysylki, czekaWysylka] = useActionState(
     wyslijKodPonownie,
@@ -79,6 +80,7 @@ function Weryfikacja() {
 
         <form action={akcja}>
           <input type="hidden" name="email" value={email} />
+          {powrot ? <input type="hidden" name="powrot" value={powrot} /> : null}
 
           <div style={{ marginBottom: "24px" }}>
             <label

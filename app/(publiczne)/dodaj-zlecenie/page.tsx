@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { NoweZlecenieScreen } from "@/components/screens/NoweZlecenieScreen";
+import { OKAZJA_INNA, pobierzOkazje_ } from "@/content/okazje";
 import { widzZZadania } from "@/lib/auth/widz";
 import { metadaneStrony } from "@/lib/metadane";
 import { TRASY } from "@/lib/trasy";
@@ -17,8 +18,17 @@ export const metadata: Metadata = metadaneStrony({
  * żądania konta odbija większość z nich. Zapis i tak wymaga konta, czego
  * pilnują dwie bariery w `lib/akcje/zlecenia.ts` i `lib/db/queries/requests.ts`.
  */
-export default async function Strona() {
-  const widz = await widzZZadania(await headers());
+interface Props {
+  searchParams: Promise<{ okazja?: string }>;
+}
 
-  return <NoweZlecenieScreen zalogowany={widz.rodzaj !== "anonim"} />;
+export default async function Strona({ searchParams }: Props) {
+  const [widz, parametry] = await Promise.all([widzZZadania(await headers()), searchParams]);
+  const slugOkazji = parametry.okazja;
+  const domyslnaOkazja =
+    slugOkazji && (pobierzOkazje_(slugOkazji) || slugOkazji === OKAZJA_INNA.slug) ? slugOkazji : "";
+
+  return (
+    <NoweZlecenieScreen zalogowany={widz.rodzaj !== "anonim"} domyslnaOkazja={domyslnaOkazja} />
+  );
 }

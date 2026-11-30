@@ -12,7 +12,11 @@ export default async function LayoutPubliczny({ children }: { children: React.Re
 
   return (
     <>
-      <Header zalogowany={widz.rodzaj !== "anonim"} moderator={mozeModerowac(widz).wolno} />
+      <Header
+        zalogowany={widz.rodzaj !== "anonim"}
+        maFirme={widz.rodzaj === "firma"}
+        moderator={mozeModerowac(widz).wolno}
+      />
       {children}
       <Footer />
       <PasekMobilny />

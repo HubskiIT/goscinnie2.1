@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { RejestracjaKlientaScreen } from "@/components/screens/RejestracjaKlientaScreen";
 import { metadaneStrony } from "@/lib/metadane";
-import { TRASY } from "@/lib/trasy";
+import { bezpiecznyPowrot, TRASY } from "@/lib/trasy";
 
 export const metadata: Metadata = metadaneStrony({
   tytul: "Konto klienta",
@@ -9,6 +9,11 @@ export const metadata: Metadata = metadaneStrony({
   sciezka: TRASY.rejestracjaKlienta,
 });
 
-export default function Strona() {
-  return <RejestracjaKlientaScreen />;
+interface Props {
+  searchParams: Promise<{ powrot?: string }>;
+}
+
+export default async function Strona({ searchParams }: Props) {
+  const { powrot } = await searchParams;
+  return <RejestracjaKlientaScreen powrot={bezpiecznyPowrot(powrot)} />;
 }

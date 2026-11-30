@@ -67,7 +67,7 @@ export function PoleMiejscowosci({
   const [otwarta, setOtwarta] = useState(false);
   const [podswietlony, setPodswietlony] = useState(-1);
   const kontener = useRef<HTMLDivElement>(null);
-  const wybranoZListy = useRef(false);
+  const wybranoZListy = useRef(Boolean(idPoczatkowe || wartoscPoczatkowa));
 
   useEffect(() => {
     if (wybranoZListy.current) {

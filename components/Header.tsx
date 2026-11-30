@@ -17,6 +17,8 @@ interface HeaderProps {
    * zalogował, i nie dawał żadnej drogi do wylogowania.
    */
   zalogowany?: boolean;
+  /** Czy zalogowany użytkownik należy do firmy (kieruje na /panel zamiast /moje). */
+  maFirme?: boolean;
   /** Czy zalogowany użytkownik ma rolę moderatora. */
   moderator?: boolean;
 }
@@ -34,7 +36,12 @@ function wariantZeSciezki(sciezka: string): NonNullable<HeaderProps["variant"]> 
   return "public";
 }
 
-export function Header({ variant, zalogowany = false, moderator = false }: HeaderProps) {
+export function Header({
+  variant,
+  zalogowany = false,
+  maFirme = false,
+  moderator = false,
+}: HeaderProps) {
   const sciezka = usePathname();
   const uzytyWariant = variant ?? wariantZeSciezki(sciezka);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -392,10 +399,10 @@ export function Header({ variant, zalogowany = false, moderator = false }: Heade
                 Wiadomości
               </Link>
               <Link
-                href="/panel"
+                href={maFirme ? "/panel" : "/moje"}
                 className="text-[15px] text-[#4A3D50] hover:text-[#241C2B] cursor-pointer bg-transparent border-0 hidden sm:inline"
               >
-                Mój panel
+                {maFirme ? "Mój panel" : "Moje zlecenia"}
               </Link>
               {/*
                 Wylogowanie formularzem, nie odnośnikiem: unieważnia sesję po
@@ -420,8 +427,14 @@ export function Header({ variant, zalogowany = false, moderator = false }: Heade
                 Zaloguj się
               </Link>
               <Link
+                href="/rejestracja"
+                className="text-[15px] font-semibold text-[#241C2B] hover:text-[#8A5405] cursor-pointer bg-transparent border-0 hidden md:inline"
+              >
+                Załóż konto
+              </Link>
+              <Link
                 href="/rejestracja-firmy"
-                className="text-[14px] sm:text-[15px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-full px-4 sm:px-5 py-2 sm:py-[10px] hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-transparent hidden md:inline"
+                className="text-[14px] sm:text-[15px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-full px-4 sm:px-5 py-2 sm:py-[10px] hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-transparent hidden lg:inline"
               >
                 Dodaj swoją firmę
               </Link>

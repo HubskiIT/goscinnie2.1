@@ -26,7 +26,7 @@ export default async function LayoutPanelu({ children }: { children: React.React
 
   return (
     <>
-      <Header zalogowany moderator={mozeModerowac(widz).wolno} />
+      <Header zalogowany maFirme={widz.rodzaj === "firma"} moderator={mozeModerowac(widz).wolno} />
       {children}
     </>
   );

@@ -17,6 +17,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { czlonkostwoUzytkownika } from "@/lib/auth/firma";
 import { bledyZod, type StanFormularza } from "@/lib/formularze";
+import { bezpiecznyPowrot } from "@/lib/trasy";
 import { daneLogowania } from "@/lib/validators/konto";
 
 /** Dokąd trafia zalogowany człowiek, zależnie od tego, kim jest. */
@@ -28,8 +29,9 @@ const PO_ZALOGOWANIU = {
 } as const;
 
 /** Adres ekranu potwierdzania kodu. */
-function doWeryfikacji(email: string): string {
-  return `/weryfikacja?email=${encodeURIComponent(email)}`;
+function doWeryfikacji(email: string, powrot: string | null): string {
+  const baza = `/weryfikacja?email=${encodeURIComponent(email)}`;
+  return powrot ? `${baza}&powrot=${encodeURIComponent(powrot)}` : baza;
 }
 
 export async function zalogujSie(
@@ -41,6 +43,7 @@ export async function zalogujSie(
 
   if (!wynik.success) return bledyZod(wynik.error, wejscie);
 
+  const powrot = bezpiecznyPowrot(wejscie.powrot);
   let dokad: string;
 
   try {
@@ -58,7 +61,7 @@ export async function zalogujSie(
       asResponse: false,
     });
 
-    dokad = await gdziePoZalogowaniu(odpowiedz.user.id);
+    dokad = powrot ?? (await gdziePoZalogowaniu(odpowiedz.user.id));
   } catch (blad) {
     /*
      * Konto założone, ale adres niepotwierdzony.
@@ -69,7 +72,7 @@ export async function zalogujSie(
      * może dokończyć zakładanie konta.
      */
     if (niepotwierdzonyAdres(blad)) {
-      redirect(doWeryfikacji(wynik.data.email));
+      redirect(doWeryfikacji(wynik.data.email, powrot));
     }
 
     return odmowaLogowania(blad);

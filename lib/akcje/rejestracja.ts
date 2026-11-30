@@ -18,6 +18,7 @@ import { bledyZod, type StanFormularza } from "@/lib/formularze";
 import { wyslijKodPotwierdzeniaAdresu } from "@/lib/konto/kody";
 import type { Widz } from "@/lib/permissions";
 import { KONTAKT_EMAIL } from "@/lib/serwis";
+import { bezpiecznyPowrot } from "@/lib/trasy";
 import { daneRejestracjiFirmy, daneRejestracjiKlienta } from "@/lib/validators/konto";
 
 /** Widz na czas rejestracji: sesji jeszcze nie ma, bo konto dopiero powstaje. */
@@ -182,7 +183,11 @@ export async function zarejestrujKlienta(
   const wyslano = await wyslijKodPotwierdzeniaAdresu(email);
   if (!wyslano.ok) return kodNieWyszedl(email);
 
-  redirect(`/weryfikacja?email=${encodeURIComponent(email)}`);
+  const powrot = bezpiecznyPowrot(wejscie.powrot);
+  const celWeryfikacji = powrot
+    ? `/weryfikacja?email=${encodeURIComponent(email)}&powrot=${encodeURIComponent(powrot)}`
+    : `/weryfikacja?email=${encodeURIComponent(email)}`;
+  redirect(celWeryfikacji);
 }
 
 /**

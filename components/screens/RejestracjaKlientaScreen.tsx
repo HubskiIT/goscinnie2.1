@@ -16,8 +16,11 @@ import { TRASY } from "@/lib/trasy";
  * Trzy pola i nic więcej. Imię zbiera profil na /moje, bo tutaj byłoby
  * przeszkodą przed kontem, a nie informacją, która komukolwiek służy.
  */
-export function RejestracjaKlientaScreen() {
+export function RejestracjaKlientaScreen({ powrot }: { powrot?: string | null }) {
   const [stan, akcja, czeka] = useActionState(zarejestrujKlienta, STAN_POCZATKOWY);
+  const adresLogowania = powrot
+    ? `${TRASY.logowanie}?powrot=${encodeURIComponent(powrot)}`
+    : TRASY.logowanie;
 
   return (
     <section className="w-full max-w-[1440px] mx-auto bg-[#FBF7F4] text-[#241C2B] min-h-screen px-6 sm:px-12 md:px-[130px] pt-14 pb-16">
@@ -38,6 +41,7 @@ export function RejestracjaKlientaScreen() {
         </p>
 
         <form action={akcja} className="flex flex-col gap-4.5">
+          {powrot ? <input type="hidden" name="powrot" value={powrot} /> : null}
           <KomunikatFormularza stan={stan} />
 
           <div className="flex flex-col gap-2">
@@ -111,7 +115,7 @@ export function RejestracjaKlientaScreen() {
 
         <p className="mt-4 mb-0 text-[15px] text-[#6A5C70]">
           Masz już konto?{" "}
-          <Link href={TRASY.logowanie} className="text-[#8A5405] underline hover:text-[#241C2B]">
+          <Link href={adresLogowania} className="text-[#8A5405] underline hover:text-[#241C2B]">
             Zaloguj się
           </Link>
         </p>

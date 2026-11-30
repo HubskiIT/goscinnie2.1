@@ -35,7 +35,7 @@ import { bledyZod } from "@/lib/formularze";
 import { wyslijKodPotwierdzeniaAdresu } from "@/lib/konto/kody";
 import type { Widz } from "@/lib/permissions";
 import { KONTAKT_EMAIL } from "@/lib/serwis";
-import { trasaPoWeryfikacji } from "@/lib/trasy";
+import { bezpiecznyPowrot, trasaPoWeryfikacji } from "@/lib/trasy";
 import { daneWeryfikacji, daneWyslaniaKodu } from "@/lib/validators/konto";
 
 /** Widz na czas weryfikacji: ciasteczko sesji powstaje dopiero w odpowiedzi. */
@@ -88,7 +88,8 @@ export async function zweryfikujEmail(
 
   // Poza blokiem try: przekierowanie w Next.js działa przez wyjątek, więc
   // w środku zostałoby złapane jako błąd weryfikacji.
-  redirect(trasaPoWeryfikacji(rola));
+  const powrot = bezpiecznyPowrot(wejscie.powrot);
+  redirect(powrot ?? trasaPoWeryfikacji(rola));
 }
 
 /**

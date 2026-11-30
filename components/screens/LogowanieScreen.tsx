@@ -7,14 +7,21 @@ import { KomunikatFormularza } from "@/components/KomunikatFormularza";
 import { poprosONoweHaslo } from "@/lib/akcje/haslo";
 import { zalogujSie } from "@/lib/akcje/logowanie";
 import { STAN_POCZATKOWY } from "@/lib/formularze";
+import { bezpiecznyPowrot, TRASY } from "@/lib/trasy";
 
 export function LogowanieScreen() {
   const [stanLogowania, akcjaLogowania, czekaLogowanie] = useActionState(
     zalogujSie,
     STAN_POCZATKOWY,
   );
-  // Po udanej zmianie hasła wracamy tu z ?haslo=zmienione.
-  const haslZmienione = useSearchParams().get("haslo") === "zmienione";
+  // Po udanej zmianie hasła wracamy tu z ?haslo=zmienione; przy przekierowaniu
+  // z formularza zlecenia albo zapytania trzymamy ?powrot=...
+  const parametry = useSearchParams();
+  const haslZmienione = parametry.get("haslo") === "zmienione";
+  const powrot = bezpiecznyPowrot(parametry.get("powrot"));
+  const adresRejestracji = powrot
+    ? `${TRASY.rejestracjaKlienta}?powrot=${encodeURIComponent(powrot)}`
+    : TRASY.rejestracja;
   const [stanResetu, akcjaResetu, czekaReset] = useActionState(poprosONoweHaslo, STAN_POCZATKOWY);
   /** Czy pokazujemy pole na adres do resetu zamiast formularza logowania. */
   const [resetHasla, setResetHasla] = useState(false);
@@ -40,7 +47,8 @@ export function LogowanieScreen() {
             Zaloguj się
           </h1>
           <p className="m-0 mb-6 text-[15px] leading-[1.6] text-[#6A5C70]">
-            Panel dla firm z katalogu Gościnnie. Przeglądanie katalogu nie wymaga konta.
+            Zaloguj się do swojego konta klienta lub firmy w Gościnnie. Przeglądanie katalogu nie
+            wymaga konta.
           </p>
 
           {haslZmienione && !resetHasla ? (
@@ -99,6 +107,7 @@ export function LogowanieScreen() {
             </form>
           ) : (
             <form action={akcjaLogowania} className="flex flex-col gap-4.5">
+              {powrot ? <input type="hidden" name="powrot" value={powrot} /> : null}
               <KomunikatFormularza stan={stanLogowania} />
 
               <div className="flex flex-col gap-2">
@@ -174,7 +183,7 @@ export function LogowanieScreen() {
           </div>
 
           <Link
-            href="/rejestracja"
+            href={adresRejestracji}
             className="block w-full text-center text-[16px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-[12px] p-3.5 hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-white"
           >
             Załóż konto
