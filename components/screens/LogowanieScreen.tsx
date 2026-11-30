@@ -195,70 +195,28 @@ export function LogowanieScreen() {
           </p>
         </div>
 
-        {/* Right Security & Rules Explainer */}
+        {/* Right Quote Card */}
         <div className="grow w-full flex flex-col gap-5">
-          <div className="border border-[#E2D5CA] rounded-[20px] bg-[#F2E9E2] p-7 sm:p-8.5 shadow-sm">
-            <h2 className="m-0 mb-5 font-fraunces font-medium text-[26px]">
-              Co robimy z Twoimi danymi
-            </h2>
-            <div className="flex flex-col gap-5">
-              <div className="flex gap-3.5">
-                <svg
-                  aria-hidden="true"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#5E7360"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="shrink-0 mt-0.5"
-                >
-                  <path d="M12 3l7.5 3.4v5c0 4.4-3.1 8.2-7.5 9.4-4.4-1.2-7.5-5-7.5-9.4v-5z" />
-                  <polyline points="9 12 11.2 14.2 15.4 10" />
-                </svg>
-                <div>
-                  <div className="text-[15px] font-bold mb-1">
-                    Nikt nie zna Twojego hasła — nawet my
-                  </div>
-                  <div className="text-[14px] leading-[1.65] text-[#55485A]">
-                    Twoje hasło zapisujemy w bezpiecznej, zaszyfrowanej formie, dlatego nikt w
-                    serwisie nie może go odczytać. Jeśli go zapomnisz, po prostu ustawisz nowe.
-                    Nigdy też nie poprosimy Cię o hasło w mailu ani przez telefon.
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex gap-3.5">
-                <svg
-                  aria-hidden="true"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#5E7360"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="shrink-0 mt-0.5"
-                >
-                  <path d="M12 3l7.5 3.4v5c0 4.4-3.1 8.2-7.5 9.4-4.4-1.2-7.5-5-7.5-9.4v-5z" />
-                  <polyline points="9 12 11.2 14.2 15.4 10" />
-                </svg>
-                <div>
-                  <div className="text-[15px] font-bold mb-1">
-                    Twoje logowanie jest dobrze chronione
-                  </div>
-                  <div className="text-[14px] leading-[1.65] text-[#55485A]">
-                    Po zalogowaniu dane Twojej sesji są zabezpieczone w przeglądarce tak, aby nie
-                    miały do nich dostępu osoby trzecie ani obce skrypty. Dzięki temu Twoje konto i
-                    wiadomości pozostają bezpieczne.
-                  </div>
-                </div>
-              </div>
+          <blockquote className="m-0 border border-[#E2D5CA] rounded-[20px] bg-[#F2E9E2] p-8 sm:p-11 shadow-sm flex flex-col justify-between gap-8">
+            <div>
+              <span
+                aria-hidden="true"
+                className="block font-fraunces text-[56px] leading-none text-[#C9B5A6] mb-3 select-none"
+              >
+                „
+              </span>
+              <p className="m-0 font-fraunces font-normal text-[23px] sm:text-[27px] leading-[1.45] tracking-tight text-[#241C2B]">
+                Najlepsze spotkania zaczynają się od dobrego miejsca i życzliwych ludzi. My tylko
+                pomagamy im się odnaleźć — prosto, bezpośrednio i bez zbędnych pośredników.
+              </p>
             </div>
-          </div>
+            <footer className="pt-5 border-t border-[#E2D5CA] flex flex-col gap-1">
+              <span className="text-[15px] font-semibold text-[#241C2B]">Zespół Gościnnie</span>
+              <span className="text-[14px] text-[#6A5C70]">
+                Sale, lokale i usługodawcy na każdą okazję. Zero prowizji od umów.
+              </span>
+            </footer>
+          </blockquote>
         </div>
       </section>
     </div>
