@@ -190,8 +190,8 @@ export function LogowanieScreen() {
           </Link>
 
           <p className="mt-4.5 mb-0 text-[13px] leading-[1.65] text-[#6A5C70]">
-            Nie logujemy przez Facebooka ani Google. Jedno konto, jeden adres, jedno hasło, które
-            trzymamy w postaci skrótu argon2id i którego nie potrafimy odczytać.
+            Nie logujemy przez Facebooka ani Google. Wystarczy Twój adres e-mail i hasło, które
+            szyfrujemy tak, że nawet my nie możemy go podejrzeć.
           </p>
         </div>
 
@@ -220,11 +220,12 @@ export function LogowanieScreen() {
                 </svg>
                 <div>
                   <div className="text-[15px] font-bold mb-1">
-                    Hasła nie da się odzyskać, tylko ustawić nowe
+                    Nikt nie zna Twojego hasła — nawet my
                   </div>
                   <div className="text-[14px] leading-[1.65] text-[#55485A]">
-                    Trzymamy skrót argon2id. Nikt w serwisie, włącznie z nami, nie widzi Twojego
-                    hasła. Jeśli ktoś przyśle maila z prośbą o hasło, to nie jesteśmy my.
+                    Twoje hasło zapisujemy w bezpiecznej, zaszyfrowanej formie, dlatego nikt w
+                    serwisie nie może go odczytać. Jeśli go zapomnisz, po prostu ustawisz nowe.
+                    Nigdy też nie poprosimy Cię o hasło w mailu ani przez telefon.
                   </div>
                 </div>
               </div>
@@ -247,11 +248,12 @@ export function LogowanieScreen() {
                 </svg>
                 <div>
                   <div className="text-[15px] font-bold mb-1">
-                    Sesja siedzi w ciasteczku, nie w pamięci przeglądarki
+                    Twoje logowanie jest dobrze chronione
                   </div>
                   <div className="text-[14px] leading-[1.65] text-[#55485A]">
-                    HttpOnly, Secure, SameSite Lax. Skrypt na stronie nie ma do niej dostępu, więc
-                    nie da się jej wykraść wstrzykniętym kodem.
+                    Po zalogowaniu dane Twojej sesji są zabezpieczone w przeglądarce tak, aby nie
+                    miały do nich dostępu osoby trzecie ani obce skrypty. Dzięki temu Twoje konto i
+                    wiadomości pozostają bezpieczne.
                   </div>
                 </div>
               </div>
