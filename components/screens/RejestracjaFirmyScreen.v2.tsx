@@ -9,6 +9,7 @@ import { KomunikatFormularza } from "@/components/KomunikatFormularza";
 import { KrokSzczegolow, type WartosciSzczegolow } from "@/components/KrokSzczegolow";
 import { ListaWymaganHasla } from "@/components/ListaWymaganHasla";
 import { PoleMiejscowosci } from "@/components/PoleMiejscowosci";
+import { PytaniaPomocnicze, type PytaniePomocnicze } from "@/components/PytaniaPomocnicze";
 import { WysylkaZdjec } from "@/components/WysylkaZdjec";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { KATEGORIE_USLUGODAWCOW, pobierzKategorie } from "@/content/kategorie";
@@ -55,6 +56,39 @@ const KROKOW = NAZWY_KROKOW.length;
  * gdy wróci razem z płatnościami, dostanie własny numer na końcu.
  */
 const KROKI: Krok[] = [1, 2, 3, 4, 5, 6];
+
+const PYTANIA_LOKAL: readonly PytaniePomocnicze[] = [
+  {
+    klucz: "atuty",
+    etykieta: "Wyróżniki obiektu",
+    opcje: [
+      "Ogród / taras",
+      "Noclegi na miejscu",
+      "Klimatyzacja",
+      "Brak korkowego",
+      "Parking dla gości",
+    ],
+  },
+  {
+    klucz: "okazje",
+    etykieta: "Najlepsze na",
+    opcje: ["Wesela", "Komunie i chrzciny", "Imprezy firmowe", "Osiemnastki i jubileusze"],
+  },
+];
+
+const PYTANIA_USLUGA: readonly PytaniePomocnicze[] = [
+  {
+    klucz: "zakres",
+    etykieta: "Co wyróżnia ofertę",
+    opcje: [
+      "Dojazd w cenie",
+      "Własny sprzęt",
+      "Faktura VAT",
+      "Elastyczne godziny",
+      "Konsultacja przed imprezą",
+    ],
+  },
+];
 
 /**
  * Kreator rejestracji firmy z prawdziwymi akcjami backendu.
@@ -667,7 +701,17 @@ export function RejestracjaFirmyScreen({
                     </div>
                   </div>
 
-                  <div>
+                  <div className="space-y-3">
+                    <PytaniaPomocnicze
+                      tytul="Pytania pomocnicze do opisu (opcjonalnie)"
+                      opis="Kliknij wybrane cechy, aby szybko dopisać je do opisu profilu."
+                      pytania={accountType === "lokal" ? PYTANIA_LOKAL : PYTANIA_USLUGA}
+                      onDopisz={(linia) =>
+                        setDescription((prev) =>
+                          prev.trim() ? `${prev.trim()}\n• ${linia}` : `• ${linia}`,
+                        )
+                      }
+                    />
                     <label
                       htmlFor="description"
                       className="block text-[14px] font-medium text-[#241C2B] mb-1.5"

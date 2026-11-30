@@ -5,6 +5,7 @@ import { useActionState, useEffect, useState } from "react";
 import { BladPola, idBledu, maBlad } from "@/components/BladPola";
 import { KomunikatFormularza } from "@/components/KomunikatFormularza";
 import { PoleMiejscowosci } from "@/components/PoleMiejscowosci";
+import { PytaniaPomocnicze, type PytaniePomocnicze } from "@/components/PytaniaPomocnicze";
 import { MAKS_ZNAKOW_INNEJ_OKAZJI, OKAZJA_INNA, OKAZJE } from "@/content/okazje";
 import { dodajZlecenie } from "@/lib/akcje/zlecenia";
 import { STAN_POCZATKOWY, wartoscPola } from "@/lib/formularze";
@@ -78,6 +79,36 @@ const KLASA_POLA =
   "text-[16px] text-[#241C2B] bg-white border-[1.5px] border-[#D9CCC2] rounded-[10px] p-3.5 w-full box-border";
 const KLASA_ETYKIETY = "text-[14px] font-semibold text-[#3E3344]";
 
+const PYTANIA_ZLECENIA: readonly PytaniePomocnicze[] = [
+  {
+    klucz: "kogo",
+    etykieta: "Kogo szukasz",
+    opcje: [
+      "Lokal / sala",
+      "DJ / zespół",
+      "Fotograf / wideo",
+      "Catering",
+      "Dekoracje",
+      "Kompleksowo",
+    ],
+  },
+  {
+    klucz: "nocleg",
+    etykieta: "Nocleg dla gości",
+    opcje: ["Niepotrzebny", "Dla części gości", "Dla wszystkich"],
+  },
+  {
+    klucz: "styl",
+    etykieta: "Charakter przyjęcia",
+    opcje: ["Klasyczne", "Boho / rustykalne", "Kameralne / rodzinne", "Firmowe / formalne"],
+  },
+  {
+    klucz: "alkohol",
+    etykieta: "Alkohol i tort",
+    opcje: ["Po stronie lokalu", "Własny alkohol", "Własny tort"],
+  },
+];
+
 export function NoweZlecenieScreen({ zalogowany }: { zalogowany: boolean }) {
   const [stan, akcja, czeka] = useActionState(dodajZlecenie, STAN_POCZATKOWY);
   const [szkic, setSzkic] = useState<Szkic>({});
@@ -103,6 +134,15 @@ export function NoweZlecenieScreen({ zalogowany }: { zalogowany: boolean }) {
    */
   const [wybranaOkazjaRecznie, setWybranaOkazja] = useState<string | null>(null);
   const wybranaOkazja = wybranaOkazjaRecznie ?? wartosc("okazja");
+  const [opisReczny, setOpisReczny] = useState<string | null>(null);
+  const wartoscOpisu = opisReczny ?? wartosc("opis");
+
+  function dopiszDoOpisuZlecenia(linia: string) {
+    setOpisReczny((prev) => {
+      const aktualny = (prev ?? wartosc("opis")).trim();
+      return aktualny ? `${aktualny}\n• ${linia}` : `• ${linia}`;
+    });
+  }
 
   return (
     <div className="w-full max-w-[1440px] mx-auto bg-[#FBF7F4] text-[#241C2B] flex flex-col min-h-screen">
@@ -264,7 +304,14 @@ export function NoweZlecenieScreen({ zalogowany }: { zalogowany: boolean }) {
               <BladPola stan={stan} pole="cityId" />
             </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-3">
+              <PytaniaPomocnicze
+                tytul="Pytania pomocnicze dla wykonawców (opcjonalnie)"
+                opis="Zaznacz kilka opcji — dopiszą się do opisu i pomogą firmom lepiej dopasować ofertę."
+                pytania={PYTANIA_ZLECENIA}
+                onDopisz={dopiszDoOpisuZlecenia}
+              />
+
               <label htmlFor="z-opis" className={KLASA_ETYKIETY}>
                 Czego szukasz, własnymi słowami
               </label>
@@ -273,7 +320,8 @@ export function NoweZlecenieScreen({ zalogowany }: { zalogowany: boolean }) {
                 name="opis"
                 rows={5}
                 required
-                defaultValue={wartosc("opis")}
+                value={wartoscOpisu}
+                onChange={(e) => setOpisReczny(e.currentTarget.value)}
                 aria-invalid={maBlad(stan, "opis")}
                 className={`${KLASA_POLA} leading-[1.7]`}
               />

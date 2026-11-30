@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { BladPola, idBledu, maBlad } from "@/components/BladPola";
 import { KomunikatFormularza } from "@/components/KomunikatFormularza";
+import { PytaniaPomocnicze, type PytaniePomocnicze } from "@/components/PytaniaPomocnicze";
 import { dataDluga } from "@/content/format";
 import { MAKS_ZNAKOW_INNEJ_OKAZJI, OKAZJA_INNA, OKAZJE } from "@/content/okazje";
 import { dodajImpreze } from "@/lib/akcje/imprezy";
@@ -18,6 +19,25 @@ const KLASA_POLA =
   "w-full border border-[#D9CCC2] rounded-[12px] bg-white px-4 py-3 text-[15px] text-[#241C2B]";
 const KLASA_ETYKIETY = "text-[14px] font-semibold text-[#3E3344]";
 
+const PYTANIA_IMPREZY: readonly PytaniePomocnicze[] = [
+  {
+    klucz: "wcenie",
+    etykieta: "Co w cenie biletu",
+    opcje: [
+      "Kolacja serwowana",
+      "Bufet ciepły i zimny",
+      "DJ / muzyka na żywo",
+      "Open bar",
+      "Powitalny kieliszek",
+    ],
+  },
+  {
+    klucz: "charakter",
+    etykieta: "Charakter / dress code",
+    opcje: ["Elegancki / wieczorowy", "Swobodny", "Tematyczny / przebrania"],
+  },
+];
+
 export function ImprezyFirmyScreen({ imprezy }: Props) {
   const [stan, akcja, czeka] = useActionState(dodajImpreze, STAN_POCZATKOWY);
 
@@ -31,6 +51,7 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
    */
   const [otwartyFormularz, setOtwarty] = useState(false);
   const [okazja, setOkazja] = useState("");
+  const [opis, setOpis] = useState("");
 
   return (
     <main className="w-full max-w-[1100px] mx-auto px-6 sm:px-12 pt-12 pb-20 bg-[#FBF7F4] text-[#241C2B]">
@@ -225,7 +246,15 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
             <BladPola stan={stan} pole="cenaBiletu" />
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
+            <PytaniaPomocnicze
+              tytul="Pytania pomocnicze do opisu imprezy (opcjonalnie)"
+              opis="Zaznacz, co goście dostają w cenie — dopisze się do opisu."
+              pytania={PYTANIA_IMPREZY}
+              onDopisz={(linia) =>
+                setOpis((prev) => (prev.trim() ? `${prev.trim()}\n• ${linia}` : `• ${linia}`))
+              }
+            />
             <label htmlFor="i-opis" className={KLASA_ETYKIETY}>
               Co się będzie działo
             </label>
@@ -235,6 +264,8 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
               required
               rows={5}
               maxLength={2000}
+              value={opis}
+              onChange={(e) => setOpis(e.currentTarget.value)}
               placeholder="Kto gra, co w cenie, jak wygląda wieczór."
               aria-invalid={maBlad(stan, "opis")}
               aria-describedby={maBlad(stan, "opis") ? idBledu("opis") : undefined}
