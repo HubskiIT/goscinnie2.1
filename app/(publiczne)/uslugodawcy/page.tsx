@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { UslugodawcyScreen } from "@/components/screens/UslugodawcyScreen";
+import { pobierzKategorie_ } from "@/content/kategorie";
 import { pobierzUslugodawcow } from "@/content/ogloszenia";
 import { widzZZadania } from "@/lib/auth/widz";
 import { uslugodawcyZBazy } from "@/lib/katalog";
@@ -13,7 +14,20 @@ export const metadata: Metadata = metadaneStrony({
   sciezka: TRASY.uslugodawcy,
 });
 
-export default async function Strona() {
-  const zBazy = await uslugodawcyZBazy(await widzZZadania(await headers()));
-  return <UslugodawcyScreen uslugodawcy={[...zBazy, ...pobierzUslugodawcow()]} />;
+interface Props {
+  searchParams: Promise<{ kategoria?: string }>;
+}
+
+export default async function Strona({ searchParams }: Props) {
+  const [zBazy, parametry] = await Promise.all([
+    uslugodawcyZBazy(await widzZZadania(await headers())),
+    searchParams,
+  ]);
+  const kategoria = parametry.kategoria ? pobierzKategorie_(parametry.kategoria) : undefined;
+  return (
+    <UslugodawcyScreen
+      uslugodawcy={[...zBazy, ...pobierzUslugodawcow()]}
+      {...(kategoria ? { kategoria: kategoria.slug } : {})}
+    />
+  );
 }

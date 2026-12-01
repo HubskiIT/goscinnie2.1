@@ -137,7 +137,7 @@ export default async function Strona({ params }: Props) {
             {kategorie.map((kategoria) => (
               <Link
                 key={kategoria.slug}
-                href={`/uslugodawcy/${kategoria.slug}/wroclaw`}
+                href={`/uslugodawcy?kategoria=${kategoria.slug}`}
                 className="text-[15px] text-[#3E3344] bg-white border border-[#E2D5CA] hover:border-[#241C2B] transition-colors rounded-[10px] px-4 py-2.5"
               >
                 {kategoria.nazwa}

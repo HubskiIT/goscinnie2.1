@@ -80,16 +80,24 @@ export function UslugodawcyScreen({
               Kogo szukasz
             </h2>
             <ul className="m-0 p-0 list-none flex flex-wrap gap-2.5">
-              {kategorie.map((kategoria) => (
-                <li key={kategoria.slug}>
-                  <Link
-                    href={`/uslugodawcy/${kategoria.slug}/wroclaw`}
-                    className="block text-[15px] text-[#3E3344] bg-[#FBF7F4] border border-[#E2D5CA] hover:border-[#241C2B] hover:text-[#241C2B] transition-colors rounded-full px-4 py-2"
-                  >
-                    {kategoria.nazwa}
-                  </Link>
-                </li>
-              ))}
+              {kategorie.map((kategoria) => {
+                const aktywna = slugKategorii === kategoria.slug;
+                return (
+                  <li key={kategoria.slug}>
+                    <Link
+                      href={aktywna ? "/uslugodawcy" : `/uslugodawcy?kategoria=${kategoria.slug}`}
+                      aria-current={aktywna ? "page" : undefined}
+                      className={
+                        aktywna
+                          ? "block text-[15px] font-semibold text-white bg-[#241C2B] border border-[#241C2B] transition-colors rounded-full px-4 py-2"
+                          : "block text-[15px] text-[#3E3344] bg-[#FBF7F4] border border-[#E2D5CA] hover:border-[#241C2B] hover:text-[#241C2B] transition-colors rounded-full px-4 py-2"
+                      }
+                    >
+                      {kategoria.nazwa}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </div>
           {/* PRAWA KOLUMNA: KARTA "POTRZEBUJESZ KILKU NARAZ?" */}
@@ -196,18 +204,28 @@ export function UslugodawcyScreen({
               {filteredProviders.length === 1 ? "wykonawcę" : "wykonawców"}
             </strong>
           </div>
-          {searchInput || locationInput ? (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchInput("");
-                setLocationInput("");
-              }}
-              className="text-[13px] text-[#8A5405] hover:text-[#241C2B] font-semibold underline bg-transparent border-0 cursor-pointer"
-            >
-              Wyczyść wyszukiwanie
-            </button>
-          ) : null}
+          <div className="flex items-center gap-4">
+            {slugKategorii !== undefined ? (
+              <Link
+                href="/uslugodawcy"
+                className="text-[13px] text-[#8A5405] hover:text-[#241C2B] font-semibold underline"
+              >
+                Wszystkie kategorie
+              </Link>
+            ) : null}
+            {searchInput || locationInput ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput("");
+                  setLocationInput("");
+                }}
+                className="text-[13px] text-[#8A5405] hover:text-[#241C2B] font-semibold underline bg-transparent border-0 cursor-pointer"
+              >
+                Wyczyść wyszukiwanie
+              </button>
+            ) : null}
+          </div>
         </div>
 
         {filteredProviders.length === 0 ? (
