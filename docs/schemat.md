@@ -350,6 +350,32 @@ z komunikatem wyjaśniającym dlaczego.
 
 ---
 
+## Obszar: pozyskania
+
+`pozyskania` trzyma firmy znalezione w publicznych ogłoszeniach (np. Sylwester
+w lokalu), zanim zgodzą się na wpis. Migracja 0021.
+
+Dlaczego osobna tabela, a nie `companies` ze statusem `draft`: `draft` jest
+publiczny pod `/f/<slug>`, a wpis złożony z cudzych zdjęć i opisu nie może być
+widoczny bez zgody autora. Do `companies` i `events` wpis trafia dopiero przy
+publikacji, przez `utworzOgloszenieModeratora` i `utworzImprezeModeratora`,
+więc reguły katalogu obowiązują bez kopii.
+
+| Kolumna | Typ | Uwagi |
+| --- | --- | --- |
+| `token` | text, unikalny | klucz strony `/podglad/<token>`, 32 losowe bajty |
+| `status` | enum `pozyskanie_status` | `nowe`, `wyslane`, `zgoda`, `opublikowane`, `odmowa`, `wstrzymane` |
+| `zrodlo_url` | text, unikalny | ogłoszenie, z którego pochodzą dane; drugi import tego samego nie wchodzi |
+| `kategoria`, `okazja` | text | slugi z `categories` i `event_types`, sprawdzane przy zapisie |
+| `zdjecia` | text[] | adresy w źródle; kopia do magazynu dopiero przy publikacji |
+| `zgoda_o`, `zgoda_uwagi` | timestamptz, text | kiedy i z czym firma kliknęła zgodę w linku |
+| `company_id`, `event_id` | uuid | co powstało przy publikacji; ponowienie dokańcza zamiast dublować |
+
+Zgodę zapisuje wyłącznie firma z linku i wyłącznie w stanie `wyslane`.
+Moderator nie ma akcji „ustaw zgodę”. Publikacja zakłada firmę `active`
+z darmowym abonamentem (decyzja 010), bo tylko taka jest w katalogu, a jej
+impreza w zapowiedziach. Właścicielem zostaje moderator do czasu przekazania.
+
 ## Dostęp z zewnątrz: RLS bez polityk
 
 Od migracji 0020 każda tabela w `public` ma włączone RLS i **żadnej polityki**.

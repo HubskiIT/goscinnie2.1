@@ -4,6 +4,7 @@ export * from "./gielda";
 export * from "./imprezy";
 export * from "./katalog";
 export * from "./moderacja";
+export * from "./pozyskania";
 export * from "./sesje";
 export * from "./szczegoly";
 export * from "./tozsamosc";

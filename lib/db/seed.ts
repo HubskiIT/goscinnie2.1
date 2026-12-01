@@ -1089,6 +1089,92 @@ export async function zasiej(): Promise<void> {
 
   await db.insert(schema.bids).values(oferty);
 
+  /*
+   * Pozyskania: po jednym w każdym stanie, w którym da się coś kliknąć.
+   *
+   * Tokeny są stałe, żeby podgląd dało się otworzyć ręcznie pod znanym
+   * adresem: /podglad/zasiew-pozyskanie-wyslane-0000000000000000.
+   *
+   * Wariant złośliwy w pierwszym: cudzysłów drukarski, apostrof i polskie
+   * znaki w nazwie, impreza po północy (koniec pusty), cena zero.
+   *
+   * Zasiew nie ma okazji „sylwester” ani kategorii „restauracja”, które
+   * produkcja dostaje ze słowników, więc używamy tych, które ma.
+   */
+  const swidnica = wierszeMiast.find((m) => m.slug === "swidnica");
+  const gdansk = wierszeMiast.find((m) => m.slug === "gdansk");
+  if (!swidnica || !gdansk) throw new Error("Zasiew: brak Świdnicy albo Gdańska.");
+
+  const rokPozyskan = new Date();
+  rokPozyskan.setFullYear(rokPozyskan.getFullYear() + 1);
+  const dataImprezy = `${rokPozyskan.getFullYear()}-01-31`;
+  const chwilaPozyskan = new Date();
+
+  await db.insert(schema.pozyskania).values([
+    {
+      token: "zasiew-pozyskanie-nowe-000000000000000000",
+      status: "nowe",
+      zrodloUrl: "https://przyklad.pl/ogloszenie/karczma-pod-zolwiem",
+      nazwaFirmy: "Karczma „Pod Żółwiem” O'Brien",
+      kategoria: "sala-weselna",
+      cityId: swidnica.id,
+      email: "kontakt@karczma-przyklad.pl",
+      opisFirmy: "Sala na sto dwadzieścia osób, własna kuchnia, parking przy wejściu.",
+      okazja: "event-firmowy",
+      imprezaNazwa: "Bal przebierańców do białego rana",
+      imprezaData: dataImprezy,
+      imprezaGodzinaOd: "20:00",
+      imprezaGodzinaDo: null,
+      imprezaCena: 0,
+      imprezaOpis: "Muzyka na żywo, kolacja serwowana i zabawa do białego rana.",
+      zdjecia: [],
+      dodalUserId: moderator.id,
+    },
+    {
+      token: "zasiew-pozyskanie-wyslane-0000000000000000",
+      status: "wyslane",
+      zrodloUrl: "https://przyklad.pl/ogloszenie/dworek-nad-stawem",
+      nazwaFirmy: "Dworek nad Stawem",
+      kategoria: "sala-weselna",
+      cityId: gdansk.id,
+      email: "biuro@dworek-przyklad.pl",
+      opisFirmy: "Dworek z ogrodem i salą balową dla stu osób, dojazd z obwodnicy.",
+      dodalUserId: moderator.id,
+      wyslanoO: chwilaPozyskan,
+    },
+    {
+      token: "zasiew-pozyskanie-zgoda-00000000000000000",
+      status: "zgoda",
+      zrodloUrl: "https://przyklad.pl/ogloszenie/dj-marek",
+      nazwaFirmy: "DJ Marek",
+      kategoria: "dj",
+      cityId: gdansk.id,
+      email: "dj-marek@przyklad.pl",
+      opisFirmy: "Prowadzę wesela i imprezy firmowe od dziesięciu lat, własne nagłośnienie.",
+      okazja: "event-firmowy",
+      imprezaNazwa: "Wieczór z muzyką lat 90",
+      imprezaData: dataImprezy,
+      imprezaGodzinaOd: "19:00",
+      imprezaOpis: "Cztery godziny przebojów z lat dziewięćdziesiątych, na życzenie gości.",
+      dodalUserId: moderator.id,
+      wyslanoO: chwilaPozyskan,
+      zgodaO: chwilaPozyskan,
+      zgodaUwagi: "Proszę dopisać numer telefonu.",
+    },
+    {
+      token: "zasiew-pozyskanie-odmowa-0000000000000000",
+      status: "odmowa",
+      zrodloUrl: "https://przyklad.pl/ogloszenie/sala-pod-lipami",
+      nazwaFirmy: "Sala pod Lipami",
+      kategoria: "sale",
+      cityId: swidnica.id,
+      opisFirmy: "Sala na osiemdziesiąt osób w centrum miasta, z zapleczem kuchennym.",
+      dodalUserId: moderator.id,
+      wyslanoO: chwilaPozyskan,
+      odmowaO: chwilaPozyskan,
+    },
+  ]);
+
   console.log(
     `Zasiane: ${wierszeMiast.length} miast, ${kategorie.length} kategorii, ${okazje.length} okazji, ` +
       `${uzytkownicy.length} użytkowników, ${firmy.length} firm, ${zlecenia.length} zleceń, ` +
@@ -1106,6 +1192,10 @@ export async function zasiej(): Promise<void> {
   console.log(
     "Wnioski o przejęcie: firma-8 oczekujący, firma-11 zatwierdzony, " +
       "firma-12 odrzucony, firma-13 dwa oczekujące od różnych osób.",
+  );
+  console.log(
+    "Pozyskania: po jednym w stanach nowe, wyslane, zgoda (DJ, impreza zostanie pominięta) i odmowa. " +
+      "Podgląd: /podglad/zasiew-pozyskanie-wyslane-0000000000000000.",
   );
   console.log("Zlecenia: numer 0 bez ofert, numer 1 z dziewięcioma, numer 4 pełne (dziesięć).");
   console.log(
