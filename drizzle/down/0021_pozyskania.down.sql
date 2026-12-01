@@ -1,6 +1,6 @@
 -- Cofnięcie 0021. Usuwa tabelę pozyskań i jej typ.
 --
--- DANE NIE WRÓCĄ: zebrane pozyskania i prośby o usunięcie znikają razem z tabelą.
+-- DANE NIE WRÓCĄ: zebrane pozyskania i adresy źródeł znikają razem z tabelą.
 -- Firmy i imprezy utworzone z pozyskań zostają w `companies` i `events`,
 -- bo klucze obce wskazują stąd tam, a nie odwrotnie.
 

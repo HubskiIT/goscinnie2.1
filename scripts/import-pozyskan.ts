@@ -10,9 +10,12 @@
  *    maila tylko dlatego, że plik wgrano dwa razy.
  * 3. **Nic nie znika.** Skrypt tylko dodaje.
  *
- * Każde pozyskanie jest od razu publikowane w katalogu jako gotowa oferta.
- * Z flagą --bez-publikacji zostaje w stanie `nowe` do przejrzenia w panelu.
- * Szkice maili do firm pojawiają się w /moderacja/pozyskania.
+ * Każde pozyskanie jest od razu publikowane w katalogu jako gotowa oferta,
+ * a zdjęcia z jego listy są pobierane i dodawane do profilu. Z flagą
+ * --bez-publikacji zostaje w stanie `nowe` do przejrzenia w panelu.
+ *
+ * Kopiowanie zdjęć wymaga dostępu do magazynu, czyli tych samych zmiennych
+ * co aplikacja (SUPABASE_URL i SUPABASE_KLUCZ_SERWISOWY).
  *
  * Format pliku: tablica obiektów. Pola jak w formularzu panelu, z jedną
  * różnicą: miejscowość podaje się slugiem z tabeli `cities` (np. „wroclaw”,
@@ -39,10 +42,15 @@
 import { readFileSync } from "node:fs";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { opublikujPozyskanie, utworzPozyskanie } from "@/lib/db/queries/pozyskania";
+import {
+  opublikujPozyskanie,
+  utworzPozyskanie,
+  zapiszZdjeciaWKatalogu,
+} from "@/lib/db/queries/pozyskania";
 import { cities } from "@/lib/db/schema/geografia";
 import { users } from "@/lib/db/schema/tozsamosc";
 import type { Widz } from "@/lib/permissions";
+import { skopiujZdjeciaZeZrodla } from "@/lib/pozyskania/zdjecia";
 import { type DaneNowegoPozyskania, daneNowegoPozyskania } from "@/lib/validators/pozyskania";
 
 function zakoncz(komunikat: string): never {
@@ -163,7 +171,17 @@ async function main(): Promise<void> {
     const publikacja = await opublikujPozyskanie(widz, wynik.dane.id);
     if (publikacja.ok) {
       opublikowane += 1;
-      console.log(`opublikowano  ${dane.nazwaFirmy}  /f/${publikacja.dane.slugFirmy}`);
+      const zdjecia = await skopiujZdjeciaZeZrodla(
+        widz,
+        publikacja.dane.companyId,
+        publikacja.dane.zdjecia,
+      );
+      await zapiszZdjeciaWKatalogu(widz, wynik.dane.id, zdjecia.skopiowane);
+      console.log(
+        `opublikowano  ${dane.nazwaFirmy}  /f/${publikacja.dane.slugFirmy}  zdjęć: ${zdjecia.skopiowane}/${publikacja.dane.zdjecia.length}`,
+      );
+      for (const n of zdjecia.nieudane)
+        console.log(`    zdjęcie pominięte: ${n.adres} (${n.powod})`);
     } else {
       console.log(`dodano, bez publikacji (${publikacja.powod})  ${dane.nazwaFirmy}`);
     }

@@ -1,28 +1,27 @@
 "use server";
 
 /**
- * Akcje pozyskań: panel moderacji i strona dla firmy z linku.
+ * Akcje pozyskań w panelu moderacji.
  *
  * SQL-a tu nie ma, cały mieszka w `lib/db/queries/pozyskania.ts` (zasada 3).
- * Tu jest ustalenie widza, walidacja wejścia i tłumaczenie wyniku na stan
- * formularza.
+ * Tu jest ustalenie widza, walidacja wejścia, kopiowanie zdjęć po publikacji
+ * i tłumaczenie wyniku na stan formularza.
  */
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { widzZZadania } from "@/lib/auth/widz";
 import {
   type OdmowaPozyskania,
+  type OpublikowanePozyskanie,
   opublikujPozyskanie,
   utworzPozyskanie,
-  zglosUsuniecieWpisu,
+  zapiszZdjeciaWKatalogu,
   zmienStanPozyskania,
 } from "@/lib/db/queries/pozyskania";
 import { bledyZod, type StanFormularza } from "@/lib/formularze";
-import {
-  daneAkcjiPozyskania,
-  daneNowegoPozyskania,
-  daneProsbyOUsuniecie,
-} from "@/lib/validators/pozyskania";
+import type { Widz } from "@/lib/permissions";
+import { skopiujZdjeciaZeZrodla } from "@/lib/pozyskania/zdjecia";
+import { daneAkcjiPozyskania, daneNowegoPozyskania } from "@/lib/validators/pozyskania";
 
 const KOMUNIKAT_ODMOWY: Record<OdmowaPozyskania, string> = {
   "brak-dostepu": "Brak uprawnień moderatora.",
@@ -45,7 +44,40 @@ const KOMUNIKAT_ODMOWY: Record<OdmowaPozyskania, string> = {
   "nie-znaleziono": "Nie znaleziono tego wpisu.",
 };
 
-/** Ścieżki, na których po publikacji albo usunięciu zmienia się treść. */
+/**
+ * Zdjęcia po publikacji i komunikat dla moderatora.
+ * Nieudane zdjęcie nie cofa publikacji, tylko trafia do komunikatu.
+ */
+async function poPublikacji(
+  widz: Widz,
+  pozyskanieId: string,
+  dane: OpublikowanePozyskanie,
+  nazwa: string,
+): Promise<StanFormularza> {
+  const zdjecia = await skopiujZdjeciaZeZrodla(widz, dane.companyId, dane.zdjecia);
+  await zapiszZdjeciaWKatalogu(widz, pozyskanieId, zdjecia.skopiowane);
+
+  const uwagi: string[] = [];
+  if (dane.zdjecia.length > 0 && zdjecia.nieudane.length > 0) {
+    uwagi.push(
+      `Zdjęcia: ${zdjecia.skopiowane} z ${dane.zdjecia.length}. Nie weszły: ${zdjecia.nieudane
+        .map((n) => `${n.adres} (${n.powod})`)
+        .join("; ")}.`,
+    );
+  }
+  if (dane.imprezaPominieta) uwagi.push("Impreza pominięta: kategoria firmy nie jest lokalem.");
+
+  return {
+    status: "informacja",
+    waga: uwagi.length > 0 ? "ostrzezenie" : "neutralna",
+    tresc: [`Opublikowano „${nazwa}”, zdjęć w katalogu: ${zdjecia.skopiowane}.`, ...uwagi].join(
+      " ",
+    ),
+    odnosnik: { tekst: "Zobacz profil", adres: `/f/${dane.slugFirmy}` },
+  };
+}
+
+/** Ścieżki, na których po publikacji zmienia się treść. */
 function odswiezKatalog(): void {
   revalidatePath("/moderacja/pozyskania");
   revalidatePath("/moderacja");
@@ -76,19 +108,17 @@ export async function dodajPozyskanieAkcja(
 
   // Formularz od razu publikuje: wpis z ogłoszenia jest gotową ofertą.
   const publikacja = await opublikujPozyskanie(widz, zapis.dane.id);
-  odswiezKatalog();
   if (!publikacja.ok) {
+    odswiezKatalog();
     return {
       status: "informacja",
       waga: "ostrzezenie",
       tresc: `Dodano „${wynik.data.nazwaFirmy}”, ale publikacja się nie udała: ${KOMUNIKAT_ODMOWY[publikacja.powod]}`,
     };
   }
-  return {
-    status: "informacja",
-    tresc: `Opublikowano „${wynik.data.nazwaFirmy}”. Szkic maila do firmy czeka na liście.`,
-    odnosnik: { tekst: "Zobacz profil", adres: `/f/${publikacja.dane.slugFirmy}` },
-  };
+  const stan = await poPublikacji(widz, zapis.dane.id, publikacja.dane, wynik.data.nazwaFirmy);
+  odswiezKatalog();
+  return stan;
 }
 
 export async function zmienPozyskanieAkcja(
@@ -112,46 +142,11 @@ export async function zmienPozyskanieAkcja(
   }
 
   const publikacja = await opublikujPozyskanie(widz, pozyskanieId);
-  odswiezKatalog();
   if (!publikacja.ok) {
+    odswiezKatalog();
     return { status: "informacja", waga: "ostrzezenie", tresc: KOMUNIKAT_ODMOWY[publikacja.powod] };
   }
-
-  return {
-    status: "informacja",
-    waga: publikacja.dane.imprezaPominieta ? "ostrzezenie" : "neutralna",
-    tresc: publikacja.dane.imprezaPominieta
-      ? "Opublikowano. Impreza pominięta: kategoria firmy nie jest lokalem."
-      : "Opublikowano.",
-    odnosnik: { tekst: "Zobacz profil", adres: `/f/${publikacja.dane.slugFirmy}` },
-  };
-}
-
-/** Prośba firmy o usunięcie wpisu. Działa bez logowania: kluczem jest token. */
-export async function zglosUsuniecieAkcja(
-  _poprzedni: StanFormularza,
-  dane: FormData,
-): Promise<StanFormularza> {
-  const wejscie = Object.fromEntries(dane.entries());
-  const wynik = daneProsbyOUsuniecie.safeParse(wejscie);
-  if (!wynik.success) return bledyZod(wynik.error, wejscie);
-
-  const widz = await widzZZadania(await headers());
-  const zapis = await zglosUsuniecieWpisu(widz, wynik.data.token, wynik.data.uwagi);
-
-  if (!zapis.ok) {
-    return {
-      status: "informacja",
-      waga: "ostrzezenie",
-      tresc:
-        "Tego wpisu nie da się już usunąć z tego linku. Napisz do nas na kontakt@goscinnie.pl.",
-    };
-  }
-
-  revalidatePath(`/podglad/${wynik.data.token}`);
+  const stan = await poPublikacji(widz, pozyskanieId, publikacja.dane, "wpis");
   odswiezKatalog();
-  return {
-    status: "informacja",
-    tresc: "Wpis został usunięty z katalogu. Nie napiszemy do Państwa ponownie.",
-  };
+  return stan;
 }

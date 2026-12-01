@@ -352,34 +352,34 @@ z komunikatem wyjaśniającym dlaczego.
 
 ## Obszar: pozyskania
 
-`pozyskania` trzyma firmy znalezione w publicznych ogłoszeniach (np. Sylwester
-w lokalu). Moderator publikuje je od razu jako gotową ofertę, potem pisze do
-firmy z linkiem do profilu i do strony `/podglad/<token>`, z której firma
-przejmuje wpis albo jednym kliknięciem go usuwa. Migracja 0021.
+`pozyskania` trzyma lokale i firmy znalezione w publicznych ogłoszeniach
+(np. Sylwester w lokalu). Moderator dodaje je i publikuje od razu jako gotową
+ofertę, a zdjęcia ze strony lokalu są kopiowane do naszego magazynu i trafiają
+na profil. Kontakt z firmą prowadzi się poza serwisem. Migracja 0021.
 
 Osobna tabela, bo pozyskanie pamięta to, czego nie ma w `companies`: źródło
-danych, wysyłkę maila i prośbę o usunięcie. Firma i impreza powstają przez
-`utworzOgloszenieModeratora` i `utworzImprezeModeratora`, więc reguły
-katalogu obowiązują bez kopii.
+danych i adresy zdjęć w źródle. Firma i impreza powstają przez
+`utworzOgloszenieModeratora` i `utworzImprezeModeratora`, a zdjęcia przez
+`dodajZdjecieModeratora`, więc reguły katalogu obowiązują bez kopii.
 
 | Kolumna | Typ | Uwagi |
 | --- | --- | --- |
-| `token` | text, unikalny | klucz strony `/podglad/<token>`, 32 losowe bajty |
-| `status` | enum `pozyskanie_status` | `nowe`, `opublikowane`, `usuniete`, `wstrzymane` |
+| `status` | enum `pozyskanie_status` | `nowe`, `opublikowane`, `wstrzymane` |
 | `zrodlo_url` | text, unikalny | ogłoszenie, z którego pochodzą dane; drugi import tego samego nie wchodzi |
 | `kategoria`, `okazja` | text | slugi z `categories` i `event_types`, sprawdzane przy zapisie |
-| `zdjecia` | text[] | adresy zdjęć w źródle, tylko dla moderatora; nie trafiają do katalogu |
-| `opublikowano_o`, `wyslano_o` | timestamptz | mail można oznaczyć dopiero po publikacji (CHECK) |
-| `usunieto_o`, `uwagi_firmy` | timestamptz, text | prośba firmy o usunięcie i jej powód |
+| `zdjecia` | text[] | adresy zdjęć na stronie lokalu, tylko https, najwyżej `MAKS_ZDJEC` |
+| `zdjecia_w_katalogu` | integer, domyślnie 0 | ile z nich udało się skopiować na profil |
+| `opublikowano_o` | timestamptz | kiedy wpis trafił do katalogu |
 | `company_id`, `event_id` | uuid | co powstało przy publikacji; ponowienie dokańcza zamiast dublować |
 
 Publikacja zakłada firmę `active` z darmowym abonamentem (decyzja 010) i odmawia,
 gdy kategoria nie ma planu `start`, bo bez abonamentu firma byłaby niewidoczna.
 Do opisu firmy trafia adres, telefon i strona z ogłoszenia oraz dopisek o źródle.
 
-Prośba o usunięcie z linku od razu zawiesza firmę (`suspended`), ale tylko
-dopóki jej właścicielem jest moderator, który ją dodał. Przejęty profil
-zarządza się sam i stary link nie może go zawiesić.
+Zdjęcia przechodzą tę samą obróbkę co wysłane ręcznie (`przygotujZdjecie`:
+typ, rozmiar, wymiary, WebP bez metadanych). Adres, którego nie da się pobrać
+albo który nie jest zdjęciem, jest pomijany i wypisany moderatorowi; reszta
+wpisu publikuje się normalnie.
 
 ## Dostęp z zewnątrz: RLS bez polityk
 

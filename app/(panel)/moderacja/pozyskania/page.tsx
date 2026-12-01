@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { PozyskaniaScreen } from "@/components/screens/PozyskaniaScreen";
-import { adresAplikacji } from "@/lib/adres";
 import { widzZZadania } from "@/lib/auth/widz";
 import { pobierzPozyskania } from "@/lib/db/queries/pozyskania";
 
@@ -22,5 +21,5 @@ export default async function Strona() {
   const wynik = await pobierzPozyskania(widz);
   if (!wynik.ok) notFound();
 
-  return <PozyskaniaScreen pozyskania={wynik.dane} adresSerwisu={adresAplikacji()} />;
+  return <PozyskaniaScreen pozyskania={wynik.dane} />;
 }

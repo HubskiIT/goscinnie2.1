@@ -7,32 +7,18 @@
  * KAŻDA FUNKCJA PRZYJMUJE WIDZA JAKO PIERWSZY ARGUMENT i odmawia, zanim
  * dotknie pozostałych. Konwencji pilnuje tests/konwencja-zapytan.test.ts.
  *
- * PRZEBIEG. Moderator zbiera wpis, publikuje go od razu jako gotową ofertę
- * w katalogu, a potem pisze do firmy z linkiem /podglad/<token>.
- *
- * DWA RODZAJE DOSTĘPU, celowo rozdzielone:
- *
- * 1. Moderator: zbiera, publikuje, oznacza wysyłkę. Przez `mozeModerowac`.
- * 2. Firma z linkiem: widzi swój wpis i może poprosić o jego usunięcie.
- *    Nie ma konta, więc nie ma czego sprawdzać w `lib/permissions.ts`.
- *    Uprawnieniem jest token z linku, 32 losowe bajty. Funkcje tej grupy
- *    przepuszczają każdego widza z istniejącą gałęzią uprawnień, ale
- *    dotykają wyłącznie tego jednego wpisu, na który wskazuje token.
+ * PRZEBIEG. Moderator zbiera wpis i publikuje go od razu jako gotową ofertę
+ * w katalogu. Zdjęcia kopiuje lib/pozyskania/zdjecia.ts, bo wymaga sieci.
+ * Wszystkie funkcje są tylko dla moderatora, przez `mozeModerowac`.
  */
-import { randomBytes } from "node:crypto";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { plans } from "@/lib/db/schema/abonament";
 import { cities } from "@/lib/db/schema/geografia";
 import { events } from "@/lib/db/schema/imprezy";
 import { categories, companies, eventTypes } from "@/lib/db/schema/katalog";
 import { pozyskania, type StatusPozyskania } from "@/lib/db/schema/pozyskania";
-import {
-  mozeModerowac,
-  type PowodOdmowy,
-  upewnijSieZeGalazUprawnienIstnieje,
-  type Widz,
-} from "@/lib/permissions";
+import { mozeModerowac, type PowodOdmowy, type Widz } from "@/lib/permissions";
 import type { DaneNowegoPozyskania } from "@/lib/validators/pozyskania";
 import {
   type OdmowaTworzeniaModeratora,
@@ -51,24 +37,15 @@ export type OdmowaPozyskania =
    * widoczna nigdzie, więc publikacja dałaby wpis, którego nikt nie zobaczy.
    */
   | "brak-planu"
-  /** Akcja nie pasuje do obecnego stanu, np. mail o wpisie przed publikacją. */
+  /** Akcja nie pasuje do obecnego stanu, np. druga publikacja. */
   | "zly-stan"
   | "nie-znaleziono";
 
 export type WynikPozyskania<T> = { ok: true; dane: T } | { ok: false; powod: OdmowaPozyskania };
 
-/**
- * Token do linku dla firmy. 32 bajty, zapis bezpieczny w adresie.
- * Nieeksportowany: moduł zapytań eksportuje wyłącznie funkcje z widzem.
- */
-function nowyToken(): string {
-  return randomBytes(32).toString("base64url");
-}
-
 /** Wiersz listy w panelu moderacji. */
 export type PozyskanieDlaModeratora = {
   id: string;
-  token: string;
   status: StatusPozyskania;
   zrodloUrl: string;
   nazwaFirmy: string;
@@ -79,20 +56,18 @@ export type PozyskanieDlaModeratora = {
   imprezaNazwa: string | null;
   imprezaData: string | null;
   liczbaZdjec: number;
-  uwagiFirmy: string | null;
+  zdjeciaWKatalogu: number;
   slugFirmy: string | null;
   slugImprezy: string | null;
   utworzono: Date;
   opublikowanoO: Date | null;
-  wyslanoO: Date | null;
-  usunietoO: Date | null;
 };
 
 /** Dodanie pozyskania przez moderatora, z formularza albo z importu. */
 export async function utworzPozyskanie(
   widz: Widz,
   dane: DaneNowegoPozyskania,
-): Promise<WynikPozyskania<{ id: string; token: string }>> {
+): Promise<WynikPozyskania<{ id: string }>> {
   const rozstrzygniecie = mozeModerowac(widz);
   if (!rozstrzygniecie.wolno) return { ok: false, powod: rozstrzygniecie.powod };
   if (widz.rodzaj !== "moderator") return { ok: false, powod: "brak-dostepu" };
@@ -120,11 +95,9 @@ export async function utworzPozyskanie(
     if (!okazja) return { ok: false, powod: "nieznana-okazja" };
   }
 
-  const token = nowyToken();
   const [wstawione] = await db
     .insert(pozyskania)
     .values({
-      token,
       zrodloUrl: dane.zrodloUrl,
       nazwaFirmy: dane.nazwaFirmy,
       kategoria: dane.kategoria,
@@ -147,7 +120,7 @@ export async function utworzPozyskanie(
     // Unikalność adresu źródła rozstrzyga baza, nie sprawdzenie przed zapisem:
     // dwa równoległe importy tego samego pliku przeszłyby przez sprawdzenie oba.
     .onConflictDoNothing({ target: pozyskania.zrodloUrl })
-    .returning({ id: pozyskania.id, token: pozyskania.token });
+    .returning({ id: pozyskania.id });
 
   if (!wstawione) return { ok: false, powod: "duplikat" };
   return { ok: true, dane: wstawione };
@@ -163,7 +136,6 @@ export async function pobierzPozyskania(
   const wiersze = await db
     .select({
       id: pozyskania.id,
-      token: pozyskania.token,
       status: pozyskania.status,
       zrodloUrl: pozyskania.zrodloUrl,
       nazwaFirmy: pozyskania.nazwaFirmy,
@@ -174,13 +146,11 @@ export async function pobierzPozyskania(
       imprezaNazwa: pozyskania.imprezaNazwa,
       imprezaData: pozyskania.imprezaData,
       liczbaZdjec: sql<number>`cardinality(${pozyskania.zdjecia})`,
-      uwagiFirmy: pozyskania.uwagiFirmy,
+      zdjeciaWKatalogu: pozyskania.zdjeciaWKatalogu,
       slugFirmy: companies.slug,
       slugImprezy: events.slug,
       utworzono: pozyskania.createdAt,
       opublikowanoO: pozyskania.opublikowanoO,
-      wyslanoO: pozyskania.wyslanoO,
-      usunietoO: pozyskania.usunietoO,
     })
     .from(pozyskania)
     .innerJoin(cities, eq(cities.id, pozyskania.cityId))
@@ -191,162 +161,49 @@ export async function pobierzPozyskania(
   return { ok: true, dane: wiersze };
 }
 
-/**
- * Zmiana stanu przez moderatora: mail wysłany, wstrzymanie, przywrócenie.
- *
- * Przejścia są wypisane wprost. Wszystko, czego tu nie ma, jest odmową
- * `zly-stan`. Mail oznaczamy tylko przy wpisie opublikowanym: piszemy
- * o wpisie, który już jest w katalogu.
- */
+/** Wstrzymanie i przywrócenie wpisu, który jeszcze nie jest w katalogu. */
 export async function zmienStanPozyskania(
   widz: Widz,
   pozyskanieId: string,
-  akcja: "oznacz-wyslane" | "wstrzymaj" | "przywroc",
+  akcja: "wstrzymaj" | "przywroc",
 ): Promise<WynikPozyskania<{ status: StatusPozyskania }>> {
   const rozstrzygniecie = mozeModerowac(widz);
   if (!rozstrzygniecie.wolno) return { ok: false, powod: rozstrzygniecie.powod };
 
-  const teraz = new Date();
-  const [wiersz] = await db
-    .select({ status: pozyskania.status, wyslanoO: pozyskania.wyslanoO })
-    .from(pozyskania)
-    .where(eq(pozyskania.id, pozyskanieId))
-    .limit(1);
-  if (!wiersz) return { ok: false, powod: "nie-znaleziono" };
-
-  if (akcja === "oznacz-wyslane") {
-    if (wiersz.status !== "opublikowane" || wiersz.wyslanoO !== null) {
-      return { ok: false, powod: "zly-stan" };
-    }
-    const zmienione = await db
-      .update(pozyskania)
-      .set({ wyslanoO: teraz, updatedAt: teraz })
-      .where(
-        and(
-          eq(pozyskania.id, pozyskanieId),
-          eq(pozyskania.status, "opublikowane"),
-          sql`${pozyskania.wyslanoO} is null`,
-        ),
-      )
-      .returning({ status: pozyskania.status });
-    if (zmienione.length === 0) return { ok: false, powod: "zly-stan" };
-    return { ok: true, dane: { status: "opublikowane" } };
-  }
-
-  let nowy: StatusPozyskania;
-  if (akcja === "wstrzymaj" && wiersz.status === "nowe") nowy = "wstrzymane";
-  else if (akcja === "przywroc" && wiersz.status === "wstrzymane") nowy = "nowe";
-  else return { ok: false, powod: "zly-stan" };
+  const [stary, nowy]: [StatusPozyskania, StatusPozyskania] =
+    akcja === "wstrzymaj" ? ["nowe", "wstrzymane"] : ["wstrzymane", "nowe"];
 
   // Warunek na stary stan w samym UPDATE: dwa kliknięcia naraz nie przejdą oba.
   const zmienione = await db
     .update(pozyskania)
-    .set({ status: nowy, updatedAt: teraz })
-    .where(and(eq(pozyskania.id, pozyskanieId), eq(pozyskania.status, wiersz.status)))
+    .set({ status: nowy, updatedAt: new Date() })
+    .where(and(eq(pozyskania.id, pozyskanieId), eq(pozyskania.status, stary)))
     .returning({ status: pozyskania.status });
 
-  if (zmienione.length === 0) return { ok: false, powod: "zly-stan" };
-  return { ok: true, dane: { status: nowy } };
-}
+  if (zmienione.length > 0) return { ok: true, dane: { status: nowy } };
 
-/** Co widzi firma na stronie ze swojego linku. */
-export type WpisDlaFirmy = {
-  status: StatusPozyskania;
-  nazwaFirmy: string;
-  miejscowosc: string;
-  imprezaNazwa: string | null;
-  slugFirmy: string | null;
-  slugImprezy: string | null;
-  /** Czy wpis jest w katalogu i można poprosić o jego usunięcie. */
-  moznaUsunac: boolean;
-};
-
-/**
- * Wpis pod tokenem, z punktu widzenia firmy.
- *
- * Link działa dla wpisów opublikowanych i usuniętych na prośbę. Wpis
- * nieopublikowany albo wstrzymany nie istnieje dla firmy: mail o nim nie
- * mógł jeszcze wyjść.
- */
-export async function pobierzWpisDlaFirmy(widz: Widz, token: string): Promise<WpisDlaFirmy | null> {
-  upewnijSieZeGalazUprawnienIstnieje(widz, "pobierzWpisDlaFirmy");
-
-  const [wiersz] = await db
-    .select({
-      status: pozyskania.status,
-      nazwaFirmy: pozyskania.nazwaFirmy,
-      miejscowosc: cities.name,
-      imprezaNazwa: pozyskania.imprezaNazwa,
-      slugFirmy: companies.slug,
-      slugImprezy: events.slug,
-    })
+  const [istnieje] = await db
+    .select({ id: pozyskania.id })
     .from(pozyskania)
-    .innerJoin(cities, eq(cities.id, pozyskania.cityId))
-    .leftJoin(companies, eq(companies.id, pozyskania.companyId))
-    .leftJoin(events, eq(events.id, pozyskania.eventId))
-    .where(
-      and(eq(pozyskania.token, token), inArray(pozyskania.status, ["opublikowane", "usuniete"])),
-    )
+    .where(eq(pozyskania.id, pozyskanieId))
     .limit(1);
-
-  if (!wiersz) return null;
-  return { ...wiersz, moznaUsunac: wiersz.status === "opublikowane" };
+  return { ok: false, powod: istnieje ? "zly-stan" : "nie-znaleziono" };
 }
 
-/**
- * Prośba firmy o usunięcie wpisu, z linku.
- *
- * Profil znika od razu: firma dostaje stan `suspended`, który katalog,
- * wyszukiwarka i zapowiedzi imprez pomijają. Nie czekamy na moderatora,
- * bo firma, która nie chce być w katalogu, nie powinna w nim zostać ani
- * godziny dłużej. Nic nie jest kasowane (zasada 5): moderator widzi prośbę
- * w panelu razem z uwagami.
- *
- * Zawieszamy wyłącznie firmę utworzoną z tego pozyskania i tylko wtedy,
- * gdy jej właścicielem jest nadal moderator. Firma, która przejęła profil,
- * zarządza nim sama, a stary link nie może jej go zawiesić.
- */
-export async function zglosUsuniecieWpisu(
+/** Zapis, ile zdjęć weszło do katalogu, po kopiowaniu. */
+export async function zapiszZdjeciaWKatalogu(
   widz: Widz,
-  token: string,
-  uwagi: string | null,
-): Promise<WynikPozyskania<{ status: StatusPozyskania }>> {
-  upewnijSieZeGalazUprawnienIstnieje(widz, "zglosUsuniecieWpisu");
+  pozyskanieId: string,
+  liczba: number,
+): Promise<WynikPozyskania<null>> {
+  const rozstrzygniecie = mozeModerowac(widz);
+  if (!rozstrzygniecie.wolno) return { ok: false, powod: rozstrzygniecie.powod };
 
-  const teraz = new Date();
-  return db.transaction(async (tx) => {
-    const [zmienione] = await tx
-      .update(pozyskania)
-      .set({ status: "usuniete", usunietoO: teraz, uwagiFirmy: uwagi, updatedAt: teraz })
-      .where(and(eq(pozyskania.token, token), eq(pozyskania.status, "opublikowane")))
-      .returning({ companyId: pozyskania.companyId, dodalUserId: pozyskania.dodalUserId });
-
-    if (!zmienione) {
-      const [obecny] = await tx
-        .select({ status: pozyskania.status })
-        .from(pozyskania)
-        .where(eq(pozyskania.token, token))
-        .limit(1);
-      if (!obecny) return { ok: false, powod: "nie-znaleziono" } as const;
-      // Podwójne kliknięcie nie jest błędem człowieka.
-      if (obecny.status === "usuniete") return { ok: true, dane: { status: "usuniete" } } as const;
-      return { ok: false, powod: "zly-stan" } as const;
-    }
-
-    if (zmienione.companyId !== null) {
-      await tx
-        .update(companies)
-        .set({ status: "suspended", updatedAt: teraz })
-        .where(
-          and(
-            eq(companies.id, zmienione.companyId),
-            eq(companies.ownerUserId, zmienione.dodalUserId),
-          ),
-        );
-    }
-
-    return { ok: true, dane: { status: "usuniete" } } as const;
-  });
+  await db
+    .update(pozyskania)
+    .set({ zdjeciaWKatalogu: Math.max(0, liczba), updatedAt: new Date() })
+    .where(eq(pozyskania.id, pozyskanieId));
+  return { ok: true, dane: null };
 }
 
 /** Co zostało utworzone przy publikacji. */
@@ -354,6 +211,8 @@ export type OpublikowanePozyskanie = {
   companyId: string;
   slugFirmy: string;
   slugImprezy: string | null;
+  /** Adresy zdjęć do skopiowania. */
+  zdjecia: string[];
   /** Impreza pominięta, bo firma nie jest lokalem. */
   imprezaPominieta: boolean;
 };
@@ -507,5 +366,8 @@ export async function opublikujPozyskanie(
     .set({ status: "opublikowane", opublikowanoO: teraz, updatedAt: teraz })
     .where(and(eq(pozyskania.id, p.id), eq(pozyskania.status, "nowe")));
 
-  return { ok: true, dane: { companyId, slugFirmy: firma.slug, slugImprezy, imprezaPominieta } };
+  return {
+    ok: true,
+    dane: { companyId, slugFirmy: firma.slug, slugImprezy, zdjecia: p.zdjecia, imprezaPominieta },
+  };
 }

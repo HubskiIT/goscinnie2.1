@@ -154,20 +154,9 @@ export type DaneNowegoPozyskania = z.infer<typeof daneNowegoPozyskania>;
 /** Zmiana stanu pozyskania z panelu moderacji. */
 export const daneAkcjiPozyskania = z.object({
   pozyskanieId: z.uuid({ message: "Nieprawidłowe pozyskanie." }),
-  akcja: z.enum(["oznacz-wyslane", "opublikuj", "wstrzymaj", "przywroc"], {
+  akcja: z.enum(["opublikuj", "wstrzymaj", "przywroc"], {
     message: "Nieznana akcja.",
   }),
 });
 
 export type DaneAkcjiPozyskania = z.infer<typeof daneAkcjiPozyskania>;
-
-/** Prośba firmy o usunięcie wpisu, ze strony z jej linku. */
-export const daneProsbyOUsuniecie = z.object({
-  token: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z0-9_-]{32,128}$/, "Nieprawidłowy link."),
-  uwagi: opcjonalny(z.string().trim().max(1000, "Uwagi są za długie.")),
-});
-
-export type DaneProsbyOUsuniecie = z.infer<typeof daneProsbyOUsuniecie>;

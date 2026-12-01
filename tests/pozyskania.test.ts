@@ -1,53 +1,48 @@
 /**
- * Pozyskania: wpis z ogłoszenia trafia od razu do katalogu jako gotowa
- * oferta, a firma może go z linku usunąć w każdej chwili.
+ * Pozyskania: lokal z ogłoszenia trafia od razu do katalogu jako gotowa
+ * oferta, razem ze zdjęciami z jego strony.
  *
  * Bariery i test padający po zdjęciu każdej z osobna:
  *
  *   A. publikacja tylko ze stanu `nowe`
  *      → „druga publikacja nie zakłada drugiej firmy”
- *   B. mail oznaczamy tylko przy wpisie opublikowanym
- *      → „mail przed publikacją się nie zapisuje”
  *   C. `mozeModerowac` na wejściu funkcji panelu
  *      → „klient i firma nie widzą listy ani nie publikują”
  *        oraz „klient nie dokończy przerwanej publikacji”
- *   D. link działa tylko dla wpisów opublikowanych i usuniętych
- *      → „link do nieopublikowanego wpisu nic nie pokazuje”
  *   E. unikalność adresu ogłoszenia w bazie
  *      → „to samo ogłoszenie drugi raz nie wchodzi”
  *   F. publikacja wymaga planu „start” dla kategorii
  *      → „kategoria bez planu odmawia i nie zakłada firmy”
- *   G. usunięcie zawiesza profil, ale tylko dopóki należy do moderatora
- *      → „prośba o usunięcie zdejmuje profil z katalogu”
- *        oraz „przejętego profilu stary link nie zawiesi”
+ *   Z. zdjęcia przechodzą obróbkę i trafiają na profil, złe są pomijane
+ *      → „zdjęcia ze strony lokalu trafiają na profil, złe adresy nie”
  *
  * Wymaga działającej bazy z zasiewem: pnpm db:reset.
  */
 import { eq } from "drizzle-orm";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { pobierzFirmeKatalogu } from "@/lib/db/queries/katalog";
 import {
   opublikujPozyskanie,
   pobierzPozyskania,
-  pobierzWpisDlaFirmy,
   utworzPozyskanie,
-  zglosUsuniecieWpisu,
   zmienStanPozyskania,
 } from "@/lib/db/queries/pozyskania";
 import { cities } from "@/lib/db/schema/geografia";
 import { events } from "@/lib/db/schema/imprezy";
-import { categories, companies, companyMembers } from "@/lib/db/schema/katalog";
+import { categories, companies, companyMembers, companyPhotos } from "@/lib/db/schema/katalog";
 import { pozyskania } from "@/lib/db/schema/pozyskania";
 import { users } from "@/lib/db/schema/tozsamosc";
 import type { Widz } from "@/lib/permissions";
+import { skopiujZdjeciaZeZrodla } from "@/lib/pozyskania/zdjecia";
 import { type DaneNowegoPozyskania, daneNowegoPozyskania } from "@/lib/validators/pozyskania";
 
 const ANONIM: Widz = { rodzaj: "anonim" };
 
-const TOKEN_NOWE = "zasiew-pozyskanie-nowe-000000000000000000";
-const TOKEN_DJ = "zasiew-pozyskanie-dj-0000000000000000000000";
-const TOKEN_WSTRZYMANE = "zasiew-pozyskanie-wstrzymane-0000000000000";
+const ZRODLO_NOWE = "https://przyklad.pl/ogloszenie/karczma-pod-zolwiem";
+const ZRODLO_DJ = "https://przyklad.pl/ogloszenie/dj-marek";
+const ZRODLO_WSTRZYMANE = "https://przyklad.pl/ogloszenie/sala-pod-lipami";
 
 async function moderator(): Promise<Widz> {
   const [konto] = await db
@@ -78,9 +73,13 @@ async function wlascicielFirmy(): Promise<Widz> {
   return { rodzaj: "firma", userId: czlonek.userId, companyId: czlonek.companyId, abonament: true };
 }
 
-async function pozyskaniePoTokenie(token: string) {
-  const [wiersz] = await db.select().from(pozyskania).where(eq(pozyskania.token, token)).limit(1);
-  if (!wiersz) throw new Error(`Brak pozyskania ${token}.`);
+async function pozyskanie(zrodlo: string) {
+  const [wiersz] = await db
+    .select()
+    .from(pozyskania)
+    .where(eq(pozyskania.zrodloUrl, zrodlo))
+    .limit(1);
+  if (!wiersz) throw new Error(`Brak pozyskania ${zrodlo}.`);
   return wiersz;
 }
 
@@ -129,14 +128,15 @@ async function noweDane(
   });
 }
 
-/** Dodaje i publikuje pozyskanie. Zwraca jego id, token i firmę. */
+/** Dodaje i publikuje pozyskanie. Zwraca jego id, źródło i firmę. */
 async function opublikowane(nadpisz: Partial<Record<string, unknown>> = {}) {
   const mod = await moderator();
-  const dodane = await utworzPozyskanie(mod, await noweDane(nadpisz));
+  const dane = await noweDane(nadpisz);
+  const dodane = await utworzPozyskanie(mod, dane);
   if (!dodane.ok) throw new Error(dodane.powod);
   const publikacja = await opublikujPozyskanie(mod, dodane.dane.id);
   if (!publikacja.ok) throw new Error(publikacja.powod);
-  return { ...dodane.dane, ...publikacja.dane };
+  return { ...dodane.dane, zrodlo: dane.zrodloUrl, ...publikacja.dane };
 }
 
 describe("C. panel pozyskań jest tylko dla moderatora", () => {
@@ -144,8 +144,8 @@ describe("C. panel pozyskań jest tylko dla moderatora", () => {
     const wynik = await pobierzPozyskania(await moderator());
     expect(wynik.ok).toBe(true);
     if (!wynik.ok) return;
-    expect(wynik.dane.map((p) => p.token)).toEqual(
-      expect.arrayContaining([TOKEN_NOWE, TOKEN_DJ, TOKEN_WSTRZYMANE]),
+    expect(wynik.dane.map((p) => p.zrodloUrl)).toEqual(
+      expect.arrayContaining([ZRODLO_NOWE, ZRODLO_DJ, ZRODLO_WSTRZYMANE]),
     );
   });
 
@@ -155,12 +155,12 @@ describe("C. panel pozyskań jest tylko dla moderatora", () => {
     ["firma", wlascicielFirmy],
   ])("%s nie widzi listy, nie dodaje i nie publikuje", async (_n, zbuduj) => {
     const widz = await zbuduj();
-    const nowe = await pozyskaniePoTokenie(TOKEN_NOWE);
+    const nowe = await pozyskanie(ZRODLO_NOWE);
 
     expect((await pobierzPozyskania(widz)).ok).toBe(false);
     expect((await utworzPozyskanie(widz, await noweDane())).ok).toBe(false);
     expect(await opublikujPozyskanie(widz, nowe.id)).toEqual({ ok: false, powod: "brak-dostepu" });
-    expect((await pozyskaniePoTokenie(TOKEN_NOWE)).status).toBe("nowe");
+    expect((await pozyskanie(ZRODLO_NOWE)).status).toBe("nowe");
   });
 
   it("klient nie dokończy przerwanej publikacji, choć firma już powstała", async () => {
@@ -172,7 +172,8 @@ describe("C. panel pozyskań jest tylko dla moderatora", () => {
      * wyłącznie kontrola na wejściu.
      */
     const mod = await moderator();
-    const dodane = await utworzPozyskanie(mod, await noweDane(BEZ_IMPREZY));
+    const dane = await noweDane(BEZ_IMPREZY);
+    const dodane = await utworzPozyskanie(mod, dane);
     if (!dodane.ok) throw new Error(dodane.powod);
     const [jakasFirma] = await db.select({ id: companies.id }).from(companies).limit(1);
     if (!jakasFirma) throw new Error("Zasiew nie ma firm.");
@@ -185,7 +186,7 @@ describe("C. panel pozyskań jest tylko dla moderatora", () => {
       ok: false,
       powod: "brak-dostepu",
     });
-    expect((await pozyskaniePoTokenie(dodane.dane.token)).status).toBe("nowe");
+    expect((await pozyskanie(dane.zrodloUrl)).status).toBe("nowe");
   });
 });
 
@@ -211,11 +212,11 @@ describe("publikacja daje gotową ofertę w katalogu", () => {
       .where(eq(events.slug, wynik.slugImprezy ?? ""));
     expect(impreza).toEqual({ cena: 12000, koniec: null });
 
-    expect((await pozyskaniePoTokenie(wynik.token)).status).toBe("opublikowane");
+    expect((await pozyskanie(wynik.zrodlo)).status).toBe("opublikowane");
   });
 
   it("usługodawca wchodzi bez imprezy, bo imprezę organizuje tylko lokal", async () => {
-    const dj = await pozyskaniePoTokenie(TOKEN_DJ);
+    const dj = await pozyskanie(ZRODLO_DJ);
     const wynik = await opublikujPozyskanie(await moderator(), dj.id);
     expect(wynik.ok).toBe(true);
     if (!wynik.ok) return;
@@ -226,7 +227,7 @@ describe("publikacja daje gotową ofertę w katalogu", () => {
 
   it("A. druga publikacja nie zakłada drugiej firmy", async () => {
     const wynik = await opublikowane(BEZ_IMPREZY);
-    const p = await pozyskaniePoTokenie(wynik.token);
+    const p = await pozyskanie(wynik.zrodlo);
 
     expect(await opublikujPozyskanie(await moderator(), p.id)).toEqual({
       ok: false,
@@ -274,88 +275,6 @@ describe("publikacja daje gotową ofertę w katalogu", () => {
   });
 });
 
-describe("B. mail idzie dopiero o wpisie, który już jest", () => {
-  it("mail przed publikacją się nie zapisuje", async () => {
-    const nowe = await pozyskaniePoTokenie(TOKEN_NOWE);
-    expect(await zmienStanPozyskania(await moderator(), nowe.id, "oznacz-wyslane")).toEqual({
-      ok: false,
-      powod: "zly-stan",
-    });
-    expect((await pozyskaniePoTokenie(TOKEN_NOWE)).wyslanoO).toBeNull();
-  });
-
-  it("mail po publikacji zapisuje się raz", async () => {
-    const mod = await moderator();
-    const wynik = await opublikowane(BEZ_IMPREZY);
-    const p = await pozyskaniePoTokenie(wynik.token);
-
-    expect((await zmienStanPozyskania(mod, p.id, "oznacz-wyslane")).ok).toBe(true);
-    expect((await pozyskaniePoTokenie(wynik.token)).wyslanoO).not.toBeNull();
-    expect((await zmienStanPozyskania(mod, p.id, "oznacz-wyslane")).ok).toBe(false);
-  });
-});
-
-describe("D. link dla firmy", () => {
-  it("link do nieopublikowanego wpisu nic nie pokazuje", async () => {
-    expect(await pobierzWpisDlaFirmy(ANONIM, TOKEN_NOWE)).toBeNull();
-    expect(await pobierzWpisDlaFirmy(ANONIM, TOKEN_WSTRZYMANE)).toBeNull();
-    expect(await pobierzWpisDlaFirmy(ANONIM, "x".repeat(43))).toBeNull();
-  });
-
-  it("link do opublikowanego wpisu pokazuje profil i pozwala usunąć", async () => {
-    const wynik = await opublikowane();
-    const wpis = await pobierzWpisDlaFirmy(ANONIM, wynik.token);
-    expect(wpis?.slugFirmy).toBe(wynik.slugFirmy);
-    expect(wpis?.slugImprezy).toBe(wynik.slugImprezy);
-    expect(wpis?.moznaUsunac).toBe(true);
-    expect(wpis).not.toHaveProperty("email");
-  });
-});
-
-describe("G. usunięcie na prośbę firmy", () => {
-  it("prośba o usunięcie zdejmuje profil z katalogu od razu", async () => {
-    const wynik = await opublikowane();
-    expect(await pobierzFirmeKatalogu(ANONIM, wynik.slugFirmy)).not.toBeNull();
-
-    const prosba = await zglosUsuniecieWpisu(ANONIM, wynik.token, "Nie chcemy wpisu.");
-    expect(prosba).toEqual({ ok: true, dane: { status: "usuniete" } });
-
-    expect(await pobierzFirmeKatalogu(ANONIM, wynik.slugFirmy)).toBeNull();
-    const po = await pozyskaniePoTokenie(wynik.token);
-    expect(po.uwagiFirmy).toBe("Nie chcemy wpisu.");
-    expect(po.usunietoO).not.toBeNull();
-
-    // Podwójne kliknięcie nie jest błędem.
-    expect((await zglosUsuniecieWpisu(ANONIM, wynik.token, null)).ok).toBe(true);
-    expect((await pobierzWpisDlaFirmy(ANONIM, wynik.token))?.moznaUsunac).toBe(false);
-  });
-
-  it("przejętego profilu stary link nie zawiesi", async () => {
-    const wynik = await opublikowane(BEZ_IMPREZY);
-    const nowyWlasciciel = await wlascicielFirmy();
-    await db
-      .update(companies)
-      .set({ ownerUserId: nowyWlasciciel.rodzaj === "firma" ? nowyWlasciciel.userId : "" })
-      .where(eq(companies.id, wynik.companyId));
-
-    await zglosUsuniecieWpisu(ANONIM, wynik.token, null);
-
-    const [firma] = await db
-      .select({ status: companies.status })
-      .from(companies)
-      .where(eq(companies.id, wynik.companyId));
-    expect(firma?.status).toBe("active");
-  });
-
-  it("nieopublikowanego wpisu nie da się usunąć z linku", async () => {
-    expect(await zglosUsuniecieWpisu(ANONIM, TOKEN_NOWE, null)).toEqual({
-      ok: false,
-      powod: "zly-stan",
-    });
-    expect((await pozyskaniePoTokenie(TOKEN_NOWE)).status).toBe("nowe");
-  });
-});
-
 describe("E. jedno ogłoszenie, jedno pozyskanie", () => {
   it("to samo ogłoszenie drugi raz nie wchodzi", async () => {
     const mod = await moderator();
@@ -368,12 +287,98 @@ describe("E. jedno ogłoszenie, jedno pozyskanie", () => {
 describe("wstrzymanie", () => {
   it("wstrzymany wpis wraca do publikacji po przywróceniu", async () => {
     const mod = await moderator();
-    const p = await pozyskaniePoTokenie(TOKEN_WSTRZYMANE);
+    const p = await pozyskanie(ZRODLO_WSTRZYMANE);
     expect(await opublikujPozyskanie(mod, p.id)).toEqual({ ok: false, powod: "zly-stan" });
     expect(await zmienStanPozyskania(mod, p.id, "przywroc")).toEqual({
       ok: true,
       dane: { status: "nowe" },
     });
+  });
+});
+
+describe("Z. zdjęcia ze strony lokalu", () => {
+  it("zdjęcia ze strony lokalu trafiają na profil, złe adresy nie", async () => {
+    const wynik = await opublikowane(BEZ_IMPREZY);
+    const jpeg = await sharp({
+      create: { width: 1200, height: 800, channels: 3, background: "#c08040" },
+    })
+      .jpeg()
+      .toBuffer();
+
+    // Udawany internet: jedno dobre zdjęcie, jeden 404 i jeden plik, który nie jest zdjęciem.
+    const pobierz = (async (adres: string | URL | Request) => {
+      const a = String(adres);
+      if (a.endsWith("/dobre.jpg")) {
+        return new Response(new Uint8Array(jpeg), { headers: { "content-type": "image/jpeg" } });
+      }
+      if (a.endsWith("/tekst.jpg")) {
+        return new Response("to nie jest zdjęcie", { headers: { "content-type": "text/html" } });
+      }
+      return new Response("brak", { status: 404 });
+    }) as typeof fetch;
+    const wysylane: string[] = [];
+    const wyslij = async (sciezka: string) => {
+      wysylane.push(sciezka);
+      return { ok: true as const, sciezka };
+    };
+
+    const kopia = await skopiujZdjeciaZeZrodla(
+      await moderator(),
+      wynik.companyId,
+      [
+        "https://lokal.example/dobre.jpg",
+        "https://lokal.example/brak.jpg",
+        "https://lokal.example/tekst.jpg",
+        "http://lokal.example/dobre.jpg",
+      ],
+      { pobierz, wyslij },
+    );
+
+    expect(kopia.skopiowane).toBe(1);
+    expect(kopia.nieudane.map((n) => n.adres)).toEqual([
+      "https://lokal.example/brak.jpg",
+      "https://lokal.example/tekst.jpg",
+      "http://lokal.example/dobre.jpg",
+    ]);
+    expect(wysylane).toHaveLength(1);
+    expect(wysylane[0]?.startsWith(`${wynik.companyId}/`)).toBe(true);
+
+    const naProfilu = await db
+      .select({ sciezka: companyPhotos.path })
+      .from(companyPhotos)
+      .where(eq(companyPhotos.companyId, wynik.companyId));
+    expect(naProfilu).toHaveLength(1);
+    expect(naProfilu[0]?.sciezka).toBe(wysylane[0]);
+  });
+
+  it("klient nie dopisze zdjęć do cudzej firmy", async () => {
+    const wynik = await opublikowane(BEZ_IMPREZY);
+    const jpeg = await sharp({
+      create: { width: 800, height: 600, channels: 3, background: "#ffffff" },
+    })
+      .jpeg()
+      .toBuffer();
+    const pobierz = (async () =>
+      new Response(new Uint8Array(jpeg), {
+        headers: { "content-type": "image/jpeg" },
+      })) as typeof fetch;
+
+    const kopia = await skopiujZdjeciaZeZrodla(
+      await klient(),
+      wynik.companyId,
+      ["https://lokal.example/a.jpg"],
+      {
+        pobierz,
+        wyslij: async (sciezka) => ({ ok: true as const, sciezka }),
+      },
+    );
+
+    expect(kopia.skopiowane).toBe(0);
+    const naProfilu = await db
+      .select({ id: companyPhotos.id })
+      .from(companyPhotos)
+      .where(eq(companyPhotos.companyId, wynik.companyId));
+    expect(naProfilu).toEqual([]);
   });
 });
 

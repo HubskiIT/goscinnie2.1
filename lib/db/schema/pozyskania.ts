@@ -19,26 +19,18 @@ import { znacznikiCzasu } from "./typy";
  * Stan pozyskania. Opis każdej wartości w migracji 0021.
  *
  * `wstrzymane` zastępuje usuwanie: zasada 5 z CLAUDE.md, nic nie znika.
- * `usuniete` znaczy, że firma poprosiła o usunięcie i profil jest zawieszony.
  */
-export const pozyskanieStatus = pgEnum("pozyskanie_status", [
-  "nowe",
-  "opublikowane",
-  "usuniete",
-  "wstrzymane",
-]);
+export const pozyskanieStatus = pgEnum("pozyskanie_status", ["nowe", "opublikowane", "wstrzymane"]);
 
 /**
- * Firma znaleziona w publicznym ogłoszeniu: skąd są dane, czy jest już
- * w katalogu, czy poszedł mail, czy firma poprosiła o usunięcie.
+ * Lokal znaleziony w publicznym ogłoszeniu: skąd są dane i zdjęcia
+ * oraz czy jest już w katalogu.
  * Uzasadnienie w migracji 0021 i w docs/schemat.md.
  */
 export const pozyskania = pgTable(
   "pozyskania",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    /** Klucz strony /podglad/<token>, z której firma przejmuje profil albo prosi o usunięcie. */
-    token: text("token").notNull().unique(),
     status: pozyskanieStatus("status").notNull().default("nowe"),
 
     zrodloUrl: text("zrodlo_url").notNull().unique(),
@@ -65,16 +57,15 @@ export const pozyskania = pgTable(
     imprezaCena: integer("impreza_cena"),
     imprezaOpis: text("impreza_opis"),
 
-    /** Adresy zdjęć w źródle, dla moderatora. Nie są kopiowane do katalogu. */
+    /** Adresy zdjęć na stronach lokalu. Kopiowane do magazynu przy publikacji. */
     zdjecia: text("zdjecia").array().notNull().default([]),
+    /** Ile zdjęć weszło do katalogu. */
+    zdjeciaWKatalogu: integer("zdjecia_w_katalogu").notNull().default(0),
 
     dodalUserId: uuid("dodal_user_id")
       .notNull()
       .references(() => users.id),
     opublikowanoO: timestamp("opublikowano_o", { withTimezone: true }),
-    wyslanoO: timestamp("wyslano_o", { withTimezone: true }),
-    usunietoO: timestamp("usunieto_o", { withTimezone: true }),
-    uwagiFirmy: text("uwagi_firmy"),
     companyId: uuid("company_id").references(() => companies.id),
     eventId: uuid("event_id").references(() => events.id),
 

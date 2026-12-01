@@ -1094,7 +1094,7 @@ export async function zasiej(): Promise<void> {
    * Opublikowane i usunięte powstają w testach przez prawdziwe funkcje,
    * bo wymagają firmy w katalogu.
    *
-   * Tokeny są stałe, żeby dało się do nich wrócić w testach.
+   * Testy rozpoznają je po adresie ogłoszenia, który jest unikalny.
    *
    * Wariant złośliwy w pierwszym: cudzysłów drukarski, apostrof i polskie
    * znaki w nazwie, impreza po północy (koniec pusty), cena zero.
@@ -1114,7 +1114,6 @@ export async function zasiej(): Promise<void> {
 
   await db.insert(schema.pozyskania).values([
     {
-      token: "zasiew-pozyskanie-nowe-000000000000000000",
       status: "nowe",
       zrodloUrl: "https://przyklad.pl/ogloszenie/karczma-pod-zolwiem",
       nazwaFirmy: "Karczma „Pod Żółwiem” O'Brien",
@@ -1135,7 +1134,6 @@ export async function zasiej(): Promise<void> {
       dodalUserId: moderator.id,
     },
     {
-      token: "zasiew-pozyskanie-dj-0000000000000000000000",
       status: "nowe",
       zrodloUrl: "https://przyklad.pl/ogloszenie/dj-marek",
       nazwaFirmy: "DJ Marek",
@@ -1151,7 +1149,6 @@ export async function zasiej(): Promise<void> {
       dodalUserId: moderator.id,
     },
     {
-      token: "zasiew-pozyskanie-wstrzymane-0000000000000",
       status: "wstrzymane",
       zrodloUrl: "https://przyklad.pl/ogloszenie/sala-pod-lipami",
       nazwaFirmy: "Sala pod Lipami",

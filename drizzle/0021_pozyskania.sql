@@ -1,29 +1,22 @@
--- Pozyskania: firmy znalezione w publicznych ogłoszeniach, publikowane od razu.
+-- Pozyskania: lokale znalezione w publicznych ogłoszeniach, publikowane od razu.
 --
 -- PO CO. Szukamy lokali, które ogłaszają Sylwestra i inne imprezy, i od razu
--- dodajemy je do katalogu jako gotową ofertę dla klientów. Potem piszemy do
--- firmy, że wpis już jest, z linkiem do profilu, do przejęcia go i do prośby
--- o usunięcie.
+-- dodajemy je do katalogu jako gotową ofertę dla klientów, razem ze zdjęciami
+-- z ich stron.
 --
 -- DLACZEGO OSOBNA TABELA. Pozyskanie pamięta to, czego nie ma w `companies`:
--- skąd wzięliśmy dane, czy i kiedy poszedł mail, czy firma poprosiła
--- o usunięcie. Firma i impreza w katalogu powstają przy publikacji przez te
--- same funkcje co ręczne dodanie przez moderatora.
+-- skąd wzięliśmy dane i zdjęcia. Firma, impreza i zdjęcia w katalogu powstają
+-- przy publikacji przez te same funkcje co ręczne dodanie przez moderatora.
 --
 -- STATUSY:
---   nowe          zebrane, jeszcze nieopublikowane (moderator sprawdza dane)
---   opublikowane  firma i impreza są w katalogu
---   usuniete      firma poprosiła z linku o usunięcie; profil jest zawieszony
+--   nowe          zebrane, jeszcze nieopublikowane (np. import --bez-publikacji)
+--   opublikowane  firma, impreza i zdjęcia są w katalogu
 --   wstrzymane    moderator odłożył wpis (zamiast usuwania, zasada 5)
---
--- TOKEN jest kluczem strony /podglad/<token>, z której firma przejmuje profil
--- albo prosi o usunięcie. Ma 32 losowe bajty, więc nie da się go zgadnąć.
 
-CREATE TYPE "pozyskanie_status" AS ENUM ('nowe', 'opublikowane', 'usuniete', 'wstrzymane');--> statement-breakpoint
+CREATE TYPE "pozyskanie_status" AS ENUM ('nowe', 'opublikowane', 'wstrzymane');--> statement-breakpoint
 
 CREATE TABLE "pozyskania" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "token" text NOT NULL,
   "status" "pozyskanie_status" DEFAULT 'nowe' NOT NULL,
 
   -- Skąd wzięliśmy dane. Każde pole wpisu ma pochodzić z tego adresu.
@@ -48,25 +41,24 @@ CREATE TABLE "pozyskania" (
   "impreza_cena" integer,
   "impreza_opis" text,
 
-  -- Adresy zdjęć w źródle, dla moderatora. Nie trafiają do katalogu same.
+  -- Adresy zdjęć na stronach lokalu. Przy publikacji kopiujemy je do magazynu.
   "zdjecia" text[] DEFAULT '{}' NOT NULL,
+  -- Ile z nich weszło do katalogu. Mniej niż w `zdjecia` znaczy, że część
+  -- adresów nie dała się pobrać i warto je podmienić.
+  "zdjecia_w_katalogu" integer DEFAULT 0 NOT NULL,
 
   "dodal_user_id" uuid NOT NULL REFERENCES "users"("id"),
   "opublikowano_o" timestamp with time zone,
-  "wyslano_o" timestamp with time zone,
-  "usunieto_o" timestamp with time zone,
-  "uwagi_firmy" text,
   "company_id" uuid REFERENCES "companies"("id"),
   "event_id" uuid REFERENCES "events"("id"),
 
   "created_at" timestamp with time zone DEFAULT now() NOT NULL,
   "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 
-  CONSTRAINT "pozyskania_token_unique" UNIQUE ("token"),
   -- Jedno ogłoszenie, jedno pozyskanie. Ponowny import tego samego pliku
   -- niczego nie dubluje i nie wyśle drugiego maila do tej samej firmy.
   CONSTRAINT "pozyskania_zrodlo_url_unique" UNIQUE ("zrodlo_url"),
-  CONSTRAINT "pozyskania_token_dlugi" CHECK (char_length("token") >= 32),
+  CONSTRAINT "pozyskania_zdjecia_nieujemne" CHECK ("zdjecia_w_katalogu" >= 0),
   CONSTRAINT "pozyskania_zrodlo_http" CHECK ("zrodlo_url" ~ '^https?://'),
   CONSTRAINT "pozyskania_cena_nieujemna" CHECK ("impreza_cena" IS NULL OR "impreza_cena" >= 0),
   -- Impreza jest albo cała, albo wcale.
@@ -75,13 +67,9 @@ CREATE TABLE "pozyskania" (
     OR ("impreza_nazwa" IS NOT NULL AND "impreza_data" IS NOT NULL AND "okazja" IS NOT NULL
         AND "impreza_godzina_od" IS NOT NULL)
   ),
-  -- Opublikowane i usunięte mają firmę. Bez tego panel pokazałby stan bez linku.
+  -- Opublikowane mają firmę. Bez tego panel pokazałby stan bez linku.
   CONSTRAINT "pozyskania_opublikowane_ma_firme" CHECK (
-    "status" NOT IN ('opublikowane', 'usuniete') OR "company_id" IS NOT NULL
-  ),
-  -- Mail o wpisie idzie dopiero po publikacji: nie piszemy o wpisie, którego nie ma.
-  CONSTRAINT "pozyskania_mail_po_publikacji" CHECK (
-    "wyslano_o" IS NULL OR "opublikowano_o" IS NOT NULL
+    "status" <> 'opublikowane' OR "company_id" IS NOT NULL
   )
 );--> statement-breakpoint
 
