@@ -2,6 +2,7 @@ import Link from "next/link";
 import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
 import { LejekKonwersji } from "@/components/LejekKonwersji";
 import { PasekFiltrow } from "@/components/PasekFiltrow";
+import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { type KryteriaImprez, PARAMETRY_IMPREZ } from "@/lib/filtry";
 
 /**
@@ -24,6 +25,10 @@ export type PozycjaZapowiedzi = {
   tags: readonly string[];
   /** Gotowy napis z ceną albo „wstęp wolny”. */
   price: string;
+  /** Główne zdjęcie lokalu. `null`, gdy lokal nie dodał żadnego. */
+  zdjecie: string | null;
+  /** Opis imprezy, taki jak podał lokal. Kafelek pokazuje jego początek. */
+  opis: string;
   przykladowe: boolean;
 };
 
@@ -128,14 +133,35 @@ export function ImprezyScreen({ imprezy, kryteria }: ImprezyScreenProps) {
               key={e.slug}
               className="border border-[#E2D5CA] rounded-[18px] bg-white overflow-hidden flex flex-col shadow-sm hover:shadow-md transition-shadow"
             >
-              <div className="h-[152px] bg-[#E4D9CF] relative">
+              {/*
+                Zdjęcie prowadzi do strony imprezy z pełnym opisem, tak jak
+                tytuł i przycisk. Ludzie klikają w obrazek pierwszy, a wcześniej
+                kliknięcie nic nie robiło. Dla czytnika ekranu link jest ukryty,
+                bo tytuł niżej prowadzi w to samo miejsce.
+              */}
+              <Link
+                href={`/imprezy/${e.slug}`}
+                tabIndex={-1}
+                aria-hidden="true"
+                className="block h-[152px] relative"
+              >
+                {/*
+                  Zdjęcie sali, w której odbędzie się impreza. Bez niego
+                  kafelek miał pusty beżowy prostokąt, także wtedy, gdy lokal
+                  miał komplet zdjęć na swoim profilu.
+                */}
+                <ZdjecieFirmy
+                  adres={e.zdjecie}
+                  nazwaFirmy={e.place}
+                  className="absolute inset-0 w-full h-full"
+                />
                 <div className="absolute top-3.5 left-3.5 bg-[#FBF7F4] rounded-[12px] px-3 py-2 text-center shadow-sm">
                   <div className="font-fraunces text-[22px] font-medium leading-none">{e.day}</div>
                   <div className="text-[11px] font-bold tracking-wider uppercase text-[#6A5C70] mt-0.5">
                     {e.month}
                   </div>
                 </div>
-              </div>
+              </Link>
 
               <div className="p-5 sm:p-[22px] flex flex-col grow">
                 <h3 className="m-0 mb-1.5 font-fraunces font-medium text-[21px]">
@@ -151,6 +177,12 @@ export function ImprezyScreen({ imprezy, kryteria }: ImprezyScreenProps) {
                   <br />
                   {e.time}
                 </p>
+
+                {e.opis ? (
+                  <p className="m-0 mb-3.5 text-[14px] leading-[1.6] text-[#3E3344] line-clamp-3">
+                    {e.opis}
+                  </p>
+                ) : null}
 
                 <div className="flex gap-2 flex-wrap mb-3.5">
                   {e.tags.map((t) => (

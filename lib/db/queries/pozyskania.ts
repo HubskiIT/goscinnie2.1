@@ -19,6 +19,7 @@ import { events } from "@/lib/db/schema/imprezy";
 import { categories, companies, eventTypes } from "@/lib/db/schema/katalog";
 import { pozyskania, type StatusPozyskania } from "@/lib/db/schema/pozyskania";
 import { mozeModerowac, type PowodOdmowy, type Widz } from "@/lib/permissions";
+import { opisDoKatalogu } from "@/lib/pozyskania/opis";
 import type { DaneNowegoPozyskania } from "@/lib/validators/pozyskania";
 import {
   type OdmowaTworzeniaModeratora,
@@ -216,44 +217,6 @@ export type OpublikowanePozyskanie = {
   /** Impreza pominięta, bo firma nie jest lokalem. */
   imprezaPominieta: boolean;
 };
-
-/** Domena źródła do dopisku o pochodzeniu danych. */
-function domena(adres: string): string {
-  try {
-    return new URL(adres).hostname.replace(/^www\./, "");
-  } catch {
-    return adres;
-  }
-}
-
-/**
- * Opis firmy w katalogu: opis z ogłoszenia plus dane kontaktowe i źródło.
- *
- * Kontakt idzie do opisu, bo profil nie ma osobnych pól na adres i telefon,
- * a klient szukający Sylwestra ma od razu wiedzieć, jak zarezerwować.
- * Dopisek o źródle mówi, skąd są informacje, dopóki firma nie przejmie profilu.
- */
-function opisDoKatalogu(p: {
-  opisFirmy: string;
-  adres: string | null;
-  telefon: string | null;
-  www: string | null;
-  zrodloUrl: string;
-}): string {
-  const kontakt = [
-    p.adres ? `Adres: ${p.adres}` : null,
-    p.telefon ? `Telefon: ${p.telefon}` : null,
-    p.www ? `Strona: ${p.www}` : null,
-  ].filter((w): w is string => w !== null);
-
-  return [
-    p.opisFirmy,
-    kontakt.length > 0 ? kontakt.join("\n") : null,
-    `Informacje na podstawie ogłoszenia w serwisie ${domena(p.zrodloUrl)}.`,
-  ]
-    .filter((w): w is string => w !== null)
-    .join("\n\n");
-}
 
 /**
  * Publikacja: firma w katalogu i jej impreza, od razu jako gotowa oferta.

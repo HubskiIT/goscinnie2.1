@@ -35,7 +35,12 @@ export function LokaleScreen({ lokale, kryteria, okolica }: LokaleScreenProps) {
         ? `${lokal.miejscowosc.nazwa} · powiat ${lokal.miejscowosc.powiat}`
         : `${lokal.miejscowosc.nazwa} · ${lokal.miejscowosc.odlegloscOdCentrumKm} km od centrum`,
     price: lokal.cenaOdGrosze === null ? "Cena niepodana" : `od ${zlote(lokal.cenaOdGrosze)}`,
-    priceDesc: lokal.cenaOdGrosze === null ? "wpis nieprzejęty" : lokal.jednostkaCeny,
+    /*
+     * Bez ceny nie ma czego doprecyzować, więc pod „Cena niepodana” nie
+     * stoi nic. Wcześniej stał tu napis „wpis nieprzejęty”: wewnętrzne
+     * określenie z moderacji, które klientowi nic nie mówi.
+     */
+    priceDesc: lokal.cenaOdGrosze === null ? null : lokal.jednostkaCeny,
     tags: lokal.udogodnienia,
     details: lokal.pojemnoscMax === null ? "" : `do ${lokal.pojemnoscMax} osób`,
     isImported: lokal.status === "visitcard",
@@ -151,9 +156,17 @@ export function LokaleScreen({ lokale, kryteria, okolica }: LokaleScreenProps) {
                   className="w-full sm:w-[272px] h-[190px] sm:h-auto sm:min-h-[220px] shrink-0"
                 />
 
-                <div className="grow p-6 flex flex-col">
-                  <div className="flex items-start justify-between gap-5">
-                    <div>
+                {/*
+                  `@container`, bo o układzie decyduje szerokość tej kolumny,
+                  a nie ekranu. Na telefonie i przy wąskiej kolumnie obok
+                  krótkiej listy cena stała obok nazwy i nie mieściła się:
+                  „Cena niepodana” wystawała poza kartę, a nazwa łamała się
+                  na trzy, cztery linie. Teraz cena idzie pod nazwę, a obok
+                  niej staje dopiero, gdy kolumna ma na to miejsce.
+                */}
+                <div className="@container grow min-w-0 p-6 flex flex-col">
+                  <div className="flex flex-col @md:flex-row @md:items-start @md:justify-between gap-2 @md:gap-5">
+                    <div className="min-w-0">
                       <h3 className="m-0 mb-1.5 font-fraunces font-medium text-[23px]">
                         <Link
                           href={`/f/${venue.slug}`}
@@ -165,9 +178,13 @@ export function LokaleScreen({ lokale, kryteria, okolica }: LokaleScreenProps) {
                       <p className="m-0 mb-2 text-[14px] text-[#6A5C70]">{venue.location}</p>
                       {venue.przykladowe ? <EtykietaPrzykladu /> : null}
                     </div>
-                    <div className="text-right shrink-0">
-                      <div className="font-fraunces text-[24px] font-medium">{venue.price}</div>
-                      <div className="text-[13px] text-[#6A5C70]">{venue.priceDesc}</div>
+                    <div className="@md:text-right @md:shrink-0">
+                      <div className="font-fraunces text-[22px] @md:text-[24px] font-medium">
+                        {venue.price}
+                      </div>
+                      {venue.priceDesc ? (
+                        <div className="text-[13px] text-[#6A5C70]">{venue.priceDesc}</div>
+                      ) : null}
                     </div>
                   </div>
 

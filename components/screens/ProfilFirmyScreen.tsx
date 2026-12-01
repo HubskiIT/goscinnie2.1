@@ -1,13 +1,17 @@
 import Link from "next/link";
+import { PodgladZdjec, ZdjecieDoPowiekszenia } from "@/components/PodgladZdjec";
 import { PrzejmijProfilBox } from "@/components/PrzejmijProfilBox";
 import { UdostepnijPrzycisk } from "@/components/UdostepnijPrzycisk";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
-import { dataDluga, zlote } from "@/content/format";
+import { dataDluga, dzienTygodnia, zlote } from "@/content/format";
 import { pobierzKategorie_ } from "@/content/kategorie";
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
-import type { FirmaWKatalogu } from "@/lib/db/queries/katalog";
+import type { ImprezaPubliczna } from "@/lib/db/queries/imprezy";
+import type { FirmaWKatalogu, KontaktFirmy } from "@/lib/db/queries/katalog";
 
 import type { GrupaOdpowiedzi } from "@/lib/szczegoly-profil";
+
+const MIESIAC = new Intl.DateTimeFormat("pl-PL", { month: "short" });
 
 interface ProfilFirmyScreenProps {
   /**
@@ -19,6 +23,8 @@ interface ProfilFirmyScreenProps {
   firma: FirmaWKatalogu;
   wolneTerminy?: readonly string[];
   wezwanieDoPrzejecia?: boolean;
+  /** Zapowiedziane imprezy tego lokalu, od najbliższej. */
+  imprezy?: readonly ImprezaPubliczna[];
 }
 
 /**
@@ -38,6 +44,7 @@ export function ProfilFirmyScreen({
   szczegoly = [],
   wolneTerminy = [],
   wezwanieDoPrzejecia = false,
+  imprezy = [],
 }: ProfilFirmyScreenProps) {
   const rodzajLokalu = pobierzRodzajLokalu(firma.kategoria);
   const kategoria = rodzajLokalu ?? pobierzKategorie_(firma.kategoria);
@@ -62,6 +69,16 @@ export function ProfilFirmyScreen({
     .filter(Boolean)
     .join(", ");
 
+  /*
+   * Jedna seria do podglądu: zdjęcie główne i galeria. Na ekranie stoją
+   * w dwóch miejscach, ale strzałka w podglądzie przechodzi z głównego
+   * prosto do pierwszego z galerii.
+   */
+  const wszystkieZdjecia = firma.glowneZdjecie
+    ? [firma.glowneZdjecie, ...firma.galeria]
+    : firma.galeria;
+  const przesuniecieGalerii = firma.glowneZdjecie ? 1 : 0;
+
   return (
     <div className="w-full max-w-[1440px] mx-auto bg-[#FBF7F4] text-[#241C2B] flex flex-col min-h-screen">
       <nav aria-label="Okruszki" className="px-6 md:px-[110px] pt-6 text-[14px] text-[#6A5C70]">
@@ -73,102 +90,173 @@ export function ProfilFirmyScreen({
 
       <div className="grow px-6 md:px-[110px] pt-8 pb-20 flex flex-col lg:flex-row gap-10 md:gap-14">
         <main className="grow w-full max-w-[760px]">
-          {kategoria ? (
-            <p className="m-0 mb-3 text-[13px] font-bold tracking-wider uppercase text-[#5E7360]">
-              {kategoria.nazwa}
+          <PodgladZdjec zdjecia={wszystkieZdjecia} nazwa={firma.nazwa}>
+            {kategoria ? (
+              <p className="m-0 mb-3 text-[13px] font-bold tracking-wider uppercase text-[#5E7360]">
+                {kategoria.nazwa}
+              </p>
+            ) : null}
+
+            <h1 className="m-0 mb-3 font-fraunces font-normal text-[36px] sm:text-[46px] tracking-tight">
+              {firma.nazwa}
+            </h1>
+            <p className="m-0 mb-6 text-[16px] text-[#6A5C70]">{polozenie}</p>
+
+            {firma.cenaOd !== null || pojemnosc ? (
+              <div className="flex gap-2 flex-wrap mb-8">
+                {firma.cenaOd !== null ? (
+                  <span className="text-[14px] text-[#3F5142] bg-[#E7EDE7] rounded-[8px] px-3 py-1.5">
+                    cena od {zlote(firma.cenaOd)}
+                  </span>
+                ) : null}
+                {pojemnosc ? (
+                  <span className="text-[14px] text-[#3F5142] bg-[#E7EDE7] rounded-[8px] px-3 py-1.5">
+                    {pojemnosc}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+
+            {firma.glowneZdjecie ? (
+              /*
+               * Zdjęcie główne pokazujemy w całości, a nie w kadrze.
+               *
+               * Sztywna wysokość przy `object-cover` ucinała każde zdjęcie
+               * pionowe: sala sfotografowana z ręki traciła sufit i podłogę,
+               * a zdjęcie człowieka głowę. Firma dodaje jedno zdjęcie główne
+               * i to ono ma sprzedawać, więc nie wolno go przycinać za nią.
+               *
+               * `max-h` zostaje, żeby bardzo wysokie zdjęcie nie zepchnęło
+               * opisu poza pierwszy ekran. Górna granica ucina miejsce, a nie
+               * samo zdjęcie: przy `object-contain` obraz mieści się w całości,
+               * tylko mniejszy.
+               */
+              <ZdjecieDoPowiekszenia
+                indeks={0}
+                etykieta={`Powiększ zdjęcie 1 z ${wszystkieZdjecia.length}`}
+                className="mb-8"
+              >
+                <ZdjecieFirmy
+                  adres={firma.glowneZdjecie}
+                  nazwaFirmy={firma.nazwa}
+                  dopasowanie="cale"
+                  className="w-full h-auto max-h-[560px] rounded-[16px]"
+                />
+              </ZdjecieDoPowiekszenia>
+            ) : null}
+
+            {/*
+              Lokal to miejsce, a nie firma: klient czyta tu o sali, kuchni
+              i otoczeniu. „O firmie” zostaje przy usługodawcach.
+            */}
+            {firma.opis ? (
+              <h2 className="m-0 mb-3 font-fraunces font-medium text-[24px]">
+                {rodzajLokalu ? "O lokalu" : "O firmie"}
+              </h2>
+            ) : null}
+            <p className="m-0 text-[16px] leading-[1.75] text-[#3E3344] whitespace-pre-line">
+              {firma.opis}
             </p>
-          ) : null}
 
-          <h1 className="m-0 mb-3 font-fraunces font-normal text-[36px] sm:text-[46px] tracking-tight">
-            {firma.nazwa}
-          </h1>
-          <p className="m-0 mb-6 text-[16px] text-[#6A5C70]">{polozenie}</p>
+            {/*
+            Imprezy zaraz pod opisem, przed szczegółami. Ktoś, kto trafił
+            na profil z wyszukiwarki w grudniu, szuka sylwestra, a strona
+            imprezy prowadziła do profilu, ale profil nie prowadził z powrotem.
+          */}
+            {imprezy.length > 0 ? (
+              <section className="mt-10">
+                <h2 className="m-0 mb-3 font-fraunces font-medium text-[24px]">
+                  Nadchodzące imprezy
+                </h2>
+                <ul className="m-0 p-0 list-none flex flex-col gap-3">
+                  {imprezy.map((impreza) => (
+                    <li key={impreza.slug}>
+                      <Link
+                        href={`/imprezy/${impreza.slug}`}
+                        className="flex items-center gap-4 border border-[#E2D5CA] rounded-[14px] bg-white p-4 hover:shadow-sm transition-shadow text-[#241C2B]"
+                      >
+                        <span className="shrink-0 w-[56px] bg-[#F2E9E2] rounded-[10px] py-2 text-center">
+                          <span className="block font-fraunces text-[22px] font-medium leading-none">
+                            {new Date(impreza.data).getDate()}
+                          </span>
+                          <span className="block text-[11px] font-bold tracking-wider uppercase text-[#6A5C70] mt-0.5">
+                            {MIESIAC.format(new Date(impreza.data))}
+                          </span>
+                        </span>
+                        <span className="grow min-w-0">
+                          <span className="block font-fraunces text-[18px] font-medium">
+                            {impreza.nazwa}
+                          </span>
+                          <span className="block text-[14px] leading-[1.55] text-[#3E3344] line-clamp-2 mt-0.5">
+                            {impreza.opis}
+                          </span>
+                          <span className="block text-[14px] text-[#6A5C70] mt-1">
+                            {dzienTygodnia(impreza.data)}, od {impreza.godzinaOd}
+                            {impreza.cenaBiletuGrosze !== null && impreza.cenaBiletuGrosze > 0
+                              ? ` · ${zlote(impreza.cenaBiletuGrosze)} od osoby`
+                              : ""}
+                          </span>
+                        </span>
+                        <span aria-hidden="true" className="shrink-0 text-[20px] text-[#8A5405]">
+                          ›
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
 
-          {firma.cenaOd !== null || pojemnosc ? (
-            <div className="flex gap-2 flex-wrap mb-8">
-              {firma.cenaOd !== null ? (
-                <span className="text-[14px] text-[#3F5142] bg-[#E7EDE7] rounded-[8px] px-3 py-1.5">
-                  cena od {zlote(firma.cenaOd)}
-                </span>
-              ) : null}
-              {pojemnosc ? (
-                <span className="text-[14px] text-[#3F5142] bg-[#E7EDE7] rounded-[8px] px-3 py-1.5">
-                  {pojemnosc}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-
-          {firma.glowneZdjecie ? (
-            /*
-             * Zdjęcie główne pokazujemy w całości, a nie w kadrze.
-             *
-             * Sztywna wysokość przy `object-cover` ucinała każde zdjęcie
-             * pionowe: sala sfotografowana z ręki traciła sufit i podłogę,
-             * a zdjęcie człowieka głowę. Firma dodaje jedno zdjęcie główne
-             * i to ono ma sprzedawać, więc nie wolno go przycinać za nią.
-             *
-             * `max-h` zostaje, żeby bardzo wysokie zdjęcie nie zepchnęło
-             * opisu poza pierwszy ekran. Górna granica ucina miejsce, a nie
-             * samo zdjęcie: przy `object-contain` obraz mieści się w całości,
-             * tylko mniejszy.
-             */
-            <ZdjecieFirmy
-              adres={firma.glowneZdjecie}
-              nazwaFirmy={firma.nazwa}
-              dopasowanie="cale"
-              className="w-full h-auto max-h-[560px] rounded-[16px] mb-8"
-            />
-          ) : null}
-
-          <h2 className="m-0 mb-3 font-fraunces font-medium text-[24px]">O firmie</h2>
-          <p className="m-0 text-[16px] leading-[1.75] text-[#3E3344] whitespace-pre-line">
-            {firma.opis}
-          </p>
-
-          {/*
+            {/*
             Konkrety pod opisem, a nie nad nim. Opis sprzedaje, konkrety
             rozstrzygają, a człowiek czyta w tej kolejności: najpierw „czy
             mi się podoba”, potem „czy się da”.
           */}
-          {szczegoly.map((grupa) => (
-            <section key={grupa.tytul} className="mt-8">
-              <h3 className="m-0 mb-3 font-fraunces font-medium text-[20px]">{grupa.tytul}</h3>
-              <dl className="m-0 grid sm:grid-cols-2 gap-x-8 gap-y-2.5">
-                {grupa.odpowiedzi.map((pozycja) => (
-                  <div
-                    key={pozycja.pytanie}
-                    className="flex justify-between gap-4 border-b border-[#EFE5DD] pb-2"
-                  >
-                    <dt className="m-0 text-[15px] text-[#6A5C70]">{pozycja.pytanie}</dt>
-                    <dd className="m-0 text-[15px] font-semibold text-[#241C2B] text-right">
-                      {pozycja.odpowiedz}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ))}
+            {szczegoly.map((grupa) => (
+              <section key={grupa.tytul} className="mt-8">
+                <h3 className="m-0 mb-3 font-fraunces font-medium text-[20px]">{grupa.tytul}</h3>
+                <dl className="m-0 grid sm:grid-cols-2 gap-x-8 gap-y-2.5">
+                  {grupa.odpowiedzi.map((pozycja) => (
+                    <div
+                      key={pozycja.pytanie}
+                      className="flex justify-between gap-4 border-b border-[#EFE5DD] pb-2"
+                    >
+                      <dt className="m-0 text-[15px] text-[#6A5C70]">{pozycja.pytanie}</dt>
+                      <dd className="m-0 text-[15px] font-semibold text-[#241C2B] text-right">
+                        {pozycja.odpowiedz}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
 
-          {firma.galeria.length > 0 ? (
-            <>
-              <h2 className="m-0 mt-10 mb-3 font-fraunces font-medium text-[24px]">Zdjęcia</h2>
-              <ul className="m-0 list-none grid grid-cols-2 sm:grid-cols-3 gap-3 p-0">
-                {firma.galeria.map((adres) => (
-                  <li key={adres}>
-                    <ZdjecieFirmy
-                      adres={adres}
-                      nazwaFirmy={firma.nazwa}
-                      className="w-full h-[140px] rounded-[12px]"
-                    />
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
+            {firma.galeria.length > 0 ? (
+              <>
+                <h2 className="m-0 mt-10 mb-3 font-fraunces font-medium text-[24px]">Zdjęcia</h2>
+                <ul className="m-0 list-none grid grid-cols-2 sm:grid-cols-3 gap-3 p-0">
+                  {firma.galeria.map((adres, i) => (
+                    <li key={adres}>
+                      <ZdjecieDoPowiekszenia
+                        indeks={i + przesuniecieGalerii}
+                        etykieta={`Powiększ zdjęcie ${i + przesuniecieGalerii + 1} z ${wszystkieZdjecia.length}`}
+                      >
+                        <ZdjecieFirmy
+                          adres={adres}
+                          nazwaFirmy={firma.nazwa}
+                          className="w-full h-[140px] rounded-[12px]"
+                        />
+                      </ZdjecieDoPowiekszenia>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </PodgladZdjec>
         </main>
 
-        <aside className="w-full lg:w-[360px] shrink-0">
+        <aside className="w-full lg:w-[360px] shrink-0 flex flex-col gap-5">
+          {firma.kontakt ? <PanelKontaktu kontakt={firma.kontakt} /> : null}
           <div className="border border-[#E2D5CA] rounded-[20px] bg-white p-6">
             <h2 className="m-0 mb-2 font-fraunces font-medium text-[22px]">Zapytaj o termin</h2>
             <p className="m-0 mb-5 text-[15px] leading-[1.6] text-[#6A5C70]">
@@ -207,5 +295,96 @@ export function ProfilFirmyScreen({
         </aside>
       </div>
     </div>
+  );
+}
+
+/** Adres strony bez protokołu i ukośnika na końcu, do pokazania jako tekst. */
+function stronaDoPokazania(adres: string): string {
+  return adres
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .replace(/\/$/, "");
+}
+
+/** Domena strony, do porównania ze źródłem danych. */
+function domenaStrony(adres: string): string | null {
+  try {
+    return new URL(adres).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Najważniejsze dane w jednym miejscu, obok opisu.
+ *
+ * Wcześniej adres, telefon i strona stały w środku opisu jako zwykły tekst:
+ * numeru nie dało się kliknąć, żeby zadzwonić, a adres strony wyświetlał się
+ * z „https://”. Panel pokazuje tylko to, co jest. Pustych wierszy nie ma.
+ */
+function PanelKontaktu({ kontakt }: { kontakt: KontaktFirmy }) {
+  const zeStronyLokalu =
+    kontakt.www !== null && kontakt.zrodlo !== null && domenaStrony(kontakt.www) === kontakt.zrodlo;
+
+  return (
+    <section className="border border-[#E2D5CA] rounded-[20px] bg-white p-6">
+      <h2 className="m-0 mb-4 font-fraunces font-medium text-[22px]">Kontakt</h2>
+      <dl className="m-0 flex flex-col gap-3.5">
+        {kontakt.adres ? (
+          <div>
+            <dt className="text-[13px] font-bold uppercase tracking-wider text-[#6A5C70]">Adres</dt>
+            <dd className="m-0 mt-0.5 text-[15px] text-[#241C2B]">
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(kontakt.adres)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#241C2B] underline decoration-[#E2D5CA] underline-offset-4 hover:decoration-[#241C2B]"
+              >
+                {kontakt.adres}
+              </a>
+            </dd>
+          </div>
+        ) : null}
+        {kontakt.telefon ? (
+          <div>
+            <dt className="text-[13px] font-bold uppercase tracking-wider text-[#6A5C70]">
+              Telefon
+            </dt>
+            <dd className="m-0 mt-0.5 text-[15px]">
+              <a
+                href={`tel:${kontakt.telefon.replace(/[^\d+]/g, "")}`}
+                className="text-[#241C2B] font-semibold underline decoration-[#E2D5CA] underline-offset-4 hover:decoration-[#241C2B]"
+              >
+                {kontakt.telefon}
+              </a>
+            </dd>
+          </div>
+        ) : null}
+        {kontakt.www ? (
+          <div>
+            <dt className="text-[13px] font-bold uppercase tracking-wider text-[#6A5C70]">
+              Strona
+            </dt>
+            <dd className="m-0 mt-0.5 text-[15px] break-all">
+              <a
+                href={kontakt.www}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="text-[#8A5405] underline underline-offset-4 hover:text-[#241C2B]"
+              >
+                {stronaDoPokazania(kontakt.www)}
+              </a>
+            </dd>
+          </div>
+        ) : null}
+      </dl>
+      {kontakt.zrodlo ? (
+        <p className="m-0 mt-5 pt-4 border-t border-[#EFE5DD] text-[13px] leading-[1.5] text-[#6A5C70]">
+          {zeStronyLokalu
+            ? "Informacje ze strony internetowej lokalu."
+            : `Informacje na podstawie ogłoszenia w serwisie ${kontakt.zrodlo}.`}
+        </p>
+      ) : null}
+    </section>
   );
 }

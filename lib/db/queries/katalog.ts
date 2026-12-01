@@ -15,7 +15,7 @@
  * importowane wpisy z przyciskiem „Przejmij profil”. Szkic z kreatora to
  * co innego: niedokończona firma, której właściciel jeszcze nie pokazał.
  */
-import { and, asc, desc, eq, exists, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import type { StanWpisu } from "@/lib/db/queries/moderacja";
 import { pobierzZdjeciaFirmy } from "@/lib/db/queries/zdjecia";
@@ -23,7 +23,9 @@ import { subscriptions } from "@/lib/db/schema/abonament";
 import { cities } from "@/lib/db/schema/geografia";
 import { categories, companies, companyCategories, companyMembers } from "@/lib/db/schema/katalog";
 import { moderationSubmissions } from "@/lib/db/schema/moderacja";
+import { pozyskania } from "@/lib/db/schema/pozyskania";
 import { upewnijSieZeGalazUprawnienIstnieje, type Widz } from "@/lib/permissions";
+import { domena, opisBezDopisku } from "@/lib/pozyskania/opis";
 import { adresZdjecia } from "@/lib/zdjecia/skladowanie";
 
 export type FirmaWKatalogu = {
@@ -59,6 +61,22 @@ export type FirmaWKatalogu = {
    * jedno zdjęcie.
    */
   galeria: string[];
+  /**
+   * Kontakt do pokazania obok opisu. Wypełnia go, tak jak galerię, tylko
+   * `pobierzFirmeKatalogu`. `null`, gdy nie ma żadnej z trzech danych.
+   */
+  kontakt: KontaktFirmy | null;
+};
+
+export type KontaktFirmy = {
+  adres: string | null;
+  telefon: string | null;
+  www: string | null;
+  /**
+   * Skąd pochodzą dane, gdy firma powstała z ogłoszenia: domena serwisu.
+   * `null` przy firmie, która dodała się sama.
+   */
+  zrodlo: string | null;
 };
 
 /**
@@ -159,7 +177,11 @@ type Wiersz = {
   sciezkaGlownegoZdjecia: string | null;
 };
 
-function doFirmy(w: Wiersz, galeria: string[] = []): FirmaWKatalogu {
+function doFirmy(
+  w: Wiersz,
+  galeria: string[] = [],
+  kontakt: KontaktFirmy | null = null,
+): FirmaWKatalogu {
   return {
     slug: w.slug,
     nazwa: w.nazwa,
@@ -183,6 +205,7 @@ function doFirmy(w: Wiersz, galeria: string[] = []): FirmaWKatalogu {
     // danych, a nie zmiany jednej zmiennej środowiskowej.
     glowneZdjecie: w.sciezkaGlownegoZdjecia ? adresZdjecia(w.sciezkaGlownegoZdjecia) : null,
     galeria,
+    kontakt,
   };
 }
 
@@ -334,7 +357,42 @@ export async function pobierzFirmeKatalogu(
     return adres ? [adres] : [];
   });
 
-  return doFirmy(wiersz, galeria);
+  /*
+   * Kontakt z pozyskania, z którego firma powstała. Firma nie ma własnych
+   * pól na adres, telefon i stronę, a pozyskanie przechowuje je osobno,
+   * zanim import skleił je z opisem. Najnowsze opublikowane, bo z jednej
+   * firmy mogło wyjść kilka ogłoszeń.
+   */
+  const [zrodlo] = await db
+    .select({
+      opisFirmy: pozyskania.opisFirmy,
+      adres: pozyskania.adres,
+      telefon: pozyskania.telefon,
+      www: pozyskania.www,
+      zrodloUrl: pozyskania.zrodloUrl,
+    })
+    .from(pozyskania)
+    .where(and(eq(pozyskania.companyId, wiersz.id), isNotNull(pozyskania.opublikowanoO)))
+    .orderBy(desc(pozyskania.opublikowanoO))
+    .limit(1);
+
+  if (!zrodlo) return doFirmy(wiersz, galeria);
+
+  const kontakt: KontaktFirmy | null =
+    zrodlo.adres || zrodlo.telefon || zrodlo.www
+      ? {
+          adres: zrodlo.adres,
+          telefon: zrodlo.telefon,
+          www: zrodlo.www,
+          zrodlo: domena(zrodlo.zrodloUrl),
+        }
+      : null;
+
+  return {
+    ...doFirmy(wiersz, galeria, kontakt),
+    // Kontakt stoi w bocznym panelu, więc z opisu znika jego kopia.
+    opis: opisBezDopisku(wiersz.opis, zrodlo),
+  };
 }
 
 export type MojaFirma = {

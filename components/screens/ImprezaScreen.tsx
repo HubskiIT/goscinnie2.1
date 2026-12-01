@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
+import { PodgladZdjec, ZdjecieDoPowiekszenia } from "@/components/PodgladZdjec";
+import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { dataDluga, dzienTygodnia, zlote } from "@/content/format";
 /**
  * Impreza i jej lokal w zakresie, jakiego potrzebuje ten ekran.
@@ -24,6 +26,8 @@ export type ImprezaDoPokazania = {
   cenaBiletuGrosze: number | null;
   opis: string;
   dlaDoroslych: boolean;
+  /** Zdjęcia lokalu, najwyżej trzy. Pusta lista: nagłówek bez zdjęć. */
+  zdjecia: readonly string[];
   przykladowe: boolean;
 };
 
@@ -62,13 +66,7 @@ export function ImprezaScreen({ impreza, lokal }: ImprezaScreenProps) {
           {impreza.okazja} &nbsp;›&nbsp; {lokal.miejscowosc}
         </p>
 
-        <div className="h-[240px] sm:h-[300px] grid grid-cols-3 gap-1.5 rounded-[16px] overflow-hidden">
-          <div className="col-span-2 bg-[#E4D9CF]" />
-          <div className="grid grid-rows-2 gap-1.5">
-            <div className="bg-[#DED4DC]" />
-            <div className="bg-[#DCE0D8]" />
-          </div>
-        </div>
+        <ZdjeciaImprezy zdjecia={impreza.zdjecia} nazwaLokalu={lokal.nazwa} />
       </section>
 
       {/* Main Content Area */}
@@ -221,5 +219,58 @@ export function ImprezaScreen({ impreza, lokal }: ImprezaScreenProps) {
         </aside>
       </section>
     </div>
+  );
+}
+
+interface ZdjeciaImprezyProps {
+  zdjecia: readonly string[];
+  nazwaLokalu: string;
+}
+
+/**
+ * Nagłówek strony imprezy ze zdjęciami lokalu.
+ *
+ * Wcześniej stały tu trzy kolorowe prostokąty wpisane na sztywno, bo ekran
+ * powstał z prototypu. Układ zależy od liczby zdjęć: jedno na całą
+ * szerokość, dwa obok siebie, trzy jak w prototypie (duże i dwa małe).
+ * Bez zdjęć nagłówka nie ma wcale. Pusty beżowy prostokąt na pierwszym
+ * ekranie wyglądał jak niewczytana strona.
+ */
+function ZdjeciaImprezy({ zdjecia, nazwaLokalu }: ZdjeciaImprezyProps) {
+  if (zdjecia.length === 0) return null;
+
+  const [pierwsze, drugie, trzecie] = zdjecia;
+  const kafel = (adres: string, indeks: number, className: string) => (
+    <ZdjecieDoPowiekszenia
+      key={adres}
+      indeks={indeks}
+      etykieta={`Powiększ zdjęcie ${indeks + 1} z ${zdjecia.length}`}
+      className={`h-full ${className}`}
+    >
+      <ZdjecieFirmy adres={adres} nazwaFirmy={nazwaLokalu} className="w-full h-full" />
+    </ZdjecieDoPowiekszenia>
+  );
+
+  return (
+    <PodgladZdjec zdjecia={zdjecia} nazwa={nazwaLokalu}>
+      <div
+        className={`h-[240px] sm:h-[300px] grid gap-1.5 rounded-[16px] overflow-hidden ${
+          zdjecia.length === 1
+            ? "grid-cols-1"
+            : zdjecia.length === 2
+              ? "grid-cols-2"
+              : "grid-cols-3"
+        }`}
+      >
+        {pierwsze ? kafel(pierwsze, 0, zdjecia.length >= 3 ? "col-span-2" : "") : null}
+        {drugie && !trzecie ? kafel(drugie, 1, "") : null}
+        {drugie && trzecie ? (
+          <div className="grid grid-rows-2 gap-1.5 min-h-0">
+            {kafel(drugie, 1, "min-h-0")}
+            {kafel(trzecie, 2, "min-h-0")}
+          </div>
+        ) : null}
+      </div>
+    </PodgladZdjec>
   );
 }

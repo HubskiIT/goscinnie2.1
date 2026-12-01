@@ -21,7 +21,12 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
-import { pobierzImpreze, pobierzImprezy, utworzImpreze } from "@/lib/db/queries/imprezy";
+import {
+  pobierzImpreze,
+  pobierzImprezy,
+  pobierzImprezyLokalu,
+  utworzImpreze,
+} from "@/lib/db/queries/imprezy";
 import { events } from "@/lib/db/schema/imprezy";
 import { companies, companyMembers } from "@/lib/db/schema/katalog";
 import { moderationSubmissions } from "@/lib/db/schema/moderacja";
@@ -233,5 +238,91 @@ describe("dane zapowiedzi", () => {
 
     const nieistniejaca = await pobierzImprezy(ANONIM, { ...BEZ_FILTROW, okazja: "nie-ma" });
     expect(nieistniejaca).toHaveLength(0);
+  });
+});
+
+describe("imprezy na profilu lokalu", () => {
+  /** Slug lokalu, przy którym zasiew trzyma wszystkie imprezy. */
+  async function slugLokaluZasiewu(): Promise<string> {
+    const impreza = await pobierzImpreze(ANONIM, "zasiew-impreza-widoczna");
+    if (!impreza) throw new Error("Zasiew nie ma widocznej imprezy.");
+    return impreza.lokal.slug;
+  }
+
+  it("profil pokazuje zaakceptowaną, przyszłą imprezę swojego lokalu", async () => {
+    // Instancja pozytywna dla trzech przypadków negatywnych niżej.
+    const imprezy = await pobierzImprezyLokalu(ANONIM, await slugLokaluZasiewu());
+
+    expect(imprezy.map((i) => i.slug)).toContain("zasiew-impreza-widoczna");
+  });
+
+  it("impreza czekająca na moderację nie wychodzi na profil tylnymi drzwiami", async () => {
+    // Ten sam lokal, ta sama przyszła data co widoczna: rozstrzyga tylko moderacja.
+    const imprezy = await pobierzImprezyLokalu(ANONIM, await slugLokaluZasiewu());
+
+    expect(imprezy.map((i) => i.slug)).not.toContain("zasiew-impreza-oczekujaca");
+  });
+
+  it("impreza po dacie nie wisi na profilu jako nadchodząca", async () => {
+    // Zaakceptowana i przy tym samym lokalu: rozstrzyga tylko data.
+    const imprezy = await pobierzImprezyLokalu(ANONIM, await slugLokaluZasiewu());
+
+    expect(imprezy.map((i) => i.slug)).not.toContain("zasiew-impreza-po-dacie");
+  });
+
+  it("profil innej firmy nie dostaje cudzych imprez", async () => {
+    /*
+     * Pilnuje powiązania z lokalem. Zapytanie, które zgubiłoby warunek
+     * na slug, oddałoby każdemu profilowi wszystkie zaakceptowane imprezy
+     * w katalogu, a pierwsze trzy przypadki dalej by przechodziły.
+     */
+    const slugLokalu = await slugLokaluZasiewu();
+    const [inna] = await db
+      .select({ slug: companies.slug })
+      .from(companies)
+      .where(eq(companies.kind, "venue"))
+      .limit(50)
+      .then((wiersze) => wiersze.filter((w) => w.slug !== slugLokalu));
+    if (!inna) throw new Error("Zasiew nie ma drugiego lokalu.");
+
+    const imprezy = await pobierzImprezyLokalu(ANONIM, inna.slug);
+
+    expect(imprezy.map((i) => i.slug)).not.toContain("zasiew-impreza-widoczna");
+  });
+});
+
+describe("zdjęcia lokalu przy imprezie", () => {
+  /*
+   * Adres zdjęcia składa się z SUPABASE_URL, którego w testach nie ma.
+   * Bez niego lista byłaby pusta niezależnie od zapytania, więc test
+   * niczego by nie sprawdzał.
+   */
+  const poprzedni = process.env.SUPABASE_URL;
+  afterAll(() => {
+    if (poprzedni === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = poprzedni;
+  });
+
+  it("impreza niesie żywe zdjęcia lokalu od głównego, bez zarchiwizowanych", async () => {
+    process.env.SUPABASE_URL = "https://przyklad.supabase.co";
+
+    const impreza = await pobierzImpreze(ANONIM, "zasiew-impreza-widoczna");
+    expect(impreza).not.toBeNull();
+    if (!impreza) return;
+
+    // Zasiew: główne (pozycja 0), galeria (1) i zarchiwizowane z pozycją 0.
+    expect(impreza.zdjecia).toHaveLength(2);
+    expect(impreza.zdjecia[0]).toContain("0-zasiew-glowne.webp");
+    expect(impreza.zdjecia[1]).toContain("1-zasiew-galeria.webp");
+    expect(impreza.zdjecia.join(" ")).not.toContain("zastapione");
+  });
+
+  it("kafelek zapowiedzi dostaje te same zdjęcia co strona imprezy", async () => {
+    process.env.SUPABASE_URL = "https://przyklad.supabase.co";
+
+    const zapowiedzi = await pobierzImprezy(ANONIM, BEZ_FILTROW);
+    const kafelek = zapowiedzi.find((i) => i.slug === "zasiew-impreza-widoczna");
+
+    expect(kafelek?.zdjecia[0]).toContain("0-zasiew-glowne.webp");
   });
 });

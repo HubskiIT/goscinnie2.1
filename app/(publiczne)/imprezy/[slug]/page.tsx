@@ -38,6 +38,7 @@ async function znajdz(
         cenaBiletuGrosze: zBazy.cenaBiletuGrosze,
         opis: zBazy.opis,
         dlaDoroslych: zBazy.dlaDoroslych,
+        zdjecia: zBazy.zdjecia,
         przykladowe: false,
       },
       lokal: {
@@ -71,6 +72,7 @@ async function znajdz(
       cenaBiletuGrosze: przyklad.cenaBiletuGrosze,
       opis: przyklad.opis,
       dlaDoroslych: przyklad.dlaDoroslych,
+      zdjecia: [],
       przykladowe: przyklad.przykladowe,
     },
     lokal: {

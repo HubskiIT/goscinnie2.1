@@ -9,6 +9,7 @@ import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
 import { adresAplikacji } from "@/lib/adres";
 import { widzZZadania } from "@/lib/auth/widz";
 import { pobierzProfilFirmy } from "@/lib/db/queries/firmy";
+import { pobierzImprezyLokalu } from "@/lib/db/queries/imprezy";
 import { pobierzFirmeKatalogu } from "@/lib/db/queries/katalog";
 import { pobierzSzczegolyFirmyPoSlugu } from "@/lib/db/queries/szczegoly";
 import { metadaneBezIndeksu, metadaneStrony } from "@/lib/metadane";
@@ -74,9 +75,10 @@ export default async function Strona({ params }: Props) {
      * trafieniu w nieistniejący slug.
      */
     const widz = await widzZZadania(await headers());
-    const [szczegoly, profil] = await Promise.all([
+    const [szczegoly, profil, imprezy] = await Promise.all([
       pobierzSzczegolyFirmyPoSlugu(widz, wynik.firma.slug),
       pobierzProfilFirmy(widz, wynik.firma.slug),
+      pobierzImprezyLokalu(widz, wynik.firma.slug),
     ]);
 
     const f = wynik.firma;
@@ -109,6 +111,7 @@ export default async function Strona({ params }: Props) {
           szczegoly={szczegolyNaProfil(szczegoly)}
           wolneTerminy={profil?.wolneTerminy ?? []}
           wezwanieDoPrzejecia={profil?.widocznosc.wezwanieDoPrzejecia ?? false}
+          imprezy={imprezy}
         />
       </>
     );

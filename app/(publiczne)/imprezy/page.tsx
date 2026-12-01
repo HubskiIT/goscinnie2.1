@@ -41,6 +41,8 @@ function zBazy(impreza: ImprezaPubliczna): PozycjaZapowiedzi {
     time: `${dzienTygodnia(impreza.data)}, ${godziny(impreza.godzinaOd, impreza.godzinaDo)}`,
     tags: impreza.dlaDoroslych ? ["dla dorosłych"] : [],
     price: cena(impreza.cenaBiletuGrosze),
+    zdjecie: impreza.zdjecia[0] ?? null,
+    opis: impreza.opis,
     przykladowe: false,
   };
 }
@@ -57,6 +59,8 @@ function zPrzykladow(impreza: Impreza): PozycjaZapowiedzi {
     time: `${dzienTygodnia(impreza.data)}, ${godziny(impreza.godzinaOd, impreza.godzinaDo)}`,
     tags: impreza.dlaDoroslych ? ["dla dorosłych"] : [],
     price: cena(impreza.cenaBiletuGrosze),
+    zdjecie: null,
+    opis: impreza.opis,
     przykladowe: true,
   };
 }

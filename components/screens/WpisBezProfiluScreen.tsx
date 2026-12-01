@@ -29,7 +29,7 @@ export function WpisBezProfiluScreen({ lokal }: WpisBezProfiluScreenProps) {
             </span>
             <div>
               <div className="text-[15px] font-bold text-[#241C2B]">
-                Wpis nieprzejęty (import z rejestru publicznego)
+                Wpis na podstawie danych publicznych
               </div>
               <div className="text-[13px] text-[#6A5C70]">
                 Profil nie posiada opublikowanego cennika ani kontaktu od właściciela.

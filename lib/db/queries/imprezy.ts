@@ -31,6 +31,7 @@ import {
   upewnijSieZeGalazUprawnienIstnieje,
   type Widz,
 } from "@/lib/permissions";
+import { adresZdjecia } from "@/lib/zdjecia/skladowanie";
 
 /** Impreza w zapowiedziach, gotowa do pokazania. */
 export type ImprezaPubliczna = {
@@ -45,6 +46,12 @@ export type ImprezaPubliczna = {
   opis: string;
   dlaDoroslych: boolean;
   lokal: { slug: string; nazwa: string; miejscowosc: string; powiat: string };
+  /**
+   * Zdjęcia lokalu, od głównego, najwyżej trzy. Impreza nie ma własnych
+   * zdjęć: pokazujemy salę, w której się odbędzie. Pusta lista znaczy,
+   * że lokal nie dodał żadnego.
+   */
+  zdjecia: string[];
 };
 
 export type KryteriaImprez = {
@@ -105,6 +112,25 @@ function jestWidoczna() {
 /** Nazwa okazji: własna wygrywa ze słownikową, jak przy zleceniach. */
 const nazwaOkazji = sql<string>`coalesce(${events.customEventName}, ${eventTypes.name})`;
 
+/** Ile zdjęć lokalu dostaje impreza. Tyle mieści nagłówek strony imprezy. */
+const ZDJEC_IMPREZY = 3;
+
+/*
+ * Zdjęcia lokalu podzapytaniem, tak jak zdjęcie główne w katalogu: złączenie
+ * zwielokrotniłoby wiersz imprezy, a osobne zapytanie na imprezę znaczyłoby
+ * tyle zapytań, ile kafelków w zapowiedziach.
+ */
+const sciezkiZdjecLokalu = sql<string[]>`coalesce((
+  select array_agg(z.path order by z.position)
+  from (
+    select p.path, p.position
+    from company_photos p
+    where p.company_id = ${companies.id} and p.archived_at is null
+    order by p.position asc
+    limit ${sql.raw(String(ZDJEC_IMPREZY))}
+  ) z
+), '{}')`;
+
 /**
  * Zapowiedziane imprezy, od najbliższej.
  *
@@ -142,6 +168,7 @@ export async function pobierzImprezy(
       lokalNazwa: companies.name,
       miejscowosc: cities.name,
       powiat: cities.powiat,
+      sciezkiZdjec: sciezkiZdjecLokalu,
     })
     .from(events)
     .innerJoin(companies, eq(companies.id, events.companyId))
@@ -172,6 +199,7 @@ export async function pobierzImpreze(widz: Widz, slug: string): Promise<ImprezaP
       lokalNazwa: companies.name,
       miejscowosc: cities.name,
       powiat: cities.powiat,
+      sciezkiZdjec: sciezkiZdjecLokalu,
     })
     .from(events)
     .innerJoin(companies, eq(companies.id, events.companyId))
@@ -187,6 +215,49 @@ export async function pobierzImpreze(widz: Widz, slug: string): Promise<ImprezaP
     .limit(1);
 
   return wiersz ? doImprezy(wiersz) : null;
+}
+
+/**
+ * Zapowiedziane imprezy jednego lokalu, do jego profilu.
+ *
+ * Te same bariery co w zapowiedziach, bo profil jest publiczny: impreza
+ * czekająca na moderację nie może wyjść na profilu tylnymi drzwiami.
+ * Limit trzyma sekcję na profilu krótką. Pełna lista żyje w zapowiedziach.
+ */
+export async function pobierzImprezyLokalu(
+  widz: Widz,
+  slugLokalu: string,
+): Promise<ImprezaPubliczna[]> {
+  upewnijSieZeGalazUprawnienIstnieje(widz, "pobierzImprezyLokalu");
+
+  const wiersze = await db
+    .select({
+      slug: events.slug,
+      nazwa: events.name,
+      okazja: nazwaOkazji,
+      data: events.eventDate,
+      godzinaOd: events.startsAt,
+      godzinaDo: events.endsAt,
+      cenaBiletuGrosze: events.ticketPrice,
+      opis: events.description,
+      dlaDoroslych: events.adultsOnly,
+      lokalSlug: companies.slug,
+      lokalNazwa: companies.name,
+      miejscowosc: cities.name,
+      powiat: cities.powiat,
+      sciezkiZdjec: sciezkiZdjecLokalu,
+    })
+    .from(events)
+    .innerJoin(companies, eq(companies.id, events.companyId))
+    .innerJoin(cities, eq(cities.id, companies.cityId))
+    .innerJoin(eventTypes, eq(eventTypes.id, events.eventTypeId))
+    .where(
+      and(jestWidoczna(), eq(companies.slug, slugLokalu), sql`${events.eventDate} >= current_date`),
+    )
+    .orderBy(asc(events.eventDate), asc(events.startsAt))
+    .limit(6);
+
+  return wiersze.map(doImprezy);
 }
 
 /** Imprezy tego lokalu, do panelu firmy. Także te czekające na akceptację. */
@@ -415,6 +486,7 @@ type WierszImprezy = {
   lokalNazwa: string;
   miejscowosc: string;
   powiat: string;
+  sciezkiZdjec: string[];
 };
 
 function doImprezy(w: WierszImprezy): ImprezaPubliczna {
@@ -435,5 +507,10 @@ function doImprezy(w: WierszImprezy): ImprezaPubliczna {
       miejscowosc: w.miejscowosc,
       powiat: w.powiat,
     },
+    // Adres składamy tu, a nie w bazie, z tego samego powodu co w katalogu.
+    zdjecia: w.sciezkiZdjec.flatMap((sciezka) => {
+      const adres = adresZdjecia(sciezka);
+      return adres ? [adres] : [];
+    }),
   };
 }
