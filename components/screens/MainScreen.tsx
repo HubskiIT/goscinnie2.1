@@ -3,7 +3,13 @@ import Link from "next/link";
 import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
 import { WyszukiwarkaLokali } from "@/components/WyszukiwarkaLokali";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
-import { dataDluga, dzienTygodnia, zlote } from "@/content/format";
+import {
+  CENA_U_ORGANIZATORA,
+  dataDluga,
+  dzienTygodnia,
+  WSTEP_WOLNY,
+  zlote,
+} from "@/content/format";
 import type { Lokal } from "@/content/ogloszenia";
 import { pobierzOkazje } from "@/content/okazje";
 import { pobierzRodzajeLokali } from "@/content/rodzaje-lokali";
@@ -285,8 +291,10 @@ export function MainScreen({ lokale = [], imprezy = [] }: MainScreenProps) {
                   {impreza.lokal.nazwa} &nbsp;·&nbsp; {impreza.lokal.miejscowosc}
                 </span>
                 <span className="mt-1 text-[15px]">
-                  {impreza.cenaBiletuGrosze === null ? (
-                    <strong className="text-[18px]">wstęp wolny</strong>
+                  {impreza.cenaUOrganizatora ? (
+                    <strong className="text-[18px]">{CENA_U_ORGANIZATORA}</strong>
+                  ) : impreza.cenaBiletuGrosze === null ? (
+                    <strong className="text-[18px]">{WSTEP_WOLNY}</strong>
                   ) : (
                     <>
                       <strong className="text-[18px]">{zlote(impreza.cenaBiletuGrosze)}</strong> od

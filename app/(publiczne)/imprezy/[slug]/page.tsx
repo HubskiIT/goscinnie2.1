@@ -36,6 +36,7 @@ async function znajdz(
         godzinaOd: zBazy.godzinaOd,
         godzinaDo: zBazy.godzinaDo,
         cenaBiletuGrosze: zBazy.cenaBiletuGrosze,
+        cenaUOrganizatora: zBazy.cenaUOrganizatora,
         opis: zBazy.opis,
         dlaDoroslych: zBazy.dlaDoroslych,
         zdjecia: zBazy.zdjecia,
@@ -70,6 +71,7 @@ async function znajdz(
       godzinaOd: przyklad.godzinaOd,
       godzinaDo: przyklad.godzinaDo,
       cenaBiletuGrosze: przyklad.cenaBiletuGrosze,
+      cenaUOrganizatora: false,
       opis: przyklad.opis,
       dlaDoroslych: przyklad.dlaDoroslych,
       zdjecia: [],
@@ -116,14 +118,22 @@ export default async function Strona({ params }: Props) {
         addressCountry: "PL",
       },
     },
-    offers: {
-      "@type": "Offer",
-      price:
-        wynik.impreza.cenaBiletuGrosze !== null
-          ? Math.round(wynik.impreza.cenaBiletuGrosze / 100)
-          : 0,
-      priceCurrency: "PLN",
-    },
+    /*
+     * Bez znanej ceny nie podajemy oferty wcale. Cena 0 powiedziałaby
+     * Google, że wstęp jest wolny, a tego lokal nie ogłosił.
+     */
+    ...(wynik.impreza.cenaUOrganizatora
+      ? {}
+      : {
+          offers: {
+            "@type": "Offer",
+            price:
+              wynik.impreza.cenaBiletuGrosze !== null
+                ? Math.round(wynik.impreza.cenaBiletuGrosze / 100)
+                : 0,
+            priceCurrency: "PLN",
+          },
+        }),
   };
 
   return (

@@ -30,6 +30,7 @@ import {
 import { events } from "@/lib/db/schema/imprezy";
 import { companies, companyMembers } from "@/lib/db/schema/katalog";
 import { moderationSubmissions } from "@/lib/db/schema/moderacja";
+import { pozyskania } from "@/lib/db/schema/pozyskania";
 import type { Widz } from "@/lib/permissions";
 
 const ANONIM: Widz = { rodzaj: "anonim" };
@@ -324,5 +325,73 @@ describe("zdjęcia lokalu przy imprezie", () => {
     const kafelek = zapowiedzi.find((i) => i.slug === "zasiew-impreza-widoczna");
 
     expect(kafelek?.zdjecia[0]).toContain("0-zasiew-glowne.webp");
+  });
+});
+
+describe("cena u organizatora", () => {
+  /*
+   * Pusta cena znaczy dwie różne rzeczy. Od właściciela: wstęp wolny.
+   * Z importu ogłoszenia, które ceny nie podało: nie wiemy. Pokazanie
+   * „wstęp wolny” przy imprezie za 500 zł to nieprawda na stronie.
+   *
+   * Badamy zasiewową imprezę widoczną: zdejmujemy jej cenę i raz jest
+   * imprezą właściciela, raz imprezą z pozyskania. Nic innego się nie zmienia.
+   */
+  const SLUG = "zasiew-impreza-widoczna";
+  const ZRODLO = "https://przyklad.pl/test-cena-u-organizatora";
+  let poprzedniaCena: number | null = null;
+
+  afterAll(async () => {
+    await db.delete(pozyskania).where(eq(pozyskania.zrodloUrl, ZRODLO));
+    await db.update(events).set({ ticketPrice: poprzedniaCena }).where(eq(events.slug, SLUG));
+  });
+
+  async function bezCeny() {
+    const [wiersz] = await db
+      .select({ id: events.id, cena: events.ticketPrice, companyId: events.companyId })
+      .from(events)
+      .where(eq(events.slug, SLUG));
+    if (!wiersz) throw new Error(`Brak imprezy ${SLUG} w zasiewie`);
+    poprzedniaCena = wiersz.cena;
+    await db.update(events).set({ ticketPrice: null }).where(eq(events.id, wiersz.id));
+    return wiersz;
+  }
+
+  it("impreza właściciela bez ceny to wstęp wolny", async () => {
+    await bezCeny();
+    const impreza = await pobierzImpreze(ANONIM, SLUG);
+    expect(impreza?.cenaBiletuGrosze).toBeNull();
+    expect(impreza?.cenaUOrganizatora).toBe(false);
+  });
+
+  it("impreza z importu bez ceny ma cenę u organizatora, na każdej liście", async () => {
+    const wiersz = await bezCeny();
+    const [firma] = await db
+      .select({ cityId: companies.cityId, owner: companies.ownerUserId })
+      .from(companies)
+      .where(eq(companies.id, wiersz.companyId));
+    if (!firma) throw new Error("Brak firmy imprezy");
+
+    await db.insert(pozyskania).values({
+      zrodloUrl: ZRODLO,
+      nazwaFirmy: "Test",
+      kategoria: "restauracja",
+      cityId: firma.cityId,
+      dodalUserId: firma.owner,
+      eventId: wiersz.id,
+    });
+
+    const impreza = await pobierzImpreze(ANONIM, SLUG);
+    expect(impreza?.cenaUOrganizatora).toBe(true);
+
+    const zapowiedzi = await pobierzImprezy(ANONIM, BEZ_FILTROW);
+    expect(zapowiedzi.find((i) => i.slug === SLUG)?.cenaUOrganizatora).toBe(true);
+  });
+
+  it("impreza z importu z ceną pokazuje cenę", async () => {
+    await db.update(events).set({ ticketPrice: 50000 }).where(eq(events.slug, SLUG));
+    const impreza = await pobierzImpreze(ANONIM, SLUG);
+    expect(impreza?.cenaBiletuGrosze).toBe(50000);
+    expect(impreza?.cenaUOrganizatora).toBe(false);
   });
 });

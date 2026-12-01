@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { ImprezyScreen, type PozycjaZapowiedzi } from "@/components/screens/ImprezyScreen";
-import { dzienTygodnia, zlote } from "@/content/format";
+import { CENA_U_ORGANIZATORA, dzienTygodnia, WSTEP_WOLNY, zlote } from "@/content/format";
 import { type Impreza, pobierzLokal } from "@/content/ogloszenia";
 import { widzZZadania } from "@/lib/auth/widz";
 import { type ImprezaPubliczna, pobierzImprezy } from "@/lib/db/queries/imprezy";
@@ -21,9 +21,13 @@ interface Props {
 
 const MIESIAC = new Intl.DateTimeFormat("pl-PL", { month: "short" });
 
-/** Cena biletu na napis. Brak ceny i zero to jedno: wstęp wolny. */
-function cena(grosze: number | null): string {
-  return grosze === null || grosze === 0 ? "wstęp wolny" : zlote(grosze);
+/**
+ * Cena biletu na napis. Brak ceny i zero to jedno: wstęp wolny. Wyjątek to
+ * impreza z importu, której ogłoszenie ceny nie podało: tam ceny nie znamy.
+ */
+function cena(grosze: number | null, uOrganizatora = false): string {
+  if (uOrganizatora) return CENA_U_ORGANIZATORA;
+  return grosze === null || grosze === 0 ? WSTEP_WOLNY : zlote(grosze);
 }
 
 function godziny(od: string, doGodziny: string | null): string {
@@ -40,7 +44,7 @@ function zBazy(impreza: ImprezaPubliczna): PozycjaZapowiedzi {
     place: `${impreza.lokal.nazwa}, ${impreza.lokal.miejscowosc}`,
     time: `${dzienTygodnia(impreza.data)}, ${godziny(impreza.godzinaOd, impreza.godzinaDo)}`,
     tags: impreza.dlaDoroslych ? ["dla dorosłych"] : [],
-    price: cena(impreza.cenaBiletuGrosze),
+    price: cena(impreza.cenaBiletuGrosze, impreza.cenaUOrganizatora),
     zdjecie: impreza.zdjecia[0] ?? null,
     opis: impreza.opis,
     przykladowe: false,

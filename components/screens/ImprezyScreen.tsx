@@ -3,6 +3,7 @@ import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
 import { LejekKonwersji } from "@/components/LejekKonwersji";
 import { PasekFiltrow } from "@/components/PasekFiltrow";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
+import { CENA_U_ORGANIZATORA, WSTEP_WOLNY } from "@/content/format";
 import { type KryteriaImprez, PARAMETRY_IMPREZ } from "@/lib/filtry";
 
 /**
@@ -204,7 +205,7 @@ export function ImprezyScreen({ imprezy, kryteria }: ImprezyScreenProps) {
                 <div className="mt-auto pt-3 flex items-end justify-between gap-3 border-t border-[#EFE5DD]">
                   <div>
                     <div className="font-fraunces text-[22px] font-medium">{e.price}</div>
-                    {e.price !== "wstęp wolny" && (
+                    {e.price !== WSTEP_WOLNY && e.price !== CENA_U_ORGANIZATORA && (
                       <div className="text-[13px] text-[#6A5C70]">od osoby</div>
                     )}
                   </div>

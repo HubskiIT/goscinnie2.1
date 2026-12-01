@@ -17,6 +17,15 @@ export function zlote(grosze: number): string {
   return ZLOTE.format(grosze / 100);
 }
 
+/** Napis przy imprezie bez ceny, którą lokal ogłosił jako darmową. */
+export const WSTEP_WOLNY = "wstęp wolny";
+
+/**
+ * Napis przy imprezie, której ceny nie znamy: wpisał ją import z ogłoszenia
+ * bez ceny. Nie „wstęp wolny”, bo tego nikt nie powiedział.
+ */
+export const CENA_U_ORGANIZATORA = "cena u organizatora";
+
 export function dataDluga(iso: string): string {
   return DATA_DLUGA.format(new Date(iso));
 }

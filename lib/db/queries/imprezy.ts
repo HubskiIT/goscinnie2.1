@@ -41,8 +41,14 @@ export type ImprezaPubliczna = {
   data: string;
   godzinaOd: string;
   godzinaDo: string | null;
-  /** `null` znaczy wstęp wolny. */
+  /** `null` znaczy wstęp wolny, chyba że `cenaUOrganizatora`. */
   cenaBiletuGrosze: number | null;
+  /**
+   * Ceny nie znamy: imprezę wpisał import z ogłoszenia, które ceny nie
+   * podało. Wtedy pusta cena nie znaczy „wstęp wolny”, tylko „zapytaj lokal”.
+   * Właściciel, który sam zostawia cenę pustą, mówi, że wstęp jest wolny.
+   */
+  cenaUOrganizatora: boolean;
   opis: string;
   dlaDoroslych: boolean;
   lokal: { slug: string; nazwa: string; miejscowosc: string; powiat: string };
@@ -112,6 +118,15 @@ function jestWidoczna() {
 /** Nazwa okazji: własna wygrywa ze słownikową, jak przy zleceniach. */
 const nazwaOkazji = sql<string>`coalesce(${events.customEventName}, ${eventTypes.name})`;
 
+/*
+ * Cena nieznana: pusta i impreza powstała z pozyskania. Po wierszu
+ * pozyskania, a nie po właścicielu firmy, bo to pozyskanie wie, że cena
+ * pochodzi z cudzego ogłoszenia, a nie od lokalu.
+ */
+const cenaUOrganizatora = sql<boolean>`(${events.ticketPrice} is null and exists (
+  select 1 from pozyskania pz where pz.event_id = ${events.id}
+))`;
+
 /** Ile zdjęć lokalu dostaje impreza. Tyle mieści nagłówek strony imprezy. */
 const ZDJEC_IMPREZY = 3;
 
@@ -162,6 +177,7 @@ export async function pobierzImprezy(
       godzinaOd: events.startsAt,
       godzinaDo: events.endsAt,
       cenaBiletuGrosze: events.ticketPrice,
+      cenaUOrganizatora,
       opis: events.description,
       dlaDoroslych: events.adultsOnly,
       lokalSlug: companies.slug,
@@ -193,6 +209,7 @@ export async function pobierzImpreze(widz: Widz, slug: string): Promise<ImprezaP
       godzinaOd: events.startsAt,
       godzinaDo: events.endsAt,
       cenaBiletuGrosze: events.ticketPrice,
+      cenaUOrganizatora,
       opis: events.description,
       dlaDoroslych: events.adultsOnly,
       lokalSlug: companies.slug,
@@ -239,6 +256,7 @@ export async function pobierzImprezyLokalu(
       godzinaOd: events.startsAt,
       godzinaDo: events.endsAt,
       cenaBiletuGrosze: events.ticketPrice,
+      cenaUOrganizatora,
       opis: events.description,
       dlaDoroslych: events.adultsOnly,
       lokalSlug: companies.slug,
@@ -480,6 +498,7 @@ type WierszImprezy = {
   godzinaOd: string;
   godzinaDo: string | null;
   cenaBiletuGrosze: number | null;
+  cenaUOrganizatora: boolean;
   opis: string;
   dlaDoroslych: boolean;
   lokalSlug: string;
@@ -499,6 +518,7 @@ function doImprezy(w: WierszImprezy): ImprezaPubliczna {
     godzinaOd: w.godzinaOd.slice(0, 5),
     godzinaDo: w.godzinaDo ? w.godzinaDo.slice(0, 5) : null,
     cenaBiletuGrosze: w.cenaBiletuGrosze,
+    cenaUOrganizatora: w.cenaUOrganizatora,
     opis: w.opis,
     dlaDoroslych: w.dlaDoroslych,
     lokal: {

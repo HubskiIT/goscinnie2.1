@@ -22,8 +22,10 @@ export type ImprezaDoPokazania = {
   godzinaOd: string;
   /** `null` znaczy „do ostatniego gościa”, a nie brak danych. */
   godzinaDo: string | null;
-  /** `null` znaczy wstęp wolny. */
+  /** `null` znaczy wstęp wolny, chyba że `cenaUOrganizatora`. */
   cenaBiletuGrosze: number | null;
+  /** Ceny nie znamy: impreza z importu, ogłoszenie nie podało ceny. */
+  cenaUOrganizatora: boolean;
   opis: string;
   dlaDoroslych: boolean;
   /** Zdjęcia lokalu, najwyżej trzy. Pusta lista: nagłówek bez zdjęć. */
@@ -138,10 +140,14 @@ export function ImprezaScreen({ impreza, lokal }: ImprezaScreenProps) {
                 pokazujemy to słowami zamiast pustego miejsca albo zera
                 złotych, które czyta się jak pomyłkę.
               */}
-              <span className="font-fraunces text-[34px] font-medium">
-                {impreza.cenaBiletuGrosze === null
-                  ? "Wstęp wolny"
-                  : zlote(impreza.cenaBiletuGrosze)}
+              <span
+                className={`font-fraunces font-medium ${impreza.cenaUOrganizatora ? "text-[26px]" : "text-[34px]"}`}
+              >
+                {impreza.cenaUOrganizatora
+                  ? "Cena u organizatora"
+                  : impreza.cenaBiletuGrosze === null
+                    ? "Wstęp wolny"
+                    : zlote(impreza.cenaBiletuGrosze)}
               </span>{" "}
               {impreza.cenaBiletuGrosze === null ? null : (
                 <span className="text-[15px] text-[#6A5C70]">od osoby</span>
@@ -149,43 +155,50 @@ export function ImprezaScreen({ impreza, lokal }: ImprezaScreenProps) {
             </div>
             <div className="h-[1px] bg-[#EFE5DD]" />
 
-            <div className="flex gap-3">
-              <div className="grow flex flex-col gap-2">
-                <label htmlFor="i-osoby" className="text-[13px] text-[#6A5C70]">
-                  Ile osób
-                </label>
-                <div className="flex items-center border-[1.5px] border-[#D9CCC2] rounded-[10px] bg-white">
-                  <button
-                    type="button"
-                    onClick={() => setTicketCount(Math.max(1, ticketCount - 1))}
-                    className="px-3 py-2 text-lg font-bold bg-transparent border-0 cursor-pointer"
-                  >
-                    -
-                  </button>
-                  <input
-                    id="i-osoby"
-                    type="number"
-                    value={ticketCount}
-                    onChange={(e) => setTicketCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                    className="w-full text-center border-0 p-0 text-[15px] font-semibold text-[#241C2B] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setTicketCount(ticketCount + 1)}
-                    className="px-3 py-2 text-lg font-bold bg-transparent border-0 cursor-pointer"
-                  >
-                    +
-                  </button>
+            {/* Bez znanej ceny nie ma czego mnożyć: suma byłaby zmyślona. */}
+            {impreza.cenaUOrganizatora ? null : (
+              <>
+                <div className="flex gap-3">
+                  <div className="grow flex flex-col gap-2">
+                    <label htmlFor="i-osoby" className="text-[13px] text-[#6A5C70]">
+                      Ile osób
+                    </label>
+                    <div className="flex items-center border-[1.5px] border-[#D9CCC2] rounded-[10px] bg-white">
+                      <button
+                        type="button"
+                        onClick={() => setTicketCount(Math.max(1, ticketCount - 1))}
+                        className="px-3 py-2 text-lg font-bold bg-transparent border-0 cursor-pointer"
+                      >
+                        -
+                      </button>
+                      <input
+                        id="i-osoby"
+                        type="number"
+                        value={ticketCount}
+                        onChange={(e) =>
+                          setTicketCount(Math.max(1, parseInt(e.target.value, 10) || 1))
+                        }
+                        className="w-full text-center border-0 p-0 text-[15px] font-semibold text-[#241C2B] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setTicketCount(ticketCount + 1)}
+                        className="px-3 py-2 text-lg font-bold bg-transparent border-0 cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
 
-            <div className="text-[14px] text-[#6A5C70] flex justify-between pt-1">
-              <span>Suma:</span>
-              <strong className="text-[16px] text-[#241C2B] font-bold">
-                {zlote(ticketCount * (impreza.cenaBiletuGrosze ?? 0))}
-              </strong>
-            </div>
+                <div className="text-[14px] text-[#6A5C70] flex justify-between pt-1">
+                  <span>Suma:</span>
+                  <strong className="text-[16px] text-[#241C2B] font-bold">
+                    {zlote(ticketCount * (impreza.cenaBiletuGrosze ?? 0))}
+                  </strong>
+                </div>
+              </>
+            )}
 
             <Link
               href={`/f/${lokal.slug}/zapytanie`}
