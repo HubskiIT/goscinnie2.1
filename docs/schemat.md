@@ -350,6 +350,19 @@ z komunikatem wyjaśniającym dlaczego.
 
 ---
 
+## Dostęp z zewnątrz: RLS bez polityk
+
+Od migracji 0020 każda tabela w `public` ma włączone RLS i **żadnej polityki**.
+Aplikacja łączy się jako właściciel tabel, więc RLS jej nie dotyczy. Dotyczy
+za to ról `anon` i `authenticated` z REST API Supabase, których klucz jest
+jawny: dostają zero wierszy. Bez tego każdy z kluczem `anon` czytałby
+`users` i `sessions` z pominięciem `lib/permissions.ts`.
+
+Każda nowa tabela potrzebuje w swojej migracji linii
+`ALTER TABLE "nazwa" ENABLE ROW LEVEL SECURITY;`. Pilnuje tego `tests/rls.test.ts`.
+Polityk nie dodajemy: reguła „co kto widzi” żyje w `lib/permissions.ts`,
+a druga kopia w SQL rozjechałaby się z pierwszą.
+
 ## Czego w tym modelu celowo nie ma
 
 - **Żadnej tabeli płatności klienta.** Decyzja 002: nie trzymamy zadatku.
