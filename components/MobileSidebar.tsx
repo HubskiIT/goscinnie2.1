@@ -26,9 +26,17 @@ interface MobileSidebarProps {
   isOpen: boolean;
   onClose: () => void;
   variant?: "public" | "dashboard-firm" | "dashboard-client" | "simple";
+  zalogowany?: boolean;
+  maFirme?: boolean;
 }
 
-export function MobileSidebar({ isOpen, onClose, variant = "public" }: MobileSidebarProps) {
+export function MobileSidebar({
+  isOpen,
+  onClose,
+  variant = "public",
+  zalogowany = false,
+  maFirme = false,
+}: MobileSidebarProps) {
   const sciezka = usePathname();
   // Prevent body scrolling when sidebar is open
   useEffect(() => {
@@ -367,19 +375,23 @@ export function MobileSidebar({ isOpen, onClose, variant = "public" }: MobileSid
 
             {/* Bottom Account Row */}
             <div className="p-4 border-t border-[#EADFD6] bg-[#F7EFE9] shrink-0 flex items-center justify-between gap-3">
-              {variant === "dashboard-firm" || variant === "dashboard-client" ? (
+              {zalogowany || variant === "dashboard-firm" || variant === "dashboard-client" ? (
                 <>
-                  <div className="flex items-center gap-2.5">
+                  <Link
+                    href={maFirme ? "/panel" : "/moje"}
+                    onClick={onClose}
+                    className="flex items-center gap-2.5 text-left hover:opacity-80 transition-opacity"
+                  >
                     <span className="w-9 h-9 rounded-full bg-[#E7EDE7] text-[#3F5142] text-[13px] font-bold flex items-center justify-center">
-                      {variant === "dashboard-firm" ? "DL" : "AK"}
+                      <User className="w-4 h-4" />
                     </span>
-                    <div className="text-left">
-                      <div className="text-[13px] font-bold text-[#241C2B]">Zalogowany</div>
-                      <div className="text-[11px] text-[#6A5C70]">
-                        {variant === "dashboard-firm" ? "Dworek Leśny" : "Anna Kowalska"}
+                    <div>
+                      <div className="text-[13px] font-bold text-[#241C2B]">
+                        {maFirme ? "Mój panel" : "Moje zlecenia"}
                       </div>
+                      <div className="text-[11px] text-[#6A5C70]">Zalogowano</div>
                     </div>
-                  </div>
+                  </Link>
                   {/* Prawdziwe wylogowanie, nie odnośnik do strony głównej. */}
                   <form action={wylogujSie}>
                     <button

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { BladPola, idBledu, maBlad } from "@/components/BladPola";
 import { KomunikatFormularza } from "@/components/KomunikatFormularza";
 import { PytaniaPomocnicze, type PytaniePomocnicze } from "@/components/PytaniaPomocnicze";
@@ -40,6 +40,8 @@ const PYTANIA_IMPREZY: readonly PytaniePomocnicze[] = [
 
 export function ImprezyFirmyScreen({ imprezy }: Props) {
   const [stan, akcja, czeka] = useActionState(dodajImpreze, STAN_POCZATKOWY);
+  const [wysyla, startTransition] = useTransition();
+  const blokujWysylke = czeka || wysyla;
 
   /*
    * Formularz schowany, dopóki ktoś nie kliknie „Dodaj imprezę”.
@@ -130,7 +132,13 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
 
       {otwartyFormularz ? (
         <form
-          action={akcja}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const dane = new FormData(e.currentTarget);
+            startTransition(() => {
+              akcja(dane);
+            });
+          }}
           className="border border-[#E2D5CA] rounded-[20px] bg-white p-7 flex flex-col gap-5"
         >
           <h2 className="m-0 font-fraunces font-medium text-[24px]">Nowa impreza</h2>
@@ -322,10 +330,10 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              disabled={czeka}
+              disabled={blokujWysylke}
               className="text-[15px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] disabled:opacity-60 transition-colors border-0 rounded-[12px] px-7 py-3.5 cursor-pointer"
             >
-              {czeka ? "Zapisuję..." : "Wyślij do sprawdzenia"}
+              {blokujWysylke ? "Zapisuję..." : "Wyślij do sprawdzenia"}
             </button>
             <button
               type="button"

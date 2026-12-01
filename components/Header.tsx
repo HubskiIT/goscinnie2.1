@@ -90,6 +90,8 @@ export function Header({
           isOpen={isMobileMenuOpen}
           onClose={() => setIsMobileMenuOpen(false)}
           variant={uzytyWariant}
+          zalogowany={zalogowany}
+          maFirme={maFirme}
         />
       </>
     );
@@ -199,6 +201,8 @@ export function Header({
           isOpen={isMobileMenuOpen}
           onClose={() => setIsMobileMenuOpen(false)}
           variant={uzytyWariant}
+          zalogowany={zalogowany}
+          maFirme={maFirme}
         />
       </>
     );
@@ -296,6 +300,8 @@ export function Header({
           isOpen={isMobileMenuOpen}
           onClose={() => setIsMobileMenuOpen(false)}
           variant={uzytyWariant}
+          zalogowany={zalogowany}
+          maFirme={maFirme}
         />
       </>
     );
