@@ -34,8 +34,6 @@ const PRZESZUKIWANE = ["app", "components"];
 const PROTOTYP_PANELU = [
   join("components", "Header.tsx"),
   join("components", "screens", "PanelFirmyScreen.tsx"),
-  join("components", "screens", "ProfilScreen.tsx"),
-  join("components", "screens", "ImprezaScreen.tsx"),
 ];
 
 /**
