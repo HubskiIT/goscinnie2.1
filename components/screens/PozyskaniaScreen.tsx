@@ -13,12 +13,7 @@ import { dodajPozyskanieAkcja, zmienPozyskanieAkcja } from "@/lib/akcje/pozyskan
 import type { PozyskanieDlaModeratora } from "@/lib/db/queries/pozyskania";
 import type { StatusPozyskania } from "@/lib/db/schema/pozyskania";
 import { STAN_POCZATKOWY, type StanFormularza, wartoscPola } from "@/lib/formularze";
-import {
-  odnosnikMailto,
-  type Szkic,
-  szkicPoPublikacji,
-  szkicProsbyOZgode,
-} from "@/lib/pozyskania/szkic-maila";
+import { odnosnikMailto, type Szkic, szkicPowiadomienia } from "@/lib/pozyskania/szkic-maila";
 
 interface PozyskaniaScreenProps {
   pozyskania: readonly PozyskanieDlaModeratora[];
@@ -27,23 +22,14 @@ interface PozyskaniaScreenProps {
 }
 
 const ETYKIETA: Record<StatusPozyskania, string> = {
-  nowe: "Do wysłania",
-  wyslane: "Czeka na odpowiedź",
-  zgoda: "Zgoda, do publikacji",
-  opublikowane: "Opublikowane",
-  odmowa: "Odmowa",
+  nowe: "Do publikacji",
+  opublikowane: "W katalogu",
+  usuniete: "Usunięte na prośbę firmy",
   wstrzymane: "Wstrzymane",
 };
 
 /** Kolejność filtrów: najpierw to, co wymaga ruchu moderatora. */
-const KOLEJNOSC: StatusPozyskania[] = [
-  "zgoda",
-  "nowe",
-  "wyslane",
-  "opublikowane",
-  "odmowa",
-  "wstrzymane",
-];
+const KOLEJNOSC: StatusPozyskania[] = ["nowe", "opublikowane", "usuniete", "wstrzymane"];
 
 const KLASA_POLA =
   "text-[15px] text-[#241C2B] bg-white border-[1.5px] border-[#D9CCC2] rounded-[10px] px-3.5 py-2.5 w-full box-border";
@@ -85,8 +71,9 @@ export function PozyskaniaScreen({ pozyskania, adresSerwisu }: PozyskaniaScreenP
               Pozyskania
             </h1>
             <p className="m-0 text-[16px] leading-[1.6] text-[#3E3344] max-w-[68ch]">
-              Firmy z publicznych ogłoszeń. Wpis jest niepubliczny, dopóki firma nie kliknie zgody w
-              linku z maila. Maile wysyłasz sam z kontakt@goscinnie.pl.
+              Firmy z publicznych ogłoszeń, publikowane od razu jako gotowa oferta. Po publikacji
+              wysyłasz firmie mail z kontakt@goscinnie.pl: link do profilu i do strony, z której
+              może przejąć wpis albo go usunąć.
             </p>
           </div>
           <div className="flex gap-3">
@@ -165,13 +152,15 @@ function KartaPozyskania({
   akcja: (dane: FormData) => void;
   czeka: boolean;
 }) {
-  const adresPodgladu = `${adresSerwisu}/podglad/${p.token}`;
+  const adresZarzadzania = `${adresSerwisu}/podglad/${p.token}`;
   const szkic: Szkic | null =
-    p.status === "nowe" || p.status === "wyslane"
-      ? szkicProsbyOZgode(p, adresPodgladu)
-      : p.status === "opublikowane" && p.slugFirmy
-        ? szkicPoPublikacji(p, `${adresSerwisu}/f/${p.slugFirmy}`, null)
-        : null;
+    p.status === "opublikowane" && p.slugFirmy
+      ? szkicPowiadomienia(p, {
+          profil: `${adresSerwisu}/f/${p.slugFirmy}`,
+          impreza: p.slugImprezy ? `${adresSerwisu}/imprezy/${p.slugImprezy}` : null,
+          zarzadzanie: adresZarzadzania,
+        })
+      : null;
 
   return (
     <li className="border border-[#E2D5CA] rounded-[18px] bg-white p-6">
@@ -190,18 +179,25 @@ function KartaPozyskania({
         <a href={p.zrodloUrl} target="_blank" rel="noreferrer" className="underline text-[#3E3344]">
           Źródło ogłoszenia
         </a>
-        <a
-          href={adresPodgladu}
-          target="_blank"
-          rel="noreferrer"
-          className="underline text-[#3E3344]"
-        >
-          Podgląd wpisu
-        </a>
-        {p.slugFirmy ? (
+        {p.slugFirmy && p.status === "opublikowane" ? (
           <Link href={`/f/${p.slugFirmy}`} className="underline text-[#3E3344]">
             Profil w katalogu
           </Link>
+        ) : null}
+        {p.slugImprezy && p.status === "opublikowane" ? (
+          <Link href={`/imprezy/${p.slugImprezy}`} className="underline text-[#3E3344]">
+            Impreza
+          </Link>
+        ) : null}
+        {p.status !== "nowe" && p.status !== "wstrzymane" ? (
+          <a
+            href={adresZarzadzania}
+            target="_blank"
+            rel="noreferrer"
+            className="underline text-[#3E3344]"
+          >
+            Strona dla firmy
+          </a>
         ) : null}
         <span className="text-[#6A5C70]">
           {p.email ?? "brak adresu e-mail, znajdź go w źródle"}
@@ -209,9 +205,17 @@ function KartaPozyskania({
         </span>
       </p>
 
-      {p.zgodaUwagi ? (
+      {p.status === "usuniete" ? (
         <p className="m-0 mb-3 text-[14px] text-[#3E3344] bg-[#FEF4E4] rounded-[10px] p-3.5">
-          Uwagi firmy: {p.zgodaUwagi}
+          Firma poprosiła o usunięcie
+          {p.usunietoO ? ` ${p.usunietoO.toLocaleDateString("pl-PL")}` : ""}. Profil jest zawieszony
+          i nie pojawia się w katalogu. Nie piszemy do niej ponownie.
+          {p.uwagiFirmy ? ` Uwagi: ${p.uwagiFirmy}` : ""}
+        </p>
+      ) : null}
+      {p.status === "opublikowane" && p.wyslanoO ? (
+        <p className="m-0 mb-3 text-[14px] text-[#6A5C70]">
+          Mail wysłany {p.wyslanoO.toLocaleDateString("pl-PL")}.
         </p>
       ) : null}
 
@@ -219,16 +223,16 @@ function KartaPozyskania({
 
       <div className="flex flex-wrap gap-3 mt-4">
         {p.status === "nowe" ? (
-          <PrzyciskAkcji id={p.id} akcja="oznacz-wyslane" onAction={akcja} czeka={czeka} glowny>
-            Mail wysłany
-          </PrzyciskAkcji>
-        ) : null}
-        {p.status === "zgoda" ? (
           <PrzyciskAkcji id={p.id} akcja="opublikuj" onAction={akcja} czeka={czeka} glowny>
             {czeka ? "Publikuję..." : "Opublikuj w katalogu"}
           </PrzyciskAkcji>
         ) : null}
-        {p.status === "nowe" || p.status === "wyslane" ? (
+        {p.status === "opublikowane" && !p.wyslanoO ? (
+          <PrzyciskAkcji id={p.id} akcja="oznacz-wyslane" onAction={akcja} czeka={czeka} glowny>
+            Mail wysłany
+          </PrzyciskAkcji>
+        ) : null}
+        {p.status === "nowe" ? (
           <PrzyciskAkcji id={p.id} akcja="wstrzymaj" onAction={akcja} czeka={czeka}>
             Wstrzymaj
           </PrzyciskAkcji>
@@ -423,8 +427,8 @@ function FormularzPozyskania({
   return (
     <div className="max-w-[760px] border border-[#E2D5CA] rounded-[18px] bg-white p-6 sm:p-8">
       <p className="m-0 mb-5 text-[15px] text-[#6A5C70]">
-        Przepisz dane wiernie z ogłoszenia. Nic nie dopisujemy od siebie: firma zobaczy ten wpis i
-        ma go rozpoznać jako swój.
+        Przepisz dane wiernie z ogłoszenia, nic nie dopisujemy od siebie. Po zapisaniu wpis od razu
+        trafia do katalogu.
       </p>
       <KomunikatFormularza stan={stan} />
       <form action={akcja} className="flex flex-col gap-4 mt-4">
@@ -532,12 +536,12 @@ function FormularzPozyskania({
         <PoleTekstowe
           stan={stan}
           nazwa="zdjecia"
-          etykieta="Adresy zdjęć z ogłoszenia, jeden w linii (https://)"
+          etykieta="Adresy zdjęć w źródle, jeden w linii (tylko dla moderatora, nie trafiają do katalogu)"
           wiersze={4}
         />
 
         <button type="submit" disabled={czeka} className={`${KLASA_PRZYCISKU} self-start`}>
-          {czeka ? "Zapisywanie..." : "Dodaj do pozyskań"}
+          {czeka ? "Publikuję..." : "Dodaj i opublikuj"}
         </button>
       </form>
     </div>

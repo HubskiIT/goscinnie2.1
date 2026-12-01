@@ -1,15 +1,11 @@
 "use server";
 
 /**
- * Akcje pozyskań: panel moderacji i strona podglądu dla firmy.
+ * Akcje pozyskań: panel moderacji i strona dla firmy z linku.
  *
  * SQL-a tu nie ma, cały mieszka w `lib/db/queries/pozyskania.ts` (zasada 3).
- * Tu jest ustalenie widza, walidacja wejścia, kopiowanie zdjęć po zgodzie
- * i tłumaczenie wyniku na stan formularza.
- *
- * ZDJĘCIA KOPIUJEMY DOPIERO PO ZGODZIE i dopiero przy publikacji. Do tej pory
- * podgląd pokazuje je spod adresu źródła, a w naszym magazynie nie ma ani
- * jednej kopii cudzego zdjęcia, na które nikt się nie zgodził.
+ * Tu jest ustalenie widza, walidacja wejścia i tłumaczenie wyniku na stan
+ * formularza.
  */
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -18,20 +14,15 @@ import {
   type OdmowaPozyskania,
   opublikujPozyskanie,
   utworzPozyskanie,
-  zapiszOdpowiedzFirmy,
+  zglosUsuniecieWpisu,
   zmienStanPozyskania,
 } from "@/lib/db/queries/pozyskania";
-import { dodajZdjecieModeratora } from "@/lib/db/queries/zdjecia";
 import { bledyZod, type StanFormularza } from "@/lib/formularze";
-import type { Widz } from "@/lib/permissions";
 import {
   daneAkcjiPozyskania,
   daneNowegoPozyskania,
-  daneOdpowiedziFirmy,
+  daneProsbyOUsuniecie,
 } from "@/lib/validators/pozyskania";
-import { MAKS_BAJTOW } from "@/lib/zdjecia/granice";
-import { przygotujZdjecie } from "@/lib/zdjecia/obrobka";
-import { sciezkaZdjecia, wyslijZdjecie } from "@/lib/zdjecia/skladowanie";
 
 const KOMUNIKAT_ODMOWY: Record<OdmowaPozyskania, string> = {
   "brak-dostepu": "Brak uprawnień moderatora.",
@@ -48,9 +39,20 @@ const KOMUNIKAT_ODMOWY: Record<OdmowaPozyskania, string> = {
   "nieznany-wlasciciel": "Nie znaleziono konta właściciela.",
   "nie-lokal": "Imprezę może organizować tylko lokal.",
   "niezgodna-wlasna-okazja": "Okazja „inna” wymaga własnej nazwy.",
+  "brak-planu":
+    "Ta kategoria nie ma planu „start”, więc firma nie byłaby widoczna w katalogu. Zmień kategorię albo dodaj plan.",
   "zly-stan": "Tej akcji nie da się wykonać w obecnym stanie wpisu. Odśwież stronę.",
   "nie-znaleziono": "Nie znaleziono tego wpisu.",
 };
+
+/** Ścieżki, na których po publikacji albo usunięciu zmienia się treść. */
+function odswiezKatalog(): void {
+  revalidatePath("/moderacja/pozyskania");
+  revalidatePath("/moderacja");
+  revalidatePath("/lokale");
+  revalidatePath("/uslugodawcy");
+  revalidatePath("/imprezy");
+}
 
 export async function dodajPozyskanieAkcja(
   _poprzedni: StanFormularza,
@@ -72,10 +74,20 @@ export async function dodajPozyskanieAkcja(
     };
   }
 
-  revalidatePath("/moderacja/pozyskania");
+  // Formularz od razu publikuje: wpis z ogłoszenia jest gotową ofertą.
+  const publikacja = await opublikujPozyskanie(widz, zapis.dane.id);
+  odswiezKatalog();
+  if (!publikacja.ok) {
+    return {
+      status: "informacja",
+      waga: "ostrzezenie",
+      tresc: `Dodano „${wynik.data.nazwaFirmy}”, ale publikacja się nie udała: ${KOMUNIKAT_ODMOWY[publikacja.powod]}`,
+    };
+  }
   return {
     status: "informacja",
-    tresc: `Dodano „${wynik.data.nazwaFirmy}”. Szkic maila czeka na liście.`,
+    tresc: `Opublikowano „${wynik.data.nazwaFirmy}”. Szkic maila do firmy czeka na liście.`,
+    odnosnik: { tekst: "Zobacz profil", adres: `/f/${publikacja.dane.slugFirmy}` },
   };
 }
 
@@ -100,124 +112,46 @@ export async function zmienPozyskanieAkcja(
   }
 
   const publikacja = await opublikujPozyskanie(widz, pozyskanieId);
+  odswiezKatalog();
   if (!publikacja.ok) {
-    return {
-      status: "informacja",
-      waga: "ostrzezenie",
-      tresc: KOMUNIKAT_ODMOWY[publikacja.powod],
-    };
-  }
-
-  const { companyId, slugFirmy, zdjecia, imprezaPominieta } = publikacja.dane;
-  const skopiowane = await skopiujZdjecia(widz, companyId, zdjecia);
-
-  revalidatePath("/moderacja/pozyskania");
-  revalidatePath("/moderacja");
-  revalidatePath("/lokale");
-  revalidatePath("/uslugodawcy");
-  revalidatePath("/imprezy");
-
-  const uwagi: string[] = [];
-  if (zdjecia.length > 0 && skopiowane < zdjecia.length) {
-    uwagi.push(
-      `Skopiowano ${skopiowane} z ${zdjecia.length} zdjęć. Brakujące dodaj ręcznie w katalogu firm.`,
-    );
-  }
-  if (imprezaPominieta) {
-    uwagi.push("Impreza pominięta: kategoria firmy nie jest lokalem.");
+    return { status: "informacja", waga: "ostrzezenie", tresc: KOMUNIKAT_ODMOWY[publikacja.powod] };
   }
 
   return {
     status: "informacja",
-    waga: uwagi.length > 0 ? "ostrzezenie" : "neutralna",
-    tresc: ["Opublikowano.", ...uwagi].join(" "),
-    odnosnik: { tekst: "Zobacz profil", adres: `/f/${slugFirmy}` },
+    waga: publikacja.dane.imprezaPominieta ? "ostrzezenie" : "neutralna",
+    tresc: publikacja.dane.imprezaPominieta
+      ? "Opublikowano. Impreza pominięta: kategoria firmy nie jest lokalem."
+      : "Opublikowano.",
+    odnosnik: { tekst: "Zobacz profil", adres: `/f/${publikacja.dane.slugFirmy}` },
   };
 }
 
-/** Ile czekamy na jedno zdjęcie ze źródła. Wolny serwer nie może zawiesić publikacji. */
-const CZAS_POBRANIA_MS = 15_000;
-
-/**
- * Kopiuje zdjęcia ze źródła do magazynu. Zwraca, ile się udało.
- *
- * Nieudane zdjęcie nie cofa publikacji: firma dała zgodę i ma być w katalogu.
- * Moderator dostaje informację, ile brakuje, i dodaje resztę ręcznie.
- */
-async function skopiujZdjecia(widz: Widz, companyId: string, adresy: string[]): Promise<number> {
-  let udane = 0;
-
-  for (const [i, adres] of adresy.entries()) {
-    try {
-      if (!adres.startsWith("https://")) continue;
-      const odpowiedz = await fetch(adres, {
-        signal: AbortSignal.timeout(CZAS_POBRANIA_MS),
-        redirect: "follow",
-      });
-      if (!odpowiedz.ok) continue;
-
-      const dlugosc = Number(odpowiedz.headers.get("content-length") ?? "0");
-      if (dlugosc > MAKS_BAJTOW) continue;
-
-      const typ = (odpowiedz.headers.get("content-type") ?? "").split(";")[0]?.trim() ?? "";
-      const obrobione = await przygotujZdjecie(Buffer.from(await odpowiedz.arrayBuffer()), typ);
-      if (!obrobione.ok) continue;
-
-      const sciezka = sciezkaZdjecia(companyId, Date.now() + i);
-      const wyslane = await wyslijZdjecie(sciezka, obrobione.zdjecie.dane);
-      if (!wyslane.ok) {
-        console.error(`Pozyskanie: wysyłka zdjęcia ${adres} nieudana:`, wyslane.blad.opis);
-        continue;
-      }
-
-      const zapis = await dodajZdjecieModeratora(widz, companyId, {
-        sciezka,
-        szerokosc: obrobione.zdjecie.szerokosc,
-        wysokosc: obrobione.zdjecie.wysokosc,
-        kluczWysylki: crypto.randomUUID(),
-      });
-      if (zapis.ok) udane += 1;
-    } catch (blad) {
-      console.error(`Pozyskanie: nie udało się pobrać zdjęcia ${adres}:`, blad);
-    }
-  }
-
-  return udane;
-}
-
-/** Odpowiedź firmy na stronie podglądu. Działa bez logowania: kluczem jest token. */
-export async function odpowiedzFirmyAkcja(
+/** Prośba firmy o usunięcie wpisu. Działa bez logowania: kluczem jest token. */
+export async function zglosUsuniecieAkcja(
   _poprzedni: StanFormularza,
   dane: FormData,
 ): Promise<StanFormularza> {
   const wejscie = Object.fromEntries(dane.entries());
-  const wynik = daneOdpowiedziFirmy.safeParse(wejscie);
+  const wynik = daneProsbyOUsuniecie.safeParse(wejscie);
   if (!wynik.success) return bledyZod(wynik.error, wejscie);
 
   const widz = await widzZZadania(await headers());
-  const zapis = await zapiszOdpowiedzFirmy(
-    widz,
-    wynik.data.token,
-    wynik.data.odpowiedz,
-    wynik.data.uwagi,
-  );
+  const zapis = await zglosUsuniecieWpisu(widz, wynik.data.token, wynik.data.uwagi);
 
   if (!zapis.ok) {
     return {
       status: "informacja",
       waga: "ostrzezenie",
-      tresc: "Ten link nie przyjmuje już odpowiedzi. Jeśli to pomyłka, odpisz na naszego maila.",
+      tresc:
+        "Tego wpisu nie da się już usunąć z tego linku. Napisz do nas na kontakt@goscinnie.pl.",
     };
   }
 
   revalidatePath(`/podglad/${wynik.data.token}`);
-  revalidatePath("/moderacja/pozyskania");
-
+  odswiezKatalog();
   return {
     status: "informacja",
-    tresc:
-      wynik.data.odpowiedz === "zgoda"
-        ? "Dziękujemy. Opublikujemy wpis w ciągu jednego dnia roboczego i wyślemy link."
-        : "Rozumiemy. Wpis nie zostanie opublikowany i nie napiszemy ponownie.",
+    tresc: "Wpis został usunięty z katalogu. Nie napiszemy do Państwa ponownie.",
   };
 }

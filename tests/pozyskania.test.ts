@@ -1,19 +1,25 @@
 /**
- * Pozyskania: wpis z cudzego ogłoszenia trafia do katalogu wyłącznie po
- * zgodzie firmy, a zgodę daje wyłącznie firma.
+ * Pozyskania: wpis z ogłoszenia trafia od razu do katalogu jako gotowa
+ * oferta, a firma może go z linku usunąć w każdej chwili.
  *
- * Bariery pod tą regułą i test padający po zdjęciu każdej z osobna:
+ * Bariery i test padający po zdjęciu każdej z osobna:
  *
- *   A. `opublikujPozyskanie` publikuje tylko w stanie `zgoda`
- *      → „bez zgody publikacja odmawia”
- *   B. `zapiszOdpowiedzFirmy` przyjmuje odpowiedź tylko w stanie `wyslane`
- *      → „zgoda przed wysyłką maila nie zapisuje się”
+ *   A. publikacja tylko ze stanu `nowe`
+ *      → „druga publikacja nie zakłada drugiej firmy”
+ *   B. mail oznaczamy tylko przy wpisie opublikowanym
+ *      → „mail przed publikacją się nie zapisuje”
  *   C. `mozeModerowac` na wejściu funkcji panelu
- *      → „klient i firma nie widzą listy ani nie dodają”
- *   D. podgląd ukrywa odrzucone i wstrzymane
- *      → „link po odmowie nic nie pokazuje”
+ *      → „klient i firma nie widzą listy ani nie publikują”
+ *        oraz „klient nie dokończy przerwanej publikacji”
+ *   D. link działa tylko dla wpisów opublikowanych i usuniętych
+ *      → „link do nieopublikowanego wpisu nic nie pokazuje”
  *   E. unikalność adresu ogłoszenia w bazie
  *      → „to samo ogłoszenie drugi raz nie wchodzi”
+ *   F. publikacja wymaga planu „start” dla kategorii
+ *      → „kategoria bez planu odmawia i nie zakłada firmy”
+ *   G. usunięcie zawiesza profil, ale tylko dopóki należy do moderatora
+ *      → „prośba o usunięcie zdejmuje profil z katalogu”
+ *        oraz „przejętego profilu stary link nie zawiesi”
  *
  * Wymaga działającej bazy z zasiewem: pnpm db:reset.
  */
@@ -23,15 +29,15 @@ import { db } from "@/lib/db";
 import { pobierzFirmeKatalogu } from "@/lib/db/queries/katalog";
 import {
   opublikujPozyskanie,
-  pobierzPodgladPozyskania,
   pobierzPozyskania,
+  pobierzWpisDlaFirmy,
   utworzPozyskanie,
-  zapiszOdpowiedzFirmy,
+  zglosUsuniecieWpisu,
   zmienStanPozyskania,
 } from "@/lib/db/queries/pozyskania";
 import { cities } from "@/lib/db/schema/geografia";
 import { events } from "@/lib/db/schema/imprezy";
-import { companies, companyMembers } from "@/lib/db/schema/katalog";
+import { categories, companies, companyMembers } from "@/lib/db/schema/katalog";
 import { pozyskania } from "@/lib/db/schema/pozyskania";
 import { users } from "@/lib/db/schema/tozsamosc";
 import type { Widz } from "@/lib/permissions";
@@ -40,9 +46,8 @@ import { type DaneNowegoPozyskania, daneNowegoPozyskania } from "@/lib/validator
 const ANONIM: Widz = { rodzaj: "anonim" };
 
 const TOKEN_NOWE = "zasiew-pozyskanie-nowe-000000000000000000";
-const TOKEN_WYSLANE = "zasiew-pozyskanie-wyslane-0000000000000000";
-const TOKEN_ZGODA = "zasiew-pozyskanie-zgoda-00000000000000000";
-const TOKEN_ODMOWA = "zasiew-pozyskanie-odmowa-0000000000000000";
+const TOKEN_DJ = "zasiew-pozyskanie-dj-0000000000000000000000";
+const TOKEN_WSTRZYMANE = "zasiew-pozyskanie-wstrzymane-0000000000000";
 
 async function moderator(): Promise<Widz> {
   const [konto] = await db
@@ -75,7 +80,7 @@ async function wlascicielFirmy(): Promise<Widz> {
 
 async function pozyskaniePoTokenie(token: string) {
   const [wiersz] = await db.select().from(pozyskania).where(eq(pozyskania.token, token)).limit(1);
-  if (!wiersz) throw new Error(`Zasiew nie ma pozyskania ${token}.`);
+  if (!wiersz) throw new Error(`Brak pozyskania ${token}.`);
   return wiersz;
 }
 
@@ -91,15 +96,26 @@ function za(dni: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+const BEZ_IMPREZY = {
+  okazja: "",
+  imprezaNazwa: "",
+  imprezaData: "",
+  imprezaGodzinaOd: "",
+  imprezaOpis: "",
+  imprezaCena: "",
+};
+
 async function noweDane(
   nadpisz: Partial<Record<string, unknown>> = {},
 ): Promise<DaneNowegoPozyskania> {
   return daneNowegoPozyskania.parse({
     zrodloUrl: `https://przyklad.pl/test/${crypto.randomUUID()}`,
-    nazwaFirmy: "Sala Testowa Pozyskań",
+    nazwaFirmy: `Sala Testowa ${crypto.randomUUID().slice(0, 8)}`,
     kategoria: "sala-weselna",
     cityId: await idMiasta("krakow"),
+    adres: "ul. Testowa 5, Kraków",
     email: "Sala@Przyklad.pl",
+    telefon: "600 700 800",
     opisFirmy: "Sala dla stu osób z własną kuchnią i parkingiem dla gości.",
     okazja: "urodziny",
     imprezaNazwa: "Wieczór testowy",
@@ -113,13 +129,24 @@ async function noweDane(
   });
 }
 
+/** Dodaje i publikuje pozyskanie. Zwraca jego id, token i firmę. */
+async function opublikowane(nadpisz: Partial<Record<string, unknown>> = {}) {
+  const mod = await moderator();
+  const dodane = await utworzPozyskanie(mod, await noweDane(nadpisz));
+  if (!dodane.ok) throw new Error(dodane.powod);
+  const publikacja = await opublikujPozyskanie(mod, dodane.dane.id);
+  if (!publikacja.ok) throw new Error(publikacja.powod);
+  return { ...dodane.dane, ...publikacja.dane };
+}
+
 describe("C. panel pozyskań jest tylko dla moderatora", () => {
   it("moderator widzi listę z zasiewu", async () => {
     const wynik = await pobierzPozyskania(await moderator());
     expect(wynik.ok).toBe(true);
     if (!wynik.ok) return;
-    const tokeny = wynik.dane.map((p) => p.token);
-    expect(tokeny).toEqual(expect.arrayContaining([TOKEN_NOWE, TOKEN_WYSLANE, TOKEN_ZGODA]));
+    expect(wynik.dane.map((p) => p.token)).toEqual(
+      expect.arrayContaining([TOKEN_NOWE, TOKEN_DJ, TOKEN_WSTRZYMANE]),
+    );
   });
 
   it.each([
@@ -128,38 +155,25 @@ describe("C. panel pozyskań jest tylko dla moderatora", () => {
     ["firma", wlascicielFirmy],
   ])("%s nie widzi listy, nie dodaje i nie publikuje", async (_n, zbuduj) => {
     const widz = await zbuduj();
-    const zgoda = await pozyskaniePoTokenie(TOKEN_ZGODA);
+    const nowe = await pozyskaniePoTokenie(TOKEN_NOWE);
 
     expect((await pobierzPozyskania(widz)).ok).toBe(false);
     expect((await utworzPozyskanie(widz, await noweDane())).ok).toBe(false);
-    expect(await opublikujPozyskanie(widz, zgoda.id)).toEqual({ ok: false, powod: "brak-dostepu" });
-    expect((await pozyskaniePoTokenie(TOKEN_ZGODA)).status).toBe("zgoda");
+    expect(await opublikujPozyskanie(widz, nowe.id)).toEqual({ ok: false, powod: "brak-dostepu" });
+    expect((await pozyskaniePoTokenie(TOKEN_NOWE)).status).toBe("nowe");
   });
 
   it("klient nie dokończy przerwanej publikacji, choć firma już powstała", async () => {
     /*
-     * Ten przypadek izoluje kontrolę na wejściu `opublikujPozyskanie`.
-     * Przy pierwszej publikacji odmówiłoby też `utworzOgloszenieModeratora`
-     * w środku, więc zdjęcie kontroli na wejściu nie wywaliłoby niczego.
+     * Izoluje kontrolę na wejściu `opublikujPozyskanie`. Przy pierwszej
+     * publikacji odmówiłoby też `utworzOgloszenieModeratora` w środku.
      * Tu firma już istnieje (publikacja przerwana po firmie), impreza nie
-     * jest potrzebna, a jedyne, co stoi między klientem a stanem
-     * „opublikowane”, to kontrola na wejściu.
+     * jest potrzebna, więc między klientem a stanem „opublikowane” stoi
+     * wyłącznie kontrola na wejściu.
      */
     const mod = await moderator();
-    const dodane = await utworzPozyskanie(
-      mod,
-      await noweDane({
-        okazja: "",
-        imprezaNazwa: "",
-        imprezaData: "",
-        imprezaGodzinaOd: "",
-        imprezaOpis: "",
-        imprezaCena: "",
-      }),
-    );
+    const dodane = await utworzPozyskanie(mod, await noweDane(BEZ_IMPREZY));
     if (!dodane.ok) throw new Error(dodane.powod);
-    await zmienStanPozyskania(mod, dodane.dane.id, "oznacz-wyslane");
-    await zapiszOdpowiedzFirmy(ANONIM, dodane.dane.token, "zgoda", null);
     const [jakasFirma] = await db.select({ id: companies.id }).from(companies).limit(1);
     if (!jakasFirma) throw new Error("Zasiew nie ma firm.");
     await db
@@ -171,146 +185,174 @@ describe("C. panel pozyskań jest tylko dla moderatora", () => {
       ok: false,
       powod: "brak-dostepu",
     });
-    expect((await pozyskaniePoTokenie(dodane.dane.token)).status).toBe("zgoda");
+    expect((await pozyskaniePoTokenie(dodane.dane.token)).status).toBe("nowe");
   });
 });
 
-describe("A. bez zgody nic nie trafia do katalogu", () => {
-  it("publikacja wpisu czekającego na odpowiedź odmawia i nie tworzy firmy", async () => {
-    const wyslane = await pozyskaniePoTokenie(TOKEN_WYSLANE);
-    const wynik = await opublikujPozyskanie(await moderator(), wyslane.id);
+describe("publikacja daje gotową ofertę w katalogu", () => {
+  it("firma jest w katalogu, impreza ma cenę, opis ma kontakt i źródło", async () => {
+    const wynik = await opublikowane();
 
-    expect(wynik).toEqual({ ok: false, powod: "zly-stan" });
-    const firmy = await db
-      .select({ id: companies.id })
+    const wKatalogu = await pobierzFirmeKatalogu(ANONIM, wynik.slugFirmy);
+    expect(wKatalogu).not.toBeNull();
+
+    const [firma] = await db
+      .select({ opis: companies.description, status: companies.status })
       .from(companies)
-      .where(eq(companies.name, wyslane.nazwaFirmy));
-    expect(firmy).toEqual([]);
+      .where(eq(companies.id, wynik.companyId));
+    expect(firma?.status).toBe("active");
+    expect(firma?.opis).toContain("Adres: ul. Testowa 5, Kraków");
+    expect(firma?.opis).toContain("Telefon: 600 700 800");
+    expect(firma?.opis).toContain("na podstawie ogłoszenia w serwisie przyklad.pl");
+
+    const [impreza] = await db
+      .select({ cena: events.ticketPrice, koniec: events.endsAt })
+      .from(events)
+      .where(eq(events.slug, wynik.slugImprezy ?? ""));
+    expect(impreza).toEqual({ cena: 12000, koniec: null });
+
+    expect((await pozyskaniePoTokenie(wynik.token)).status).toBe("opublikowane");
   });
 
-  it("publikacja wpisu ze zgodą tworzy firmę widoczną w katalogu", async () => {
-    // Instancja pozytywna do testu wyżej, na rekordzie z zasiewu.
-    const zgoda = await pozyskaniePoTokenie(TOKEN_ZGODA);
-    const wynik = await opublikujPozyskanie(await moderator(), zgoda.id);
-
+  it("usługodawca wchodzi bez imprezy, bo imprezę organizuje tylko lokal", async () => {
+    const dj = await pozyskaniePoTokenie(TOKEN_DJ);
+    const wynik = await opublikujPozyskanie(await moderator(), dj.id);
     expect(wynik.ok).toBe(true);
     if (!wynik.ok) return;
-    // DJ nie jest lokalem, więc jego impreza nie wchodzi.
     expect(wynik.dane.imprezaPominieta).toBe(true);
     expect(wynik.dane.slugImprezy).toBeNull();
-
-    const wKatalogu = await pobierzFirmeKatalogu(ANONIM, wynik.dane.slugFirmy);
-    expect(wKatalogu?.nazwa).toBe("DJ Marek");
-
-    const po = await pozyskaniePoTokenie(TOKEN_ZGODA);
-    expect(po.status).toBe("opublikowane");
-    expect(po.companyId).toBe(wynik.dane.companyId);
+    expect((await pobierzFirmeKatalogu(ANONIM, wynik.dane.slugFirmy))?.nazwa).toBe("DJ Marek");
   });
 
-  it("druga publikacja tego samego wpisu nie zakłada drugiej firmy", async () => {
-    const zgoda = await pozyskaniePoTokenie(TOKEN_ZGODA);
-    expect(await opublikujPozyskanie(await moderator(), zgoda.id)).toEqual({
+  it("A. druga publikacja nie zakłada drugiej firmy", async () => {
+    const wynik = await opublikowane(BEZ_IMPREZY);
+    const p = await pozyskaniePoTokenie(wynik.token);
+
+    expect(await opublikujPozyskanie(await moderator(), p.id)).toEqual({
       ok: false,
       powod: "zly-stan",
     });
     const firmy = await db
       .select({ id: companies.id })
       .from(companies)
-      .where(eq(companies.name, "DJ Marek"));
+      .where(eq(companies.name, p.nazwaFirmy));
     expect(firmy).toHaveLength(1);
   });
+
+  it("F. kategoria bez planu „start” odmawia i nie zakłada firmy", async () => {
+    const mod = await moderator();
+    const [kat] = await db
+      .insert(categories)
+      .values({ slug: "test-bez-planu", name: "Test bez planu" })
+      .returning({ id: categories.id });
+    if (!kat) throw new Error("Nie udało się dodać kategorii.");
+
+    try {
+      const dodane = await utworzPozyskanie(
+        mod,
+        await noweDane({
+          ...BEZ_IMPREZY,
+          kategoria: "test-bez-planu",
+          nazwaFirmy: "Firma Bez Planu",
+        }),
+      );
+      if (!dodane.ok) throw new Error(dodane.powod);
+
+      expect(await opublikujPozyskanie(mod, dodane.dane.id)).toEqual({
+        ok: false,
+        powod: "brak-planu",
+      });
+      const firmy = await db
+        .select({ id: companies.id })
+        .from(companies)
+        .where(eq(companies.name, "Firma Bez Planu"));
+      expect(firmy).toEqual([]);
+    } finally {
+      // Kategoria bez planu łamie niezmiennik z tests/slowniki.test.ts.
+      await db.delete(categories).where(eq(categories.id, kat.id));
+    }
+  });
 });
 
-describe("B. zgodę daje firma, z linku, po wysłaniu maila", () => {
-  it("zgoda przed wysyłką maila nie zapisuje się", async () => {
-    const wynik = await zapiszOdpowiedzFirmy(ANONIM, TOKEN_NOWE, "zgoda", null);
-    expect(wynik).toEqual({ ok: false, powod: "zly-stan" });
-
-    const po = await pozyskaniePoTokenie(TOKEN_NOWE);
-    expect(po.status).toBe("nowe");
-    expect(po.zgodaO).toBeNull();
+describe("B. mail idzie dopiero o wpisie, który już jest", () => {
+  it("mail przed publikacją się nie zapisuje", async () => {
+    const nowe = await pozyskaniePoTokenie(TOKEN_NOWE);
+    expect(await zmienStanPozyskania(await moderator(), nowe.id, "oznacz-wyslane")).toEqual({
+      ok: false,
+      powod: "zly-stan",
+    });
+    expect((await pozyskaniePoTokenie(TOKEN_NOWE)).wyslanoO).toBeNull();
   });
 
-  it("pełna droga: dodanie, wysyłka, zgoda z linku, publikacja z imprezą", async () => {
+  it("mail po publikacji zapisuje się raz", async () => {
     const mod = await moderator();
-    const dodane = await utworzPozyskanie(mod, await noweDane());
-    expect(dodane.ok).toBe(true);
-    if (!dodane.ok) return;
+    const wynik = await opublikowane(BEZ_IMPREZY);
+    const p = await pozyskaniePoTokenie(wynik.token);
 
-    // Przed wysyłką podgląd działa, ale nie przyjmuje odpowiedzi.
-    expect((await pobierzPodgladPozyskania(ANONIM, dodane.dane.token))?.czekaNaOdpowiedz).toBe(
-      false,
-    );
+    expect((await zmienStanPozyskania(mod, p.id, "oznacz-wyslane")).ok).toBe(true);
+    expect((await pozyskaniePoTokenie(wynik.token)).wyslanoO).not.toBeNull();
+    expect((await zmienStanPozyskania(mod, p.id, "oznacz-wyslane")).ok).toBe(false);
+  });
+});
 
-    expect((await zmienStanPozyskania(mod, dodane.dane.id, "oznacz-wyslane")).ok).toBe(true);
-    expect((await pobierzPodgladPozyskania(ANONIM, dodane.dane.token))?.czekaNaOdpowiedz).toBe(
-      true,
-    );
+describe("D. link dla firmy", () => {
+  it("link do nieopublikowanego wpisu nic nie pokazuje", async () => {
+    expect(await pobierzWpisDlaFirmy(ANONIM, TOKEN_NOWE)).toBeNull();
+    expect(await pobierzWpisDlaFirmy(ANONIM, TOKEN_WSTRZYMANE)).toBeNull();
+    expect(await pobierzWpisDlaFirmy(ANONIM, "x".repeat(43))).toBeNull();
+  });
 
-    const odpowiedz = await zapiszOdpowiedzFirmy(
-      ANONIM,
-      dodane.dane.token,
-      "zgoda",
-      "Dopiszcie parking.",
-    );
-    expect(odpowiedz).toEqual({ ok: true, dane: { status: "zgoda" } });
+  it("link do opublikowanego wpisu pokazuje profil i pozwala usunąć", async () => {
+    const wynik = await opublikowane();
+    const wpis = await pobierzWpisDlaFirmy(ANONIM, wynik.token);
+    expect(wpis?.slugFirmy).toBe(wynik.slugFirmy);
+    expect(wpis?.slugImprezy).toBe(wynik.slugImprezy);
+    expect(wpis?.moznaUsunac).toBe(true);
+    expect(wpis).not.toHaveProperty("email");
+  });
+});
+
+describe("G. usunięcie na prośbę firmy", () => {
+  it("prośba o usunięcie zdejmuje profil z katalogu od razu", async () => {
+    const wynik = await opublikowane();
+    expect(await pobierzFirmeKatalogu(ANONIM, wynik.slugFirmy)).not.toBeNull();
+
+    const prosba = await zglosUsuniecieWpisu(ANONIM, wynik.token, "Nie chcemy wpisu.");
+    expect(prosba).toEqual({ ok: true, dane: { status: "usuniete" } });
+
+    expect(await pobierzFirmeKatalogu(ANONIM, wynik.slugFirmy)).toBeNull();
+    const po = await pozyskaniePoTokenie(wynik.token);
+    expect(po.uwagiFirmy).toBe("Nie chcemy wpisu.");
+    expect(po.usunietoO).not.toBeNull();
 
     // Podwójne kliknięcie nie jest błędem.
-    expect((await zapiszOdpowiedzFirmy(ANONIM, dodane.dane.token, "zgoda", null)).ok).toBe(true);
-
-    const publikacja = await opublikujPozyskanie(mod, dodane.dane.id);
-    expect(publikacja.ok).toBe(true);
-    if (!publikacja.ok) return;
-    expect(publikacja.dane.slugImprezy).not.toBeNull();
-
-    const [impreza] = await db
-      .select({ cena: events.ticketPrice, koniec: events.endsAt })
-      .from(events)
-      .where(eq(events.slug, publikacja.dane.slugImprezy ?? ""));
-    expect(impreza).toEqual({ cena: 12000, koniec: null });
-
-    const zapisane = await pozyskaniePoTokenie(dodane.dane.token);
-    expect(zapisane.email).toBe("sala@przyklad.pl");
-    expect(zapisane.zgodaUwagi).toBe("Dopiszcie parking.");
-  });
-});
-
-describe("D. podgląd pokazuje tylko to, co powinien", () => {
-  it("link po odmowie nic nie pokazuje, link czekający pokazuje wpis", async () => {
-    expect(await pobierzPodgladPozyskania(ANONIM, TOKEN_ODMOWA)).toBeNull();
-
-    const podglad = await pobierzPodgladPozyskania(ANONIM, TOKEN_WYSLANE);
-    expect(podglad?.nazwaFirmy).toBe("Dworek nad Stawem");
-    // Adres e-mail firmy nie wychodzi na stronę podglądu.
-    expect(podglad).not.toHaveProperty("email");
+    expect((await zglosUsuniecieWpisu(ANONIM, wynik.token, null)).ok).toBe(true);
+    expect((await pobierzWpisDlaFirmy(ANONIM, wynik.token))?.moznaUsunac).toBe(false);
   });
 
-  it("wstrzymany wpis znika z linku i wraca po przywróceniu", async () => {
-    const mod = await moderator();
-    const dodane = await utworzPozyskanie(
-      mod,
-      await noweDane({
-        okazja: "",
-        imprezaNazwa: "",
-        imprezaData: "",
-        imprezaGodzinaOd: "",
-        imprezaOpis: "",
-      }),
-    );
-    if (!dodane.ok) throw new Error(dodane.powod);
+  it("przejętego profilu stary link nie zawiesi", async () => {
+    const wynik = await opublikowane(BEZ_IMPREZY);
+    const nowyWlasciciel = await wlascicielFirmy();
+    await db
+      .update(companies)
+      .set({ ownerUserId: nowyWlasciciel.rodzaj === "firma" ? nowyWlasciciel.userId : "" })
+      .where(eq(companies.id, wynik.companyId));
 
-    expect((await zmienStanPozyskania(mod, dodane.dane.id, "wstrzymaj")).ok).toBe(true);
-    expect(await pobierzPodgladPozyskania(ANONIM, dodane.dane.token)).toBeNull();
+    await zglosUsuniecieWpisu(ANONIM, wynik.token, null);
 
-    expect(await zmienStanPozyskania(mod, dodane.dane.id, "przywroc")).toEqual({
-      ok: true,
-      dane: { status: "nowe" },
+    const [firma] = await db
+      .select({ status: companies.status })
+      .from(companies)
+      .where(eq(companies.id, wynik.companyId));
+    expect(firma?.status).toBe("active");
+  });
+
+  it("nieopublikowanego wpisu nie da się usunąć z linku", async () => {
+    expect(await zglosUsuniecieWpisu(ANONIM, TOKEN_NOWE, null)).toEqual({
+      ok: false,
+      powod: "zly-stan",
     });
-    expect(await pobierzPodgladPozyskania(ANONIM, dodane.dane.token)).not.toBeNull();
-  });
-
-  it("nieznany token nie pokazuje niczego", async () => {
-    expect(await pobierzPodgladPozyskania(ANONIM, "x".repeat(43))).toBeNull();
+    expect((await pozyskaniePoTokenie(TOKEN_NOWE)).status).toBe("nowe");
   });
 });
 
@@ -323,21 +365,39 @@ describe("E. jedno ogłoszenie, jedno pozyskanie", () => {
   });
 });
 
+describe("wstrzymanie", () => {
+  it("wstrzymany wpis wraca do publikacji po przywróceniu", async () => {
+    const mod = await moderator();
+    const p = await pozyskaniePoTokenie(TOKEN_WSTRZYMANE);
+    expect(await opublikujPozyskanie(mod, p.id)).toEqual({ ok: false, powod: "zly-stan" });
+    expect(await zmienStanPozyskania(mod, p.id, "przywroc")).toEqual({
+      ok: true,
+      dane: { status: "nowe" },
+    });
+  });
+});
+
 describe("walidacja wejścia", () => {
-  it("impreza jest cała albo wcale", async () => {
+  it("impreza jest cała albo wcale", () => {
     const wynik = daneNowegoPozyskania.safeParse({
-      ...(await noweDane()),
-      imprezaData: "",
+      zrodloUrl: "https://przyklad.pl/a",
+      nazwaFirmy: "Sala",
+      kategoria: "sala-weselna",
+      cityId: crypto.randomUUID(),
+      opisFirmy: "Sala dla stu osób z własną kuchnią.",
+      imprezaNazwa: "Bal",
       zdjecia: [],
-      imprezaCena: "",
     });
     expect(wynik.success).toBe(false);
   });
 
-  it("zdjęcia tylko z https", async () => {
+  it("zdjęcia tylko z https", () => {
     const wynik = daneNowegoPozyskania.safeParse({
-      ...(await noweDane()),
-      imprezaCena: "",
+      zrodloUrl: "https://przyklad.pl/b",
+      nazwaFirmy: "Sala",
+      kategoria: "sala-weselna",
+      cityId: crypto.randomUUID(),
+      opisFirmy: "Sala dla stu osób z własną kuchnią.",
       zdjecia: "http://przyklad.pl/a.jpg",
     });
     expect(wynik.success).toBe(false);

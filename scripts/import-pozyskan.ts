@@ -10,8 +10,9 @@
  *    maila tylko dlatego, że plik wgrano dwa razy.
  * 3. **Nic nie znika.** Skrypt tylko dodaje.
  *
- * Każde pozyskanie wchodzi jako `nowe`, czyli niepubliczne. Szkic maila
- * i link do podglądu pojawiają się w /moderacja/pozyskania.
+ * Każde pozyskanie jest od razu publikowane w katalogu jako gotowa oferta.
+ * Z flagą --bez-publikacji zostaje w stanie `nowe` do przejrzenia w panelu.
+ * Szkice maili do firm pojawiają się w /moderacja/pozyskania.
  *
  * Format pliku: tablica obiektów. Pola jak w formularzu panelu, z jedną
  * różnicą: miejscowość podaje się slugiem z tabeli `cities` (np. „wroclaw”,
@@ -33,12 +34,12 @@
  * `imprezaCena` w złotych, jak w formularzu.
  *
  * Użycie:
- *   tsx scripts/import-pozyskan.ts <plik.json> --moderator <email> [--na-sucho]
+ *   tsx scripts/import-pozyskan.ts <plik.json> --moderator <email> [--na-sucho] [--bez-publikacji]
  */
 import { readFileSync } from "node:fs";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { utworzPozyskanie } from "@/lib/db/queries/pozyskania";
+import { opublikujPozyskanie, utworzPozyskanie } from "@/lib/db/queries/pozyskania";
 import { cities } from "@/lib/db/schema/geografia";
 import { users } from "@/lib/db/schema/tozsamosc";
 import type { Widz } from "@/lib/permissions";
@@ -49,16 +50,18 @@ function zakoncz(komunikat: string): never {
   process.exit(1);
 }
 
-type Argumenty = { plik: string; moderator: string; naSucho: boolean };
+type Argumenty = { plik: string; moderator: string; naSucho: boolean; bezPublikacji: boolean };
 
 function odczytajArgumenty(wejscie: readonly string[]): Argumenty {
   let plik: string | null = null;
   let moderator: string | null = null;
   let naSucho = false;
+  let bezPublikacji = false;
 
   for (let i = 0; i < wejscie.length; i += 1) {
     const argument = wejscie[i];
     if (argument === "--na-sucho") naSucho = true;
+    else if (argument === "--bez-publikacji") bezPublikacji = true;
     else if (argument === "--moderator") {
       moderator = wejscie[i + 1]?.trim().toLowerCase() ?? null;
       i += 1;
@@ -68,11 +71,11 @@ function odczytajArgumenty(wejscie: readonly string[]): Argumenty {
 
   if (!plik) zakoncz("Podaj plik JSON z pozyskaniami.");
   if (!moderator) zakoncz("Podaj --moderator <email>. Pozyskanie ma autora.");
-  return { plik, moderator, naSucho };
+  return { plik, moderator, naSucho, bezPublikacji };
 }
 
 async function main(): Promise<void> {
-  const { plik, moderator, naSucho } = odczytajArgumenty(process.argv.slice(2));
+  const { plik, moderator, naSucho, bezPublikacji } = odczytajArgumenty(process.argv.slice(2));
 
   const [konto] = await db
     .select({ id: users.id, rola: users.role })
@@ -145,16 +148,29 @@ async function main(): Promise<void> {
   }
 
   let dodane = 0;
+  let opublikowane = 0;
   for (const dane of poprawne) {
     const wynik = await utworzPozyskanie(widz, dane);
-    if (wynik.ok) {
-      dodane += 1;
-      console.log(`dodano     ${dane.nazwaFirmy}`);
+    if (!wynik.ok) {
+      console.log(`pominięto     ${dane.nazwaFirmy}: ${wynik.powod}`);
+      continue;
+    }
+    dodane += 1;
+    if (bezPublikacji) {
+      console.log(`dodano        ${dane.nazwaFirmy}`);
+      continue;
+    }
+    const publikacja = await opublikujPozyskanie(widz, wynik.dane.id);
+    if (publikacja.ok) {
+      opublikowane += 1;
+      console.log(`opublikowano  ${dane.nazwaFirmy}  /f/${publikacja.dane.slugFirmy}`);
     } else {
-      console.log(`pominięto  ${dane.nazwaFirmy}: ${wynik.powod}`);
+      console.log(`dodano, bez publikacji (${publikacja.powod})  ${dane.nazwaFirmy}`);
     }
   }
-  console.log(`Gotowe: dodano ${dodane}, pominięto ${poprawne.length - dodane}.`);
+  console.log(
+    `Gotowe: dodano ${dodane}, opublikowano ${opublikowane}, pominięto ${poprawne.length - dodane}.`,
+  );
 }
 
 main()

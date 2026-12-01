@@ -1,49 +1,58 @@
 import { describe, expect, it } from "vitest";
-import { odnosnikMailto, szkicProsbyOZgode } from "./szkic-maila";
+import { odnosnikMailto, szkicPowiadomienia } from "./szkic-maila";
 
 const DANE = {
   nazwaFirmy: "Karczma „Pod Żółwiem” O'Brien",
   imprezaNazwa: "Sylwester 2026",
   zrodloUrl: "https://www.przyklad.pl/ogloszenie?id=7&ref=fb",
 };
-const LINK = "https://goscinnie.pl/podglad/abc";
+const LINKI = {
+  profil: "https://goscinnie.pl/f/karczma",
+  impreza: "https://goscinnie.pl/imprezy/sylwester",
+  zarzadzanie: "https://goscinnie.pl/podglad/abc",
+};
 
-describe("pierwszy mail jest prośbą o zgodę, nie ofertą", () => {
-  const szkic = szkicProsbyOZgode(DANE, LINK);
+describe("mail po publikacji jest powiadomieniem, nie ofertą", () => {
+  const szkic = szkicPowiadomienia(DANE, LINKI);
 
-  it("zawiera link do podglądu i źródło danych", () => {
-    expect(szkic.tresc).toContain(LINK);
+  it("zawiera link do profilu, imprezy i strony z zarządzaniem wpisem", () => {
+    expect(szkic.tresc).toContain(LINKI.profil);
+    expect(szkic.tresc).toContain(LINKI.impreza);
+    expect(szkic.tresc).toContain(LINKI.zarzadzanie);
+  });
+
+  it("podaje źródło danych samą domeną, bez parametrów śledzących", () => {
     expect(szkic.tresc).toContain("przyklad.pl");
-    // Sama domena, bez parametrów śledzących z adresu ogłoszenia.
     expect(szkic.tresc).not.toContain("ref=fb");
   });
 
-  it("mówi, że bez zgody nic nie publikujemy, i obiecuje ciszę po odmowie", () => {
-    expect(szkic.tresc).toContain("Bez Państwa zgody nie opublikujemy");
-    expect(szkic.tresc).toContain("Nie napiszemy ponownie");
+  it("mówi, jak usunąć wpis, i obiecuje ciszę", () => {
+    expect(szkic.tresc).toContain("usunąć wpis");
+    expect(szkic.tresc).toContain("nie napiszemy do Państwa ponownie");
   });
 
-  it("nie obiecuje klientów ani ruchu", () => {
-    expect(szkic.tresc.toLowerCase()).not.toMatch(/gwarant|więcej klientów|zwiększ/);
+  it("nie obiecuje klientów i nie sprzedaje", () => {
+    expect(szkic.tresc.toLowerCase()).not.toMatch(
+      /gwarant|więcej klientów|zwiększ|cennik|abonament/,
+    );
   });
 
   it("nie używa myślników ani pauz", () => {
     expect(`${szkic.temat}\n${szkic.tresc}`).not.toMatch(/[–—]| - /);
   });
+
+  it("bez imprezy pomija sekcję zapowiedzi", () => {
+    const bez = szkicPowiadomienia({ ...DANE, imprezaNazwa: null }, { ...LINKI, impreza: null });
+    expect(bez.tresc).not.toContain("Zapowiedź imprezy");
+  });
 });
 
 describe("odnośnik mailto", () => {
   it("koduje polskie znaki, cudzysłowy i apostrof", () => {
-    const adres = odnosnikMailto("biuro@przyklad.pl", szkicProsbyOZgode(DANE, LINK));
+    const adres = odnosnikMailto("biuro@przyklad.pl", szkicPowiadomienia(DANE, LINKI));
     expect(adres.startsWith("mailto:biuro%40przyklad.pl?subject=")).toBe(true);
     expect(decodeURIComponent(adres.split("subject=")[1]?.split("&")[0] ?? "")).toContain(
       "O'Brien",
-    );
-  });
-
-  it("bez adresu zostawia odbiorcę pustego", () => {
-    expect(odnosnikMailto(null, szkicProsbyOZgode(DANE, LINK)).startsWith("mailto:?subject=")).toBe(
-      true,
     );
   });
 });

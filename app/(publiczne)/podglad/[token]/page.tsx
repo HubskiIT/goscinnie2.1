@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { PodgladPozyskaniaScreen } from "@/components/screens/PodgladPozyskaniaScreen";
 import { widzZZadania } from "@/lib/auth/widz";
-import { pobierzPodgladPozyskania } from "@/lib/db/queries/pozyskania";
+import { pobierzWpisDlaFirmy } from "@/lib/db/queries/pozyskania";
 import { metadaneBezIndeksu } from "@/lib/metadane";
 
 interface Props {
@@ -11,14 +11,14 @@ interface Props {
 }
 
 /**
- * Podgląd wpisu dla firmy, która dostała od nas maila.
+ * Strona dla firmy, która dostała od nas maila o wpisie.
  *
  * Strona jest poza indeksem i nie wysyła nagłówka Referer. Token w adresie
- * jest kluczem do zgody, więc nie może wyciec do wyszukiwarki ani do serwera
- * ze zdjęciami źródła, z którego podgląd je wyświetla.
+ * pozwala usunąć wpis, więc nie może wyciec do wyszukiwarki ani do serwisów,
+ * do których prowadzą odnośniki.
  */
 export const metadata: Metadata = {
-  ...metadaneBezIndeksu("Podgląd wpisu", "Wpis przygotowany do akceptacji przez firmę."),
+  ...metadaneBezIndeksu("Państwa wpis w Gościnnie", "Zarządzanie wpisem firmy w katalogu."),
   robots: { index: false, follow: false, nocache: true },
   referrer: "no-referrer",
 };
@@ -28,8 +28,8 @@ export default async function Strona({ params }: Props) {
   if (!/^[A-Za-z0-9_-]{32,128}$/.test(token)) notFound();
 
   const widz = await widzZZadania(await headers());
-  const podglad = await pobierzPodgladPozyskania(widz, token);
-  if (!podglad) notFound();
+  const wpis = await pobierzWpisDlaFirmy(widz, token);
+  if (!wpis) notFound();
 
-  return <PodgladPozyskaniaScreen token={token} podglad={podglad} />;
+  return <PodgladPozyskaniaScreen token={token} wpis={wpis} />;
 }

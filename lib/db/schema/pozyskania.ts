@@ -19,28 +19,25 @@ import { znacznikiCzasu } from "./typy";
  * Stan pozyskania. Opis każdej wartości w migracji 0021.
  *
  * `wstrzymane` zastępuje usuwanie: zasada 5 z CLAUDE.md, nic nie znika.
+ * `usuniete` znaczy, że firma poprosiła o usunięcie i profil jest zawieszony.
  */
 export const pozyskanieStatus = pgEnum("pozyskanie_status", [
   "nowe",
-  "wyslane",
-  "zgoda",
   "opublikowane",
-  "odmowa",
+  "usuniete",
   "wstrzymane",
 ]);
 
 /**
- * Firma znaleziona w publicznym ogłoszeniu, zanim zgodziła się na wpis.
- *
- * Trzymana poza `companies`, bo tam nawet `draft` jest publiczny, a wpis
- * złożony z cudzych zdjęć i opisu nie może być widoczny bez zgody autora.
+ * Firma znaleziona w publicznym ogłoszeniu: skąd są dane, czy jest już
+ * w katalogu, czy poszedł mail, czy firma poprosiła o usunięcie.
  * Uzasadnienie w migracji 0021 i w docs/schemat.md.
  */
 export const pozyskania = pgTable(
   "pozyskania",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    /** Klucz strony podglądu /podglad/<token>. Jedyne, co otwiera wpis z zewnątrz. */
+    /** Klucz strony /podglad/<token>, z której firma przejmuje profil albo prosi o usunięcie. */
     token: text("token").notNull().unique(),
     status: pozyskanieStatus("status").notNull().default("nowe"),
 
@@ -68,17 +65,16 @@ export const pozyskania = pgTable(
     imprezaCena: integer("impreza_cena"),
     imprezaOpis: text("impreza_opis"),
 
-    /** Adresy zdjęć w źródle. Kopia do magazynu powstaje dopiero po zgodzie. */
+    /** Adresy zdjęć w źródle, dla moderatora. Nie są kopiowane do katalogu. */
     zdjecia: text("zdjecia").array().notNull().default([]),
 
     dodalUserId: uuid("dodal_user_id")
       .notNull()
       .references(() => users.id),
-    wyslanoO: timestamp("wyslano_o", { withTimezone: true }),
-    zgodaO: timestamp("zgoda_o", { withTimezone: true }),
-    zgodaUwagi: text("zgoda_uwagi"),
-    odmowaO: timestamp("odmowa_o", { withTimezone: true }),
     opublikowanoO: timestamp("opublikowano_o", { withTimezone: true }),
+    wyslanoO: timestamp("wyslano_o", { withTimezone: true }),
+    usunietoO: timestamp("usunieto_o", { withTimezone: true }),
+    uwagiFirmy: text("uwagi_firmy"),
     companyId: uuid("company_id").references(() => companies.id),
     eventId: uuid("event_id").references(() => events.id),
 

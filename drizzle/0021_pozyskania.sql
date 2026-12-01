@@ -1,31 +1,25 @@
--- Pozyskania: firmy znalezione w publicznych ogłoszeniach, zanim się zgodzą.
+-- Pozyskania: firmy znalezione w publicznych ogłoszeniach, publikowane od razu.
 --
--- PO CO. Szukamy lokali, które ogłaszają Sylwestra i inne imprezy, i chcemy
--- pokazać im gotowy wpis w Gościnnie. Wpis składamy z ich własnego ogłoszenia,
--- więc nie wolno go opublikować bez ich zgody: zdjęcia i opis należą do nich.
+-- PO CO. Szukamy lokali, które ogłaszają Sylwestra i inne imprezy, i od razu
+-- dodajemy je do katalogu jako gotową ofertę dla klientów. Potem piszemy do
+-- firmy, że wpis już jest, z linkiem do profilu, do przejęcia go i do prośby
+-- o usunięcie.
 --
--- DLACZEGO OSOBNA TABELA, A NIE `companies` ZE STATUSEM `draft`. Status
--- `draft` jest publiczny (profil zaimportowany z wezwaniem do przejęcia,
--- lib/permissions.ts). Wpis bez zgody nie może być publiczny ani przez
--- chwilę. Osobna tabela trzyma go poza katalogiem, poza wyszukiwarką i poza
--- mapą strony z samej konstrukcji, bez dopisywania wyjątku w każdym zapytaniu
--- katalogu. Do `companies` i `events` wpis trafia dopiero po zgodzie.
+-- DLACZEGO OSOBNA TABELA. Pozyskanie pamięta to, czego nie ma w `companies`:
+-- skąd wzięliśmy dane, czy i kiedy poszedł mail, czy firma poprosiła
+-- o usunięcie. Firma i impreza w katalogu powstają przy publikacji przez te
+-- same funkcje co ręczne dodanie przez moderatora.
 --
--- STATUSY idą w jedną stronę, poza `wstrzymane`:
---   nowe          zebrane, moderator jeszcze nie wysłał maila
---   wyslane       mail z linkiem do podglądu poszedł
---   zgoda         firma kliknęła zgodę na stronie podglądu
---   opublikowane  moderator utworzył firmę i imprezę w katalogu
---   odmowa        firma nie chce wpisu; nie piszemy do niej ponownie
+-- STATUSY:
+--   nowe          zebrane, jeszcze nieopublikowane (moderator sprawdza dane)
+--   opublikowane  firma i impreza są w katalogu
+--   usuniete      firma poprosiła z linku o usunięcie; profil jest zawieszony
 --   wstrzymane    moderator odłożył wpis (zamiast usuwania, zasada 5)
 --
--- TOKEN jest jedynym kluczem do strony podglądu. Ma 32 losowe bajty, więc nie
--- da się go zgadnąć, a strona podglądu nie zdradza niczego poza tym jednym
--- wpisem.
+-- TOKEN jest kluczem strony /podglad/<token>, z której firma przejmuje profil
+-- albo prosi o usunięcie. Ma 32 losowe bajty, więc nie da się go zgadnąć.
 
-CREATE TYPE "pozyskanie_status" AS ENUM (
-  'nowe', 'wyslane', 'zgoda', 'opublikowane', 'odmowa', 'wstrzymane'
-);--> statement-breakpoint
+CREATE TYPE "pozyskanie_status" AS ENUM ('nowe', 'opublikowane', 'usuniete', 'wstrzymane');--> statement-breakpoint
 
 CREATE TABLE "pozyskania" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -54,15 +48,14 @@ CREATE TABLE "pozyskania" (
   "impreza_cena" integer,
   "impreza_opis" text,
 
-  -- Adresy zdjęć w źródle. Kopiujemy je do naszego magazynu dopiero po zgodzie.
+  -- Adresy zdjęć w źródle, dla moderatora. Nie trafiają do katalogu same.
   "zdjecia" text[] DEFAULT '{}' NOT NULL,
 
   "dodal_user_id" uuid NOT NULL REFERENCES "users"("id"),
-  "wyslano_o" timestamp with time zone,
-  "zgoda_o" timestamp with time zone,
-  "zgoda_uwagi" text,
-  "odmowa_o" timestamp with time zone,
   "opublikowano_o" timestamp with time zone,
+  "wyslano_o" timestamp with time zone,
+  "usunieto_o" timestamp with time zone,
+  "uwagi_firmy" text,
   "company_id" uuid REFERENCES "companies"("id"),
   "event_id" uuid REFERENCES "events"("id"),
 
@@ -76,19 +69,19 @@ CREATE TABLE "pozyskania" (
   CONSTRAINT "pozyskania_token_dlugi" CHECK (char_length("token") >= 32),
   CONSTRAINT "pozyskania_zrodlo_http" CHECK ("zrodlo_url" ~ '^https?://'),
   CONSTRAINT "pozyskania_cena_nieujemna" CHECK ("impreza_cena" IS NULL OR "impreza_cena" >= 0),
-  -- Impreza jest albo cała, albo wcale: nazwa, okazja i data razem.
+  -- Impreza jest albo cała, albo wcale.
   CONSTRAINT "pozyskania_impreza_kompletna" CHECK (
     ("impreza_nazwa" IS NULL AND "impreza_data" IS NULL AND "okazja" IS NULL)
     OR ("impreza_nazwa" IS NOT NULL AND "impreza_data" IS NOT NULL AND "okazja" IS NOT NULL
         AND "impreza_godzina_od" IS NOT NULL)
   ),
-  -- Opublikowane ma firmę. Bez tego panel pokazałby „opublikowane” bez linku.
+  -- Opublikowane i usunięte mają firmę. Bez tego panel pokazałby stan bez linku.
   CONSTRAINT "pozyskania_opublikowane_ma_firme" CHECK (
-    "status" <> 'opublikowane' OR "company_id" IS NOT NULL
+    "status" NOT IN ('opublikowane', 'usuniete') OR "company_id" IS NOT NULL
   ),
-  -- Zgoda i publikacja wymagają zapisanej chwili zgody.
-  CONSTRAINT "pozyskania_zgoda_ma_date" CHECK (
-    "status" NOT IN ('zgoda', 'opublikowane') OR "zgoda_o" IS NOT NULL
+  -- Mail o wpisie idzie dopiero po publikacji: nie piszemy o wpisie, którego nie ma.
+  CONSTRAINT "pozyskania_mail_po_publikacji" CHECK (
+    "wyslano_o" IS NULL OR "opublikowano_o" IS NOT NULL
   )
 );--> statement-breakpoint
 

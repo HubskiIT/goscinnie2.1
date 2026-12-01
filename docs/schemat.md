@@ -353,28 +353,33 @@ z komunikatem wyjaśniającym dlaczego.
 ## Obszar: pozyskania
 
 `pozyskania` trzyma firmy znalezione w publicznych ogłoszeniach (np. Sylwester
-w lokalu), zanim zgodzą się na wpis. Migracja 0021.
+w lokalu). Moderator publikuje je od razu jako gotową ofertę, potem pisze do
+firmy z linkiem do profilu i do strony `/podglad/<token>`, z której firma
+przejmuje wpis albo jednym kliknięciem go usuwa. Migracja 0021.
 
-Dlaczego osobna tabela, a nie `companies` ze statusem `draft`: `draft` jest
-publiczny pod `/f/<slug>`, a wpis złożony z cudzych zdjęć i opisu nie może być
-widoczny bez zgody autora. Do `companies` i `events` wpis trafia dopiero przy
-publikacji, przez `utworzOgloszenieModeratora` i `utworzImprezeModeratora`,
-więc reguły katalogu obowiązują bez kopii.
+Osobna tabela, bo pozyskanie pamięta to, czego nie ma w `companies`: źródło
+danych, wysyłkę maila i prośbę o usunięcie. Firma i impreza powstają przez
+`utworzOgloszenieModeratora` i `utworzImprezeModeratora`, więc reguły
+katalogu obowiązują bez kopii.
 
 | Kolumna | Typ | Uwagi |
 | --- | --- | --- |
 | `token` | text, unikalny | klucz strony `/podglad/<token>`, 32 losowe bajty |
-| `status` | enum `pozyskanie_status` | `nowe`, `wyslane`, `zgoda`, `opublikowane`, `odmowa`, `wstrzymane` |
+| `status` | enum `pozyskanie_status` | `nowe`, `opublikowane`, `usuniete`, `wstrzymane` |
 | `zrodlo_url` | text, unikalny | ogłoszenie, z którego pochodzą dane; drugi import tego samego nie wchodzi |
 | `kategoria`, `okazja` | text | slugi z `categories` i `event_types`, sprawdzane przy zapisie |
-| `zdjecia` | text[] | adresy w źródle; kopia do magazynu dopiero przy publikacji |
-| `zgoda_o`, `zgoda_uwagi` | timestamptz, text | kiedy i z czym firma kliknęła zgodę w linku |
+| `zdjecia` | text[] | adresy zdjęć w źródle, tylko dla moderatora; nie trafiają do katalogu |
+| `opublikowano_o`, `wyslano_o` | timestamptz | mail można oznaczyć dopiero po publikacji (CHECK) |
+| `usunieto_o`, `uwagi_firmy` | timestamptz, text | prośba firmy o usunięcie i jej powód |
 | `company_id`, `event_id` | uuid | co powstało przy publikacji; ponowienie dokańcza zamiast dublować |
 
-Zgodę zapisuje wyłącznie firma z linku i wyłącznie w stanie `wyslane`.
-Moderator nie ma akcji „ustaw zgodę”. Publikacja zakłada firmę `active`
-z darmowym abonamentem (decyzja 010), bo tylko taka jest w katalogu, a jej
-impreza w zapowiedziach. Właścicielem zostaje moderator do czasu przekazania.
+Publikacja zakłada firmę `active` z darmowym abonamentem (decyzja 010) i odmawia,
+gdy kategoria nie ma planu `start`, bo bez abonamentu firma byłaby niewidoczna.
+Do opisu firmy trafia adres, telefon i strona z ogłoszenia oraz dopisek o źródle.
+
+Prośba o usunięcie z linku od razu zawiesza firmę (`suspended`), ale tylko
+dopóki jej właścicielem jest moderator, który ją dodał. Przejęty profil
+zarządza się sam i stary link nie może go zawiesić.
 
 ## Dostęp z zewnątrz: RLS bez polityk
 

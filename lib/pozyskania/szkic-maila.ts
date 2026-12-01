@@ -1,19 +1,15 @@
 /**
- * Szkice maili do firm z pozyskań.
+ * Szkic maila do firmy z pozyskań, wysyłanego po publikacji.
  *
- * Maile wysyła człowiek z konta kontakt@goscinnie.pl, nie serwis. Panel
+ * Mail wysyła człowiek z konta kontakt@goscinnie.pl, nie serwis. Panel
  * pokazuje gotowy tekst do skopiowania i przycisk otwierający pocztę.
  *
- * TREŚĆ PIERWSZEGO MAILA JEST PROŚBĄ O ZGODĘ, NIE OFERTĄ. Prawo komunikacji
- * elektronicznej (art. 398) wymaga uprzedniej zgody na informację handlową
- * mailem, także wobec firm. Dlatego mail:
- *   1. mówi, skąd mamy dane (link do ich ogłoszenia),
- *   2. mówi, że bez zgody nic nie zostanie opublikowane,
- *   3. daje jeden link do zgody albo odmowy,
- *   4. obiecuje, że po odmowie albo braku odpowiedzi nie napiszemy ponownie.
- *
- * Nie obiecuje ruchu ani klientów, z tego samego powodu co `CZYM_JESTESMY`
- * w lib/serwis.ts: obietnica, której nie dotrzymamy, wraca jako pretensja.
+ * TREŚĆ JEST POWIADOMIENIEM, NIE OFERTĄ. Mówi, że wpis już jest, skąd mamy
+ * dane, daje link do profilu i link, z którego firma przejmuje wpis albo
+ * jednym kliknięciem go usuwa. Nie sprzedaje pakietów i nie obiecuje
+ * ruchu ani klientów, z tego samego powodu co `CZYM_JESTESMY` w
+ * lib/serwis.ts. Prawo komunikacji elektronicznej (art. 398) wymaga zgody
+ * na informację handlową mailem, więc oferta płatna nie może tu trafić.
  */
 import { KONTAKT_EMAIL, NAZWA } from "@/lib/serwis";
 
@@ -34,33 +30,38 @@ export function domenaZrodla(adres: string): string {
   }
 }
 
-/** Pierwszy mail: prośba o zgodę na publikację przygotowanego wpisu. */
-export function szkicProsbyOZgode(dane: DaneDoSzkicu, adresPodgladu: string): Szkic {
-  const czego = dane.imprezaNazwa
-    ? `ogłoszenie „${dane.imprezaNazwa}”`
-    : `ofertę ${dane.nazwaFirmy}`;
+export type LinkiDoSzkicu = {
+  profil: string;
+  impreza: string | null;
+  /** Strona z tokenem: przejęcie profilu albo prośba o usunięcie. */
+  zarzadzanie: string;
+};
+
+/** Mail po publikacji: wpis już jest w katalogu. */
+export function szkicPowiadomienia(dane: DaneDoSzkicu, linki: LinkiDoSzkicu): Szkic {
+  const czego = dane.imprezaNazwa ? `„${dane.imprezaNazwa}”` : "Państwa ofertę";
 
   const temat = dane.imprezaNazwa
-    ? `${dane.nazwaFirmy}: przygotowaliśmy wpis o „${dane.imprezaNazwa}” w ${NAZWA}`
-    : `${dane.nazwaFirmy}: przygotowaliśmy wpis w ${NAZWA}`;
+    ? `${dane.nazwaFirmy}: „${dane.imprezaNazwa}” jest już w ${NAZWA}`
+    : `${dane.nazwaFirmy}: Państwa wpis jest już w ${NAZWA}`;
 
   const tresc = [
     "Dzień dobry,",
     "",
-    `piszę z ${NAZWA} (goscinnie.pl), katalogu lokali i usługodawców na imprezy okolicznościowe. ` +
-      `Trafiliśmy na Państwa ${czego} (${domenaZrodla(dane.zrodloUrl)}) ` +
-      "i na jego podstawie przygotowaliśmy Państwa wpis w naszym katalogu, żeby osoby szukające " +
-      "miejsca na imprezę mogły łatwiej Państwa znaleźć.",
+    `piszę z ${NAZWA} (goscinnie.pl), bezpłatnego katalogu lokali i usługodawców na imprezy okolicznościowe. ` +
+      `Na podstawie Państwa ogłoszenia (${domenaZrodla(dane.zrodloUrl)}) dodaliśmy ${czego} do katalogu, ` +
+      "żeby osoby szukające miejsca na imprezę mogły łatwiej Państwa znaleźć.",
     "",
-    "Wpis nie jest publiczny. Bez Państwa zgody nie opublikujemy ani zdjęć, ani opisu. " +
-      "Pod tym linkiem można go obejrzeć i jednym kliknięciem zgodzić się na publikację albo odmówić:",
-    adresPodgladu,
+    "Profil:",
+    linki.profil,
+    ...(linki.impreza ? ["", "Zapowiedź imprezy:", linki.impreza] : []),
     "",
-    "Wpis jest bezpłatny. Jeśli coś w nim trzeba poprawić, wystarczy napisać to w polu " +
-      "na stronie podglądu albo odpisać na tę wiadomość.",
+    "Wpis jest bezpłatny. Jeśli chcą Państwo sami go edytować, dodać zdjęcia albo poprawić dane, " +
+      "wystarczy wejść pod ten adres:",
+    linki.zarzadzanie,
     "",
-    "Jeśli nie są Państwo zainteresowani, wystarczy kliknąć „Nie, dziękuję” albo zostawić " +
-      "tę wiadomość bez odpowiedzi. Nie napiszemy ponownie.",
+    "Pod tym samym adresem można jednym kliknięciem usunąć wpis. Wtedy znika od razu " +
+      "i nie napiszemy do Państwa ponownie.",
     "",
     "Pozdrawiam",
     NAZWA,
@@ -68,30 +69,6 @@ export function szkicProsbyOZgode(dane: DaneDoSzkicu, adresPodgladu: string): Sz
   ].join("\n");
 
   return { temat, tresc };
-}
-
-/** Drugi mail, po publikacji: gdzie jest wpis. Wysyłany tylko po zgodzie. */
-export function szkicPoPublikacji(
-  dane: DaneDoSzkicu,
-  adresProfilu: string,
-  adresImprezy: string | null,
-): Szkic {
-  const tresc = [
-    "Dzień dobry,",
-    "",
-    `dziękujemy za zgodę. Państwa wpis jest już widoczny w ${NAZWA}:`,
-    adresProfilu,
-    ...(adresImprezy ? ["", "Zapowiedź imprezy:", adresImprezy] : []),
-    "",
-    "Jeśli chcą Państwo samodzielnie edytować profil, prosimy założyć konto firmy " +
-      "w goscinnie.pl i odpisać na tę wiadomość z adresem tego konta. Przekażemy profil.",
-    "",
-    "Pozdrawiam",
-    NAZWA,
-    KONTAKT_EMAIL,
-  ].join("\n");
-
-  return { temat: `${dane.nazwaFirmy}: wpis w ${NAZWA} jest opublikowany`, tresc };
 }
 
 /** Odnośnik `mailto:` z gotowym tematem i treścią. Nadawcę wybiera poczta. */

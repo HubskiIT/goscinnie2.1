@@ -1090,13 +1090,16 @@ export async function zasiej(): Promise<void> {
   await db.insert(schema.bids).values(oferty);
 
   /*
-   * Pozyskania: po jednym w każdym stanie, w którym da się coś kliknąć.
+   * Pozyskania: wpisy zebrane z ogłoszeń, jeszcze przed publikacją.
+   * Opublikowane i usunięte powstają w testach przez prawdziwe funkcje,
+   * bo wymagają firmy w katalogu.
    *
-   * Tokeny są stałe, żeby podgląd dało się otworzyć ręcznie pod znanym
-   * adresem: /podglad/zasiew-pozyskanie-wyslane-0000000000000000.
+   * Tokeny są stałe, żeby dało się do nich wrócić w testach.
    *
    * Wariant złośliwy w pierwszym: cudzysłów drukarski, apostrof i polskie
    * znaki w nazwie, impreza po północy (koniec pusty), cena zero.
+   * Drugi to usługodawca z imprezą: przy publikacji impreza zostanie
+   * pominięta, bo imprezę organizuje tylko lokal.
    *
    * Zasiew nie ma okazji „sylwester” ani kategorii „restauracja”, które
    * produkcja dostaje ze słowników, więc używamy tych, które ma.
@@ -1108,7 +1111,6 @@ export async function zasiej(): Promise<void> {
   const rokPozyskan = new Date();
   rokPozyskan.setFullYear(rokPozyskan.getFullYear() + 1);
   const dataImprezy = `${rokPozyskan.getFullYear()}-01-31`;
-  const chwilaPozyskan = new Date();
 
   await db.insert(schema.pozyskania).values([
     {
@@ -1118,7 +1120,9 @@ export async function zasiej(): Promise<void> {
       nazwaFirmy: "Karczma „Pod Żółwiem” O'Brien",
       kategoria: "sala-weselna",
       cityId: swidnica.id,
+      adres: "ul. Długa 1, Świdnica",
       email: "kontakt@karczma-przyklad.pl",
+      telefon: "600 100 200",
       opisFirmy: "Sala na sto dwadzieścia osób, własna kuchnia, parking przy wejściu.",
       okazja: "event-firmowy",
       imprezaNazwa: "Bal przebierańców do białego rana",
@@ -1131,20 +1135,8 @@ export async function zasiej(): Promise<void> {
       dodalUserId: moderator.id,
     },
     {
-      token: "zasiew-pozyskanie-wyslane-0000000000000000",
-      status: "wyslane",
-      zrodloUrl: "https://przyklad.pl/ogloszenie/dworek-nad-stawem",
-      nazwaFirmy: "Dworek nad Stawem",
-      kategoria: "sala-weselna",
-      cityId: gdansk.id,
-      email: "biuro@dworek-przyklad.pl",
-      opisFirmy: "Dworek z ogrodem i salą balową dla stu osób, dojazd z obwodnicy.",
-      dodalUserId: moderator.id,
-      wyslanoO: chwilaPozyskan,
-    },
-    {
-      token: "zasiew-pozyskanie-zgoda-00000000000000000",
-      status: "zgoda",
+      token: "zasiew-pozyskanie-dj-0000000000000000000000",
+      status: "nowe",
       zrodloUrl: "https://przyklad.pl/ogloszenie/dj-marek",
       nazwaFirmy: "DJ Marek",
       kategoria: "dj",
@@ -1157,21 +1149,16 @@ export async function zasiej(): Promise<void> {
       imprezaGodzinaOd: "19:00",
       imprezaOpis: "Cztery godziny przebojów z lat dziewięćdziesiątych, na życzenie gości.",
       dodalUserId: moderator.id,
-      wyslanoO: chwilaPozyskan,
-      zgodaO: chwilaPozyskan,
-      zgodaUwagi: "Proszę dopisać numer telefonu.",
     },
     {
-      token: "zasiew-pozyskanie-odmowa-0000000000000000",
-      status: "odmowa",
+      token: "zasiew-pozyskanie-wstrzymane-0000000000000",
+      status: "wstrzymane",
       zrodloUrl: "https://przyklad.pl/ogloszenie/sala-pod-lipami",
       nazwaFirmy: "Sala pod Lipami",
       kategoria: "sale",
       cityId: swidnica.id,
       opisFirmy: "Sala na osiemdziesiąt osób w centrum miasta, z zapleczem kuchennym.",
       dodalUserId: moderator.id,
-      wyslanoO: chwilaPozyskan,
-      odmowaO: chwilaPozyskan,
     },
   ]);
 
@@ -1194,8 +1181,7 @@ export async function zasiej(): Promise<void> {
       "firma-12 odrzucony, firma-13 dwa oczekujące od różnych osób.",
   );
   console.log(
-    "Pozyskania: po jednym w stanach nowe, wyslane, zgoda (DJ, impreza zostanie pominięta) i odmowa. " +
-      "Podgląd: /podglad/zasiew-pozyskanie-wyslane-0000000000000000.",
+    "Pozyskania: dwa do publikacji w /moderacja/pozyskania (karczma z imprezą, DJ) i jedno wstrzymane.",
   );
   console.log("Zlecenia: numer 0 bez ofert, numer 1 z dziewięcioma, numer 4 pełne (dziesięć).");
   console.log(

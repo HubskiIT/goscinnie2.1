@@ -161,14 +161,13 @@ export const daneAkcjiPozyskania = z.object({
 
 export type DaneAkcjiPozyskania = z.infer<typeof daneAkcjiPozyskania>;
 
-/** Odpowiedź firmy na stronie podglądu. */
-export const daneOdpowiedziFirmy = z.object({
+/** Prośba firmy o usunięcie wpisu, ze strony z jej linku. */
+export const daneProsbyOUsuniecie = z.object({
   token: z
     .string()
     .trim()
     .regex(/^[A-Za-z0-9_-]{32,128}$/, "Nieprawidłowy link."),
-  odpowiedz: z.enum(["zgoda", "odmowa"], { message: "Wybierz odpowiedź." }),
   uwagi: opcjonalny(z.string().trim().max(1000, "Uwagi są za długie.")),
 });
 
-export type DaneOdpowiedziFirmy = z.infer<typeof daneOdpowiedziFirmy>;
+export type DaneProsbyOUsuniecie = z.infer<typeof daneProsbyOUsuniecie>;
