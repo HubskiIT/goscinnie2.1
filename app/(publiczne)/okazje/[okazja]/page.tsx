@@ -2,12 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pobierzKategorie } from "@/content/kategorie";
+import { nazwaMiejscowosci } from "@/content/miejscowosci";
 import { OKAZJE, pobierzOkazje_ } from "@/content/okazje";
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
+import { pobierzAktywneTrasyKatalogu } from "@/lib/db/queries/katalog";
 import { metadaneStrony } from "@/lib/metadane";
-import { okruszkiJsonLd } from "@/lib/seo";
-import { TRASY, okazja as trasaOkazji } from "@/lib/trasy";
+import type { Widz } from "@/lib/permissions";
+import { aktywneTrasyOkazji, okruszkiJsonLd } from "@/lib/seo";
+import { okazjaWg, TRASY, okazja as trasaOkazji } from "@/lib/trasy";
 import { PARAMETRY } from "@/lib/wyszukiwanie";
+
+const ANONIM: Widz = { rodzaj: "anonim" };
 
 interface Props {
   params: Promise<{ okazja: string }>;
@@ -37,6 +42,16 @@ export default async function Strona({ params }: Props) {
     .map((r) => pobierzRodzajLokalu(r))
     .filter((r) => r !== undefined);
   const kategorie = pobierzKategorie().filter((k) => okazja.kategorieUslugodawcow.includes(k.slug));
+
+  let aktywneMiasta: string[] = [];
+  try {
+    const trasy = await pobierzAktywneTrasyKatalogu(ANONIM);
+    aktywneMiasta = aktywneTrasyOkazji(trasy)
+      .filter((t) => t.okazja === okazja.slug)
+      .map((t) => t.miejscowosc);
+  } catch {
+    aktywneMiasta = [];
+  }
 
   const pytania = [
     {
@@ -113,6 +128,25 @@ export default async function Strona({ params }: Props) {
             Dodaj zlecenie
           </Link>
         </div>
+
+        {aktywneMiasta.length > 0 ? (
+          <section className="mb-12">
+            <h2 className="m-0 mb-4 font-fraunces font-medium text-[26px]">
+              Lokal na {okazja.naCo} — wybierz miasto
+            </h2>
+            <div className="flex flex-wrap gap-2.5">
+              {aktywneMiasta.map((miastoSlug) => (
+                <Link
+                  key={miastoSlug}
+                  href={okazjaWg(okazja.slug, miastoSlug)}
+                  className="text-[15px] text-[#241C2B] bg-white border border-[#E2D5CA] hover:border-[#241C2B] transition-colors rounded-full px-4 py-2"
+                >
+                  {okazja.nazwa} {nazwaMiejscowosci(miastoSlug)}
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         <section className="mb-12">
           <h2 className="m-0 mb-4 font-fraunces font-medium text-[26px]">Jakie lokale tu pasują</h2>

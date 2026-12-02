@@ -13,8 +13,9 @@ import { pobierzImprezyLokalu } from "@/lib/db/queries/imprezy";
 import { pobierzFirmeKatalogu } from "@/lib/db/queries/katalog";
 import { pobierzSzczegolyFirmyPoSlugu } from "@/lib/db/queries/szczegoly";
 import { metadaneBezIndeksu, metadaneStrony } from "@/lib/metadane";
+import { okruszkiJsonLd } from "@/lib/seo";
 import { szczegolyNaProfil } from "@/lib/szczegoly-profil";
-import { firma as trasaFirmy } from "@/lib/trasy";
+import { lokaleWg, TRASY, firma as trasaFirmy, uslugodawcyWg } from "@/lib/trasy";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -82,26 +83,67 @@ export default async function Strona({ params }: Props) {
     ]);
 
     const f = wynik.firma;
-    const czyLokal = Boolean(pobierzRodzajLokalu(f.kategoria));
-    const jsonLd = {
+    const rodzajLokalu = pobierzRodzajLokalu(f.kategoria);
+    const czyLokal = Boolean(rodzajLokalu);
+    const zdjeciaJsonLd = [f.glowneZdjecie, ...f.galeria].filter(
+      (z): z is string => typeof z === "string" && z.length > 0,
+    );
+    const sciezkaLokalna = czyLokal
+      ? lokaleWg(f.kategoria, f.miejscowosc.slug)
+      : uslugodawcyWg(f.kategoria, f.miejscowosc.slug);
+
+    const encjaJsonLd = {
       "@context": "https://schema.org",
       "@type": czyLokal ? "EventVenue" : "LocalBusiness",
       name: f.nazwa,
       description: f.opis,
       url: new URL(trasaFirmy(f.slug), adresAplikacji()).toString(),
-      ...(f.glowneZdjecie ? { image: f.glowneZdjecie } : {}),
+      ...(zdjeciaJsonLd.length === 1
+        ? { image: zdjeciaJsonLd[0] }
+        : zdjeciaJsonLd.length > 1
+          ? { image: zdjeciaJsonLd }
+          : {}),
       address: {
         "@type": "PostalAddress",
+        ...(f.kontakt?.adres ? { streetAddress: f.kontakt.adres } : {}),
         addressLocality: f.miejscowosc.nazwa,
         addressRegion: f.miejscowosc.wojewodztwo,
         addressCountry: "PL",
       },
+      ...(f.szerokosc !== null && f.dlugosc !== null
+        ? {
+            geo: {
+              "@type": "GeoCoordinates",
+              latitude: f.szerokosc,
+              longitude: f.dlugosc,
+            },
+          }
+        : {}),
+      ...(czyLokal && f.pojemnoscMax !== null ? { maximumAttendeeCapacity: f.pojemnoscMax } : {}),
+      ...(f.kontakt?.telefon ? { telephone: f.kontakt.telefon } : {}),
+      ...(f.kontakt?.www ? { sameAs: [f.kontakt.www] } : {}),
       ...(f.cenaOd !== null
         ? {
             priceRange: `od ${Math.round(f.cenaOd / 100)} zł`,
           }
         : {}),
     };
+
+    const jsonLd = [
+      encjaJsonLd,
+      okruszkiJsonLd([
+        { nazwa: "Gościnnie", sciezka: TRASY.glowna },
+        {
+          nazwa: czyLokal ? "Lokale" : "Usługodawcy",
+          sciezka: czyLokal ? TRASY.lokale : TRASY.uslugodawcy,
+        },
+        {
+          nazwa: `${rodzajLokalu ? rodzajLokalu.nazwaMnoga : f.kategoria}: ${f.miejscowosc.nazwa}`,
+          sciezka: sciezkaLokalna,
+        },
+        { nazwa: f.nazwa },
+      ]),
+    ];
 
     return (
       <>

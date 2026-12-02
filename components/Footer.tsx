@@ -27,28 +27,40 @@ export function Footer({ dark }: FooterProps) {
           <div className="flex flex-col gap-2.5">
             <span className="text-[15px] font-bold text-[#FBF7F4]">Szukam</span>
             <Link
-              href="/lokale"
+              href="/okazje/wesele"
               className="text-left text-[14px] text-[#D5C7D0] hover:text-white bg-transparent border-0 cursor-pointer p-0"
             >
               Sale weselne
             </Link>
             <Link
-              href="/lokale"
+              href="/okazje/komunia"
               className="text-left text-[14px] text-[#D5C7D0] hover:text-white bg-transparent border-0 cursor-pointer p-0"
             >
               Lokale na komunię
             </Link>
             <Link
-              href="/uslugodawcy"
+              href="/uslugodawcy?kategoria=dj"
               className="text-left text-[14px] text-[#D5C7D0] hover:text-white bg-transparent border-0 cursor-pointer p-0"
             >
               DJ i zespoły
             </Link>
             <Link
-              href="/uslugodawcy"
+              href="/uslugodawcy?kategoria=catering"
               className="text-left text-[14px] text-[#D5C7D0] hover:text-white bg-transparent border-0 cursor-pointer p-0"
             >
               Catering
+            </Link>
+            <Link
+              href="/imprezy"
+              className="text-left text-[14px] text-[#D5C7D0] hover:text-white bg-transparent border-0 cursor-pointer p-0"
+            >
+              Imprezy
+            </Link>
+            <Link
+              href="/dodaj-zlecenie"
+              className="text-left text-[14px] text-[#D5C7D0] hover:text-white bg-transparent border-0 cursor-pointer p-0"
+            >
+              Wystaw bezpłatne zlecenie
             </Link>
           </div>
 
@@ -71,28 +83,22 @@ export function Footer({ dark }: FooterProps) {
           <div className="flex flex-col gap-2.5">
             <span className="text-[15px] font-bold text-[#FBF7F4]">Serwis</span>
             <Link
-              href="/kontakt"
-              className="text-left text-[14px] text-[#D5C7D0] hover:text-white bg-transparent border-0 cursor-pointer p-0"
-            >
-              Jak weryfikujemy opinie
-            </Link>
-            <Link
-              href="/kontakt"
+              href="/regulamin"
               className="text-left text-[14px] text-[#D5C7D0] hover:text-white bg-transparent border-0 cursor-pointer p-0"
             >
               Regulamin
             </Link>
             <Link
-              href="/kontakt"
+              href="/polityka-prywatnosci"
               className="text-left text-[14px] text-[#D5C7D0] hover:text-white bg-transparent border-0 cursor-pointer p-0"
             >
-              Prywatność
+              Polityka prywatności
             </Link>
             <Link
               href="/kontakt"
               className="text-left text-[14px] text-[#D5C7D0] hover:text-white bg-transparent border-0 cursor-pointer p-0"
             >
-              Zgłoś treść
+              Kontakt i zgłoszenia
             </Link>
           </div>
         </div>
@@ -185,23 +191,23 @@ export function Footer({ dark }: FooterProps) {
             Serwis
           </div>
           <Link
-            href="/kontakt"
+            href="/regulamin"
             className="block text-left text-[14px] text-[#3E3344] hover:text-[#241C2B] mb-2.5 bg-transparent border-0 cursor-pointer p-0"
           >
-            Kontakt
+            Regulamin
+          </Link>
+          <Link
+            href="/polityka-prywatnosci"
+            className="block text-left text-[14px] text-[#3E3344] hover:text-[#241C2B] mb-2.5 bg-transparent border-0 cursor-pointer p-0"
+          >
+            Polityka prywatności
           </Link>
           <Link
             href="/kontakt"
             className="block text-left text-[14px] text-[#3E3344] hover:text-[#241C2B] mb-2.5 bg-transparent border-0 cursor-pointer p-0"
           >
-            Zgłoś treść
+            Kontakt
           </Link>
-          {/*
-           * Regulamin i polityka prywatności wrócą tu jako odnośniki, gdy
-           * dokumenty powstaną. Stały tu jako szary tekst bez odnośnika, co
-           * dla odwiedzającego wygląda na zepsuty serwis, a nie na pracę w toku.
-           * Lepiej nie obiecywać pozycji, której nie da się otworzyć.
-           */}
         </div>
       </div>
 

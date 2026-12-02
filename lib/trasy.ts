@@ -13,6 +13,8 @@ export const TRASY = {
   dlaFirm: "/dla-firm",
   cennik: "/cennik",
   kontakt: "/kontakt",
+  regulamin: "/regulamin",
+  politykaPrywatnosci: "/polityka-prywatnosci",
   logowanie: "/logowanie",
   /** Rozdroże: firma albo klient. Tu prowadzi każde ogólne „załóż konto". */
   rejestracja: "/rejestracja",
@@ -59,6 +61,7 @@ export const zapytanieDoFirmy = (slug: string) => `/f/${slug}/zapytanie`;
 export const impreza = (slug: string) => `/imprezy/${slug}`;
 export const zlecenie = (id: string) => `/zlecenia/${id}`;
 export const okazja = (nazwa: string) => `/okazje/${nazwa}`;
+export const okazjaWg = (nazwa: string, miejscowosc: string) => `/okazje/${nazwa}/${miejscowosc}`;
 export const lokaleWg = (rodzaj: string, miejscowosc: string) => `/lokale/${rodzaj}/${miejscowosc}`;
 export const uslugodawcyWg = (kategoria: string, miejscowosc: string) =>
   `/uslugodawcy/${kategoria}/${miejscowosc}`;

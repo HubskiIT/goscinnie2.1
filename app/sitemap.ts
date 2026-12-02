@@ -4,8 +4,9 @@ import { adresAplikacji } from "@/lib/adres";
 import { pobierzImprezy } from "@/lib/db/queries/imprezy";
 import { pobierzAktywneTrasyKatalogu, pobierzSlugiFirmDoSitemapy } from "@/lib/db/queries/katalog";
 import type { Widz } from "@/lib/permissions";
+import { aktywneTrasyOkazji } from "@/lib/seo";
 import { PLATNOSCI_WLACZONE } from "@/lib/serwis";
-import { firma, impreza, okazja, TRASY } from "@/lib/trasy";
+import { firma, impreza, okazja, okazjaWg, TRASY } from "@/lib/trasy";
 
 /**
  * Mapa witryny.
@@ -29,7 +30,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Liczone przy wywołaniu, nie przy wczytaniu modułu: stała na górze pliku
   // zamarzała na wartości z momentu budowania.
   const adres = adresAplikacji();
-  const teraz = new Date();
 
   const sciezki = [
     TRASY.glowna,
@@ -41,6 +41,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     TRASY.dlaFirm,
     ...(PLATNOSCI_WLACZONE ? [TRASY.cennik] : []),
     TRASY.kontakt,
+    TRASY.regulamin,
+    TRASY.politykaPrywatnosci,
     /*
      * Logowania tu nie ma i nie ma mieć. Ekran, który nie ma treści dla
      * kogoś niezalogowanego, nie wnosi do indeksu nic, a od teraz ma w
@@ -86,15 +88,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ? `/uslugodawcy/${t.kategoria}/${t.miejscowosc}`
       : `/lokale/${t.kategoria}/${t.miejscowosc}`,
   );
+  const stronyOkazjiLokalnych = aktywneTrasyOkazji(trasyKatalogu).map((t) =>
+    okazjaWg(t.okazja, t.miejscowosc),
+  );
 
+  /*
+   * `lastModified` podajemy wyłącznie tam, gdzie mamy prawdziwą datę zmiany
+   * z bazy (`profile`). Wstawianie `new Date()` przy każdym pobraniu sitemapy
+   * dla stron statycznych sprawia, że Google przestaje ufać polu `<lastmod>`.
+   */
   return [
     ...sciezki.map((sciezka) => ({
       url: new URL(sciezka, adres).toString(),
-      lastModified: teraz,
     })),
     ...stronyLokalne.map((sciezka) => ({
       url: new URL(sciezka, adres).toString(),
-      lastModified: teraz,
+    })),
+    ...stronyOkazjiLokalnych.map((sciezka) => ({
+      url: new URL(sciezka, adres).toString(),
     })),
     ...profile.map((p) => ({
       url: new URL(firma(p.slug), adres).toString(),
@@ -102,7 +113,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     ...imprezy.map((i) => ({
       url: new URL(impreza(i.slug), adres).toString(),
-      lastModified: teraz,
     })),
   ];
 }

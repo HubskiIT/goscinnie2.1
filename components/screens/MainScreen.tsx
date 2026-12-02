@@ -66,12 +66,18 @@ const KONKRETY = [
   },
 ] as const;
 
+export interface TrasaLokalnaLink {
+  adres: string;
+  etykieta: string;
+}
+
 interface MainScreenProps {
   lokale?: readonly Lokal[];
   imprezy?: readonly ImprezaPubliczna[];
+  trasyLokalne?: readonly TrasaLokalnaLink[];
 }
 
-export function MainScreen({ lokale = [], imprezy = [] }: MainScreenProps) {
+export function MainScreen({ lokale = [], imprezy = [], trasyLokalne = [] }: MainScreenProps) {
   const rodzaje = pobierzRodzajeLokali();
 
   return (
@@ -402,6 +408,28 @@ export function MainScreen({ lokale = [], imprezy = [] }: MainScreenProps) {
             </Link>
           ))}
         </div>
+
+        {trasyLokalne.length > 0 ? (
+          <div className="mt-10 pt-8 border-t border-[#E2D5CA]">
+            <h3 className="m-0 mb-2 font-fraunces font-medium text-[22px]">
+              Przeglądaj według miasta
+            </h3>
+            <p className="m-0 mb-5 text-[14px] leading-[1.6] text-[#55485A] max-w-[70ch]">
+              Aktywne kategorie i miejscowości z opublikowanymi ofertami w katalogu Gościnnie.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {trasyLokalne.map((trasa) => (
+                <Link
+                  key={trasa.adres}
+                  href={trasa.adres}
+                  className="text-[14px] text-[#3E3344] bg-white border border-[#E2D5CA] hover:border-[#241C2B] transition-colors rounded-full px-3.5 py-1.5"
+                >
+                  {trasa.etykieta}
+                </Link>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </section>
 
       {/* Dla firm */}

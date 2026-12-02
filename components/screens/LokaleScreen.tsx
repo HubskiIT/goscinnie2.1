@@ -126,20 +126,32 @@ export function LokaleScreen({ lokale, kryteria, okolica }: LokaleScreenProps) {
         <div className="grow w-full flex flex-col gap-[18px]">
           {venues.length === 0 ? (
             <div className="m-0 rounded-[18px] border border-dashed border-[#D9CCC2] bg-white p-8 text-center text-[15px] leading-[1.7] text-[#6A5C70]">
-              <p className="m-0 mb-4">
+              <p className="m-0 mb-2 text-[17px] font-semibold text-[#241C2B]">
                 {czySaFiltry(kryteria)
-                  ? "Żaden obiekt nie pasuje do tych filtrów."
-                  : "Nie ma jeszcze ani jednego obiektu w katalogu."}{" "}
+                  ? "Nie znaleźliśmy obiektów dla tych filtrów — możemy zebrać oferty za Ciebie."
+                  : "Katalog w tej okolicy właśnie rośnie."}
+              </p>
+              <p className="m-0 mb-5">
+                Opisz uroczystość w minutę, a wolne lokale i usługodawcy z okolicy wyślą Ci
+                bezpośrednie wyceny. Bez prowizji i bez zobowiązań.{" "}
                 <Link href="/lokale" className="font-semibold text-[#8A5405] underline">
                   {czySaFiltry(kryteria) ? "Wyczyść filtry" : "Odśwież listę"}
                 </Link>
               </p>
-              <Link
-                href="/rejestracja-firmy"
-                className="inline-block text-[15px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors rounded-[12px] px-6 py-3"
-              >
-                Dodaj swój lokal bezpłatnie
-              </Link>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  href="/dodaj-zlecenie"
+                  className="inline-block text-[15px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors rounded-[12px] px-6 py-3"
+                >
+                  Wystaw bezpłatne zlecenie
+                </Link>
+                <Link
+                  href="/rejestracja-firmy"
+                  className="inline-block text-[15px] font-semibold text-[#241C2B] bg-white border-[1.5px] border-[#241C2B] hover:bg-[#241C2B] hover:text-white transition-colors rounded-[12px] px-5 py-3"
+                >
+                  Prowadzisz lokal? Dodaj za 0 zł
+                </Link>
+              </div>
             </div>
           ) : null}
 

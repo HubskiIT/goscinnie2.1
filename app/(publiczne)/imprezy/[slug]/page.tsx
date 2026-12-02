@@ -8,7 +8,8 @@ import { adresAplikacji } from "@/lib/adres";
 import { widzZZadania } from "@/lib/auth/widz";
 import { pobierzImpreze } from "@/lib/db/queries/imprezy";
 import { metadaneStrony } from "@/lib/metadane";
-import { impreza as trasaImprezy } from "@/lib/trasy";
+import { okruszkiJsonLd } from "@/lib/seo";
+import { TRASY, firma as trasaFirmy, impreza as trasaImprezy } from "@/lib/trasy";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -102,21 +103,42 @@ export default async function Strona({ params }: Props) {
   const wynik = await znajdz(slug);
   if (!wynik) notFound();
 
-  const jsonLd = {
+  const adres = adresAplikacji();
+  const adresImprezy = new URL(trasaImprezy(slug), adres).toString();
+  const adresLokalu = new URL(trasaFirmy(wynik.lokal.slug), adres).toString();
+  const zdjecia = wynik.impreza.zdjecia.filter((z) => z.length > 0);
+
+  const wydarzenieJsonLd = {
     "@context": "https://schema.org",
     "@type": "Event",
     name: wynik.impreza.nazwa,
     description: wynik.impreza.opis,
     startDate: `${wynik.impreza.data}T${wynik.impreza.godzinaOd}`,
-    url: new URL(trasaImprezy(slug), adresAplikacji()).toString(),
+    ...(wynik.impreza.godzinaDo
+      ? { endDate: `${wynik.impreza.data}T${wynik.impreza.godzinaDo}` }
+      : {}),
+    eventStatus: "https://schema.org/EventScheduled",
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    url: adresImprezy,
+    ...(zdjecia.length === 1
+      ? { image: zdjecia[0] }
+      : zdjecia.length > 1
+        ? { image: zdjecia }
+        : {}),
     location: {
       "@type": "Place",
       name: wynik.lokal.nazwa,
+      url: adresLokalu,
       address: {
         "@type": "PostalAddress",
         addressLocality: wynik.lokal.miejscowosc,
         addressCountry: "PL",
       },
+    },
+    organizer: {
+      "@type": "Organization",
+      name: wynik.lokal.nazwa,
+      url: adresLokalu,
     },
     /*
      * Bez znanej ceny nie podajemy oferty wcale. Cena 0 powiedziałaby
@@ -127,6 +149,8 @@ export default async function Strona({ params }: Props) {
       : {
           offers: {
             "@type": "Offer",
+            url: adresImprezy,
+            availability: "https://schema.org/InStock",
             price:
               wynik.impreza.cenaBiletuGrosze !== null
                 ? Math.round(wynik.impreza.cenaBiletuGrosze / 100)
@@ -135,6 +159,15 @@ export default async function Strona({ params }: Props) {
           },
         }),
   };
+
+  const jsonLd = [
+    wydarzenieJsonLd,
+    okruszkiJsonLd([
+      { nazwa: "Gościnnie", sciezka: TRASY.glowna },
+      { nazwa: "Imprezy", sciezka: TRASY.imprezy },
+      { nazwa: wynik.impreza.nazwa },
+    ]),
+  ];
 
   return (
     <>

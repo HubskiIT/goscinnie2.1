@@ -8,8 +8,8 @@ import { pobierzUslugodawcow } from "@/content/ogloszenia";
 import { widzZZadania } from "@/lib/auth/widz";
 import { uslugodawcyZBazy } from "@/lib/katalog";
 import { metadaneStrony } from "@/lib/metadane";
-import { okruszkiJsonLd } from "@/lib/seo";
-import { TRASY, uslugodawcyWg } from "@/lib/trasy";
+import { listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
+import { TRASY, firma as trasaFirmy, uslugodawcyWg } from "@/lib/trasy";
 
 interface Props {
   params: Promise<{ kategoria: string; miejscowosc: string }>;
@@ -32,14 +32,25 @@ export default async function Strona({ params }: Props) {
   if (!kategoria) notFound();
   const zBazy = await uslugodawcyZBazy(await widzZZadania(await headers()));
   const nazwaMiejsca = nazwaMiejscowosci(miejscowosc);
-  const jsonLd = okruszkiJsonLd([
-    { nazwa: "Gościnnie", sciezka: TRASY.glowna },
-    { nazwa: "Usługodawcy", sciezka: TRASY.uslugodawcy },
-    {
-      nazwa: `${kategoria.nazwa}: ${nazwaMiejsca}`,
-      sciezka: uslugodawcyWg(kategoria.slug, miejscowosc),
-    },
-  ]);
+  const nazwaListy = `${kategoria.nazwa}: ${nazwaMiejsca}`;
+  const jsonLd = [
+    okruszkiJsonLd([
+      { nazwa: "Gościnnie", sciezka: TRASY.glowna },
+      { nazwa: "Usługodawcy", sciezka: TRASY.uslugodawcy },
+      {
+        nazwa: nazwaListy,
+        sciezka: uslugodawcyWg(kategoria.slug, miejscowosc),
+      },
+    ]),
+    ...(zBazy.length > 0
+      ? [
+          listaPozycjiJsonLd(
+            nazwaListy,
+            zBazy.map((u) => ({ nazwa: u.nazwa, sciezka: trasaFirmy(u.slug) })),
+          ),
+        ]
+      : []),
+  ];
 
   return (
     <>
