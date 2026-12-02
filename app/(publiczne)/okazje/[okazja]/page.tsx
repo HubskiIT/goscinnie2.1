@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { odmiana, zlote } from "@/content/format";
 import { pobierzKategorie } from "@/content/kategorie";
 import { nazwaMiejscowosci } from "@/content/miejscowosci";
+import type { Lokal } from "@/content/ogloszenia";
 import { OKAZJE, pobierzOkazje_ } from "@/content/okazje";
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
-import { pobierzAktywneTrasyKatalogu } from "@/lib/db/queries/katalog";
+import { pobierzPubliczneAktywneTrasy, pobierzPubliczneLokale } from "@/lib/cache-katalog";
 import { metadaneStrony } from "@/lib/metadane";
-import type { Widz } from "@/lib/permissions";
 import { aktywneTrasyOkazji, okruszkiJsonLd } from "@/lib/seo";
 import { okazjaWg, TRASY, okazja as trasaOkazji } from "@/lib/trasy";
 import { PARAMETRY } from "@/lib/wyszukiwanie";
-
-const ANONIM: Widz = { rodzaj: "anonim" };
 
 interface Props {
   params: Promise<{ okazja: string }>;
@@ -44,16 +43,59 @@ export default async function Strona({ params }: Props) {
   const kategorie = pobierzKategorie().filter((k) => okazja.kategorieUslugodawcow.includes(k.slug));
 
   let aktywneMiasta: string[] = [];
+  let lokaleOkazji: Lokal[] = [];
   try {
-    const trasy = await pobierzAktywneTrasyKatalogu(ANONIM);
+    const [trasy, wszystkieLokale] = await Promise.all([
+      pobierzPubliczneAktywneTrasy(),
+      pobierzPubliczneLokale(),
+    ]);
     aktywneMiasta = aktywneTrasyOkazji(trasy)
       .filter((t) => t.okazja === okazja.slug)
       .map((t) => t.miejscowosc);
+    lokaleOkazji = wszystkieLokale.filter((l) => okazja.rodzajeLokali.includes(l.rodzaj));
   } catch {
     aktywneMiasta = [];
+    lokaleOkazji = [];
   }
 
+  const ceny = lokaleOkazji
+    .map((l) => l.cenaOdGrosze)
+    .filter((c): c is number => c !== null && c > 0);
+  const najtansza = ceny.length > 0 ? Math.min(...ceny) : null;
+
+  const porownanieRodzajow = rodzaje.map((r) => {
+    const pasujace = lokaleOkazji.filter((l) => l.rodzaj === r.slug);
+    const cenyRodzaju = pasujace
+      .map((l) => l.cenaOdGrosze)
+      .filter((c): c is number => c !== null && c > 0);
+    const pojemnosci = pasujace
+      .map((l) => l.pojemnoscMax)
+      .filter((p): p is number => p !== null && p > 0);
+    return {
+      slug: r.slug,
+      nazwaMnoga: r.nazwaMnoga,
+      liczba: pasujace.length,
+      cenaOd: cenyRodzaju.length > 0 ? Math.min(...cenyRodzaju) : null,
+      pojemnoscMax: pojemnosci.length > 0 ? Math.max(...pojemnosci) : null,
+    };
+  });
+
+  const checklista = [
+    `Określ orientacyjną liczbę gości i 2–3 preferowane terminy na ${okazja.naCo}.`,
+    "Sprawdź w katalogu Gościnnie rodzaje obiektów pasujące do charakteru przyjęcia oraz ich ceny „od”.",
+    "Porównaj udogodnienia kluczowe dla gości: wyłączność sali, parking, ogród, noclegi lub zaplecze dla dzieci.",
+    "Wystaw jedno bezpłatne zlecenie w Gościnnie — wolne lokale i usługodawcy prześlą wyceny bezpośrednio do Ciebie.",
+    "Ustal menu, zaliczkę i umowę bezpośrednio z wybraną firmą — Gościnnie nie pobiera prowizji od umów.",
+  ];
+
   const pytania = [
+    {
+      pytanie: `Ile kosztuje lokal na ${okazja.naCo} w Polsce?`,
+      odpowiedz:
+        najtansza !== null
+          ? `W katalogu Gościnnie oferty lokali pasujących na ${okazja.naCo} zaczynają się od ${zlote(najtansza)}. Ostateczny koszt zależy od miejscowości, terminu, liczby gości i wybranego menu — po wystawieniu bezpłatnego zlecenia otrzymasz konkretne wyceny od wolnych obiektów.`
+          : `Koszt zależy od miejscowości, liczby gości i wariantu menu. W Gościnnie możesz wystawić jedno bezpłatne zlecenie i porównać konkretne wyceny bezpośrednio od właścicieli lokali.`,
+    },
     {
       pytanie: `Jak znaleźć lokal na ${okazja.naCo} bez pośredników?`,
       odpowiedz: `W Gościnnie możesz przejrzeć dostępne obiekty pasujące na ${okazja.naCo} lub wystawić jedno bezpłatne zlecenie, aby otrzymać oferty bezpośrednio od właścicieli lokali.`,
@@ -178,6 +220,76 @@ export default async function Strona({ params }: Props) {
               </Link>
             ))}
           </div>
+        </section>
+
+        <section className="mb-12">
+          <h2 className="m-0 mb-4 font-fraunces font-medium text-[26px]">
+            Porównanie rodzajów lokali na {okazja.naCo}
+          </h2>
+          {lokaleOkazji.length > 0 ? (
+            <p className="m-0 mb-4 text-[15px] text-[#55485A]">
+              Aktualnie w katalogu Gościnnie znajduje się{" "}
+              <strong className="text-[#241C2B]">
+                {lokaleOkazji.length}{" "}
+                {odmiana(
+                  lokaleOkazji.length,
+                  "zweryfikowany obiekt",
+                  "zweryfikowane obiekty",
+                  "zweryfikowanych obiektów",
+                )}
+              </strong>{" "}
+              pasujących na {okazja.naCo}
+              {najtansza !== null ? ` (ceny od ${zlote(najtansza)})` : ""}.
+            </p>
+          ) : null}
+          <div className="overflow-x-auto border border-[#E2D5CA] rounded-[16px] bg-white">
+            <table className="w-full border-collapse text-left text-[15px]">
+              <thead>
+                <tr className="border-b border-[#E2D5CA] bg-[#F2E9E2]/60 text-[13px] uppercase tracking-wider text-[#55485A]">
+                  <th className="py-3.5 px-4 font-semibold">Rodzaj lokalu</th>
+                  <th className="py-3.5 px-4 font-semibold">Obiekty w katalogu</th>
+                  <th className="py-3.5 px-4 font-semibold">Cena od</th>
+                  <th className="py-3.5 px-4 font-semibold">Pojemność do</th>
+                  <th className="py-3.5 px-4 font-semibold">Katalog</th>
+                </tr>
+              </thead>
+              <tbody>
+                {porownanieRodzajow.map((r) => (
+                  <tr key={r.slug} className="border-b border-[#EFE5DD] last:border-b-0">
+                    <td className="py-3.5 px-4 font-semibold text-[#241C2B]">{r.nazwaMnoga}</td>
+                    <td className="py-3.5 px-4 text-[#3E3344]">
+                      {r.liczba > 0 ? r.liczba : "w rozbudowie"}
+                    </td>
+                    <td className="py-3.5 px-4 text-[#3E3344]">
+                      {r.cenaOd !== null ? `od ${zlote(r.cenaOd)}` : "wycena indywidualna"}
+                    </td>
+                    <td className="py-3.5 px-4 text-[#3E3344]">
+                      {r.pojemnoscMax !== null ? `${r.pojemnoscMax} osób` : "zależnie od sali"}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <Link
+                        href={`/lokale?${PARAMETRY.rodzaj}=${r.slug}`}
+                        className="font-semibold text-[#8A5405] hover:text-[#241C2B] underline"
+                      >
+                        Zobacz oferty
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="mb-12 max-w-[74ch]">
+          <h2 className="m-0 mb-4 font-fraunces font-medium text-[26px]">
+            Jak zarezerwować lokal na {okazja.naCo} — 5 kroków
+          </h2>
+          <ol className="m-0 pl-5 flex flex-col gap-2.5 text-[15px] leading-[1.65] text-[#3E3344]">
+            {checklista.map((krok) => (
+              <li key={krok}>{krok}</li>
+            ))}
+          </ol>
         </section>
 
         <section className="max-w-[70ch]">

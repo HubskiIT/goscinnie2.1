@@ -6,7 +6,8 @@ import { pobierzUslugodawcow } from "@/content/ogloszenia";
 import { widzZZadania } from "@/lib/auth/widz";
 import { uslugodawcyZBazy } from "@/lib/katalog";
 import { metadaneStrony } from "@/lib/metadane";
-import { TRASY } from "@/lib/trasy";
+import { listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
+import { TRASY, firma as trasaFirmy } from "@/lib/trasy";
 
 export const metadata: Metadata = metadaneStrony({
   tytul: "Usługodawcy na uroczystości",
@@ -24,10 +25,28 @@ export default async function Strona({ searchParams }: Props) {
     searchParams,
   ]);
   const kategoria = parametry.kategoria ? pobierzKategorie_(parametry.kategoria) : undefined;
+  const jsonLd = [
+    okruszkiJsonLd([
+      { nazwa: "Gościnnie", sciezka: TRASY.glowna },
+      { nazwa: "Usługodawcy", sciezka: TRASY.uslugodawcy },
+    ]),
+    ...(zBazy.length > 0
+      ? [
+          listaPozycjiJsonLd(
+            "Usługodawcy na uroczystości",
+            zBazy.slice(0, 50).map((u) => ({ nazwa: u.nazwa, sciezka: trasaFirmy(u.slug) })),
+          ),
+        ]
+      : []),
+  ];
+
   return (
-    <UslugodawcyScreen
-      uslugodawcy={[...zBazy, ...pobierzUslugodawcow()]}
-      {...(kategoria ? { kategoria: kategoria.slug } : {})}
-    />
+    <>
+      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      <UslugodawcyScreen
+        uslugodawcy={[...zBazy, ...pobierzUslugodawcow()]}
+        {...(kategoria ? { kategoria: kategoria.slug } : {})}
+      />
+    </>
   );
 }

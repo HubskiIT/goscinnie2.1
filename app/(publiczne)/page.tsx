@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { MainScreen, type TrasaLokalnaLink } from "@/components/screens/MainScreen";
 import { pobierzKategorie_ } from "@/content/kategorie";
 import { nazwaMiejscowosci } from "@/content/miejscowosci";
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
 import { adresAplikacji } from "@/lib/adres";
-import { widzZZadania } from "@/lib/auth/widz";
-import { pobierzImprezy } from "@/lib/db/queries/imprezy";
-import { pobierzAktywneTrasyKatalogu } from "@/lib/db/queries/katalog";
-import { lokaleZBazy } from "@/lib/katalog";
+import {
+  pobierzPubliczneAktywneTrasy,
+  pobierzPubliczneImprezy,
+  pobierzPubliczneLokale,
+} from "@/lib/cache-katalog";
 import { lokaleWg, TRASY, uslugodawcyWg } from "@/lib/trasy";
 import { PARAMETRY } from "@/lib/wyszukiwanie";
 
@@ -45,11 +45,10 @@ export const metadata: Metadata = {
 };
 
 export default async function Strona() {
-  const widz = await widzZZadania(await headers());
   const [lokale, imprezy, aktywneTrasy] = await Promise.all([
-    lokaleZBazy(widz),
-    pobierzImprezy(widz, { okazja: null, miejscowosc: null, od: null, do: null }),
-    pobierzAktywneTrasyKatalogu(widz),
+    pobierzPubliczneLokale(),
+    pobierzPubliczneImprezy(),
+    pobierzPubliczneAktywneTrasy(),
   ]);
 
   const trasyLokalne: TrasaLokalnaLink[] = aktywneTrasy

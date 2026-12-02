@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
@@ -8,9 +7,7 @@ import { pobierzKategorie } from "@/content/kategorie";
 import { nazwaMiejscowosci, pobierzMiejscowosc } from "@/content/miejscowosci";
 import { OKAZJE, pobierzOkazje_ } from "@/content/okazje";
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
-import { widzZZadania } from "@/lib/auth/widz";
-import { pobierzAktywneTrasyKatalogu } from "@/lib/db/queries/katalog";
-import { lokaleZBazy } from "@/lib/katalog";
+import { pobierzPubliczneAktywneTrasy, pobierzPubliczneLokale } from "@/lib/cache-katalog";
 import { metadaneStrony } from "@/lib/metadane";
 import { aktywneTrasyOkazji, listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
 import { lokaleWg, okazjaWg, TRASY, firma as trasaFirmy, okazja as trasaOkazji } from "@/lib/trasy";
@@ -40,10 +37,9 @@ export default async function Strona({ params }: Props) {
   const miasto = pobierzMiejscowosc(slugMiasta);
   if (!okazja || !miasto) notFound();
 
-  const widz = await widzZZadania(await headers());
   const [zBazy, aktywneTrasy] = await Promise.all([
-    lokaleZBazy(widz),
-    pobierzAktywneTrasyKatalogu(widz),
+    pobierzPubliczneLokale(),
+    pobierzPubliczneAktywneTrasy(),
   ]);
 
   const wOkolicy = wyszukajLokale(

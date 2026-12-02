@@ -7,7 +7,8 @@ import { widzZZadania } from "@/lib/auth/widz";
 import { type ImprezaPubliczna, pobierzImprezy } from "@/lib/db/queries/imprezy";
 import { odczytajKryteriaImprez, wyszukajImprezy } from "@/lib/filtry";
 import { metadaneStrony } from "@/lib/metadane";
-import { TRASY } from "@/lib/trasy";
+import { listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
+import { TRASY, impreza as trasaImprezy } from "@/lib/trasy";
 
 export const metadata: Metadata = metadaneStrony({
   tytul: "Imprezy w okolicy",
@@ -88,6 +89,25 @@ export default async function Strona({ searchParams }: Props) {
   const przyklady = wyszukajImprezy(kryteria);
 
   const imprezy = [...zBazyDane.map(zBazy), ...przyklady.map(zPrzykladow)];
+  const jsonLd = [
+    okruszkiJsonLd([
+      { nazwa: "Gościnnie", sciezka: TRASY.glowna },
+      { nazwa: "Imprezy w okolicy", sciezka: TRASY.imprezy },
+    ]),
+    ...(zBazyDane.length > 0
+      ? [
+          listaPozycjiJsonLd(
+            "Imprezy organizowane przez lokale",
+            zBazyDane.slice(0, 50).map((i) => ({ nazwa: i.nazwa, sciezka: trasaImprezy(i.slug) })),
+          ),
+        ]
+      : []),
+  ];
 
-  return <ImprezyScreen imprezy={imprezy} kryteria={kryteria} />;
+  return (
+    <>
+      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      <ImprezyScreen imprezy={imprezy} kryteria={kryteria} />
+    </>
+  );
 }
