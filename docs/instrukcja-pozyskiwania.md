@@ -90,7 +90,8 @@ Plik to tablica obiektów. Nieznana nazwa pola zatrzymuje import.
 | `email` | nie | Publiczny adres firmy. |
 | `telefon` | nie | Do 30 znaków. |
 | `www` | nie | Oficjalna strona, `https://...`. |
-| `zdjecia` | nie | Tablica, najwyżej 10 adresów `https://`. Pierwsze jest główne. |
+| `zdjecia` | nie, ale szukaj zawsze | Zdjęcia lokalu lub realizacji usługodawcy. Najwyżej 10 adresów `https://`. Pierwsze jest główne. **Bez plakatów.** |
+| `imprezaZdjecia` | nie, tylko przy imprezie | Plakaty i grafiki imprezy. Najwyżej 10. Widać je tylko przy imprezie. |
 | `okazja` | przy imprezie | Slug z punktu 5. |
 | `imprezaNazwa` | przy imprezie | 3–120 znaków. |
 | `imprezaData` | przy imprezie | `RRRR-MM-DD`, nie z przeszłości. |
@@ -136,7 +137,8 @@ pokazuje je w panelu bocznym.
     "imprezaGodzinaDo": null,
     "imprezaCena": 750,
     "imprezaOpis": "Uroczysta kolacja, bufet z przekąskami, muzyka do tańca i noworoczny toast przy wieży prosecco. Zabawa do 3:00, 99 miejsc, bilety do 20 grudnia 2026 r.",
-    "zdjecia": ["https://ponti.restaurant/media/glowna-2611/sala-glowna-1200.jpg"]
+    "zdjecia": ["https://ponti.restaurant/media/glowna-2611/sala-glowna-1200.jpg"],
+    "imprezaZdjecia": []
   }
 ]
 ```
@@ -179,8 +181,13 @@ Usługodawca działa w całej Polsce: wpisz miejscowość jego siedziby.
 - JPEG, PNG, WebP, HEIC; do 4 MB; serwer musi odpowiedzieć w 15 sekund.
 - Szukaj największej wersji (`srcset`, `data-src`, link do powiększenia). Miniatur nie dodawaj.
 - Plik może leżeć na CDN, jeśli oficjalna strona firmy sama go wyświetla.
-- Wybieraj salę, wnętrze, budynek, jedzenie, realizacje. Pomijaj loga, ikony, plakaty
-  z datą, zrzuty ekranu i portrety przypadkowych gości.
+- **Dział lokali ma pokazać lokal.** Do `zdjecia` daj salę, wnętrze, budynek, ogród,
+  na dalszych miejscach jedzenie. U usługodawcy: jego realizacje.
+- Plakat, ogłoszenie, menu i każda grafika z tekstem idą wyłącznie do `imprezaZdjecia`.
+- Ogłoszenie ma tylko plakat: wejdź na stronę lokalu, do galerii, wesel albo restauracji,
+  i znajdź co najmniej 3 zdjęcia miejsca. Nie ma ich: zapisz to w raporcie.
+- Pomijaj loga, ikony, zrzuty ekranu, portrety gości i zdjęcia ze stocku
+  (uśmiechnięte pary, masaże, toast), nawet jeśli są na stronie firmy.
 - Główne zdjęcie: poziome, ostre, pokazujące lokal lub usługę.
 - Nie powtarzaj zdjęcia w kilku rozmiarach.
 - Nieudane zdjęcie nie cofa publikacji. Skrypt wypisze jego adres i powód.
@@ -240,6 +247,7 @@ Przed importem, dla każdego wpisu:
 - [ ] pusta cena nie jest zerem
 - [ ] koniec po północy to `null`
 - [ ] zdjęcia otwarte, obejrzane i z oficjalnej strony
+- [ ] w `zdjecia` nie ma plakatu, główne pokazuje lokal
 - [ ] firmy nie ma jeszcze w katalogu
 
 Po imporcie, dla każdego wpisu:

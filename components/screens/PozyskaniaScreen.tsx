@@ -476,13 +476,20 @@ function FormularzPozyskania({
             />
           </div>
           <PoleTekstowe stan={stan} nazwa="imprezaOpis" etykieta="Opis imprezy" wiersze={5} />
+          <PoleTekstowe
+            stan={stan}
+            nazwa="imprezaZdjecia"
+            etykieta="Plakaty imprezy, jeden adres w linii (https://)"
+            wskazowka="Widać je tylko przy imprezie, nigdy jako zdjęcie lokalu."
+            wiersze={2}
+          />
         </fieldset>
 
         <PoleTekstowe
           stan={stan}
           nazwa="zdjecia"
-          etykieta="Adresy zdjęć, jeden w linii (https://)"
-          wskazowka="Tylko z oficjalnej strony firmy. Najwyżej 10 zdjęć, każde do 4 MB. Pierwsze będzie główne."
+          etykieta="Zdjęcia lokalu lub realizacji, jeden adres w linii (https://)"
+          wskazowka="Wnętrza, budynek, realizacje. Bez plakatów i grafik z tekstem. Tylko z oficjalnej strony firmy. Najwyżej 10 zdjęć, każde do 4 MB. Pierwsze będzie główne."
           wiersze={4}
         />
 

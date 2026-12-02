@@ -12,6 +12,7 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import type { Wynik } from "@/lib/db/queries/wynik";
+import { events } from "@/lib/db/schema/imprezy";
 import { companyMembers, companyPhotos } from "@/lib/db/schema/katalog";
 import {
   mozeEdytowacProfil,
@@ -66,7 +67,14 @@ export async function pobierzZdjeciaFirmy(widz: Widz, companyId: string): Promis
       wysokosc: companyPhotos.height,
     })
     .from(companyPhotos)
-    .where(and(eq(companyPhotos.companyId, companyId), isNull(companyPhotos.archivedAt)))
+    .where(
+      and(
+        eq(companyPhotos.companyId, companyId),
+        isNull(companyPhotos.archivedAt),
+        // Plakat imprezy nie jest zdjęciem lokalu.
+        isNull(companyPhotos.eventId),
+      ),
+    )
     .orderBy(asc(companyPhotos.position));
 }
 
@@ -102,13 +110,25 @@ type DaneNowegoZdjecia = {
 async function wstawZdjecieDoBazy(
   companyId: string,
   zdjecie: DaneNowegoZdjecia,
+  /** Zdjęcie imprezy zamiast lokalu. Impreza musi należeć do tej firmy. */
+  eventId: string | null = null,
 ): Promise<
   { ok: true; dane: { id: string; pozycja: number } } | { ok: false; powod: OdmowaZdjecia }
 > {
+  if (eventId !== null) {
+    const [impreza] = await db
+      .select({ id: events.id })
+      .from(events)
+      .where(and(eq(events.id, eventId), eq(events.companyId, companyId)))
+      .limit(1);
+    if (!impreza) return { ok: false, powod: "brak-dostepu" };
+  }
+
   const wstawione = await db.execute<{ id: string; position: number }>(sql`
-    insert into company_photos (company_id, path, position, width, height, upload_key)
+    insert into company_photos (company_id, event_id, path, position, width, height, upload_key)
     select
       ${companyId},
+      ${eventId}::uuid,
       ${zdjecie.sciezka},
       wolna.pozycja,
       ${zdjecie.szerokosc},
@@ -121,6 +141,7 @@ async function wstawZdjecieDoBazy(
         select 1 from company_photos
         where company_id = ${companyId}
           and position = kandydat
+          and event_id is not distinct from ${eventId}::uuid
           and archived_at is null
       )
     ) as wolna
@@ -169,13 +190,14 @@ export async function dodajZdjecieModeratora(
   widz: Widz,
   companyId: string,
   zdjecie: DaneNowegoZdjecia,
+  eventId: string | null = null,
 ): Promise<
   { ok: true; dane: { id: string; pozycja: number } } | { ok: false; powod: OdmowaZdjecia }
 > {
   const rozstrzygniecie = mozeModerowac(widz);
   if (!rozstrzygniecie.wolno) return { ok: false, powod: "brak-dostepu" };
 
-  return wstawZdjecieDoBazy(companyId, zdjecie);
+  return wstawZdjecieDoBazy(companyId, zdjecie, eventId);
 }
 
 /**

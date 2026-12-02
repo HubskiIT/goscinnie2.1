@@ -636,6 +636,7 @@ export async function pobierzWszystkieFirmyModeratora(
         select count(*)::int from company_photos
         where company_photos.company_id = ${companies.id}
           and company_photos.archived_at is null
+          and company_photos.event_id is null
       )`,
       utworzono: companies.createdAt,
     })

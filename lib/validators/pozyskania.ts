@@ -122,7 +122,10 @@ export const daneNowegoPozyskania = z
         .max(2000, "Opis imprezy jest za długi."),
     ),
 
+    /** Zdjęcia lokalu albo prac usługodawcy. Bez plakatów. */
     zdjecia: listaZdjec,
+    /** Plakaty i zdjęcia imprezy. Widać je tylko przy imprezie. */
+    imprezaZdjecia: listaZdjec,
   })
   /*
    * Impreza jest cała albo wcale. To samo ograniczenie stoi w bazie
@@ -147,6 +150,10 @@ export const daneNowegoPozyskania = z
   .refine((d) => d.imprezaNazwa === null || czyRodzajLokalu(d.kategoria), {
     message: "Imprezę może mieć tylko lokal. Usługodawcę dodaj bez imprezy.",
     path: ["imprezaNazwa"],
+  })
+  .refine((d) => d.imprezaNazwa !== null || d.imprezaZdjecia.length === 0, {
+    message: "Plakat wymaga imprezy. Uzupełnij imprezę albo usuń adresy.",
+    path: ["imprezaZdjecia"],
   })
   // Pozyskanie nie ma pola na własną nazwę okazji, a „inna” jej wymaga.
   .refine((d) => d.okazja !== OKAZJA_INNA.slug, {

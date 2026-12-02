@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   date,
   index,
   integer,
@@ -12,6 +13,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { cities } from "./geografia";
+import { events } from "./imprezy";
 import { users } from "./tozsamosc";
 import { geographyPoint, znacznikiCzasu } from "./typy";
 
@@ -117,6 +119,11 @@ export const companyPhotos = pgTable(
     companyId: uuid("company_id")
       .notNull()
       .references(() => companies.id),
+    /**
+     * Impreza, do której należy zdjęcie (plakat). Puste znaczy zdjęcie lokalu.
+     * Zdjęcie imprezy nie wchodzi na profil lokalu ani do katalogu.
+     */
+    eventId: uuid("event_id").references((): AnyPgColumn => events.id),
     path: text("path").notNull(),
     position: integer("position").notNull(),
     /**
@@ -157,7 +164,11 @@ export const companyPhotos = pgTable(
      */
     uniqueIndex("company_photos_company_position_uniq")
       .on(t.companyId, t.position)
-      .where(sql`${t.archivedAt} is null`),
+      .where(sql`${t.archivedAt} is null and ${t.eventId} is null`),
+    /* To samo w obrębie jednej imprezy: jej pozycje liczą się osobno. */
+    uniqueIndex("company_photos_event_position_uniq")
+      .on(t.eventId, t.position)
+      .where(sql`${t.archivedAt} is null and ${t.eventId} is not null`),
     /*
      * Jedna próba wysyłki, jedno zdjęcie.
      *

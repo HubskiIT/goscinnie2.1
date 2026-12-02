@@ -127,21 +127,25 @@ const cenaUOrganizatora = sql<boolean>`(${events.ticketPrice} is null and exists
   select 1 from pozyskania pz where pz.event_id = ${events.id}
 ))`;
 
-/** Ile zdjęć lokalu dostaje impreza. Tyle mieści nagłówek strony imprezy. */
+/** Ile zdjęć dostaje impreza. Tyle mieści nagłówek strony imprezy. */
 const ZDJEC_IMPREZY = 3;
 
 /*
- * Zdjęcia lokalu podzapytaniem, tak jak zdjęcie główne w katalogu: złączenie
+ * Najpierw zdjęcia samej imprezy (plakat), potem lokalu. Plakaty innych
+ * imprez tego lokalu nie wchodzą.
+ *
+ * Podzapytaniem, tak jak zdjęcie główne w katalogu: złączenie
  * zwielokrotniłoby wiersz imprezy, a osobne zapytanie na imprezę znaczyłoby
  * tyle zapytań, ile kafelków w zapowiedziach.
  */
-const sciezkiZdjecLokalu = sql<string[]>`coalesce((
-  select array_agg(z.path order by z.position)
+const sciezkiZdjecImprezy = sql<string[]>`coalesce((
+  select array_agg(z.path order by z.lokalu, z.position)
   from (
-    select p.path, p.position
+    select p.path, p.position, p.event_id is null as lokalu
     from company_photos p
     where p.company_id = ${companies.id} and p.archived_at is null
-    order by p.position asc
+      and (p.event_id is null or p.event_id = ${events.id})
+    order by lokalu asc, p.position asc
     limit ${sql.raw(String(ZDJEC_IMPREZY))}
   ) z
 ), '{}')`;
@@ -184,7 +188,7 @@ export async function pobierzImprezy(
       lokalNazwa: companies.name,
       miejscowosc: cities.name,
       powiat: cities.powiat,
-      sciezkiZdjec: sciezkiZdjecLokalu,
+      sciezkiZdjec: sciezkiZdjecImprezy,
     })
     .from(events)
     .innerJoin(companies, eq(companies.id, events.companyId))
@@ -216,7 +220,7 @@ export async function pobierzImpreze(widz: Widz, slug: string): Promise<ImprezaP
       lokalNazwa: companies.name,
       miejscowosc: cities.name,
       powiat: cities.powiat,
-      sciezkiZdjec: sciezkiZdjecLokalu,
+      sciezkiZdjec: sciezkiZdjecImprezy,
     })
     .from(events)
     .innerJoin(companies, eq(companies.id, events.companyId))
@@ -263,7 +267,7 @@ export async function pobierzImprezyLokalu(
       lokalNazwa: companies.name,
       miejscowosc: cities.name,
       powiat: cities.powiat,
-      sciezkiZdjec: sciezkiZdjecLokalu,
+      sciezkiZdjec: sciezkiZdjecImprezy,
     })
     .from(events)
     .innerJoin(companies, eq(companies.id, events.companyId))

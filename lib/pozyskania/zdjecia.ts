@@ -50,6 +50,7 @@ export async function skopiujZdjeciaZeZrodla(
   companyId: string,
   adresy: readonly string[],
   zaleznosci: ZaleznosciKopiowania = DOMYSLNE,
+  eventId: string | null = null,
 ): Promise<WynikKopiowania> {
   const wynik: WynikKopiowania = { skopiowane: 0, nieudane: [] };
 
@@ -90,12 +91,17 @@ export async function skopiujZdjeciaZeZrodla(
         continue;
       }
 
-      const zapis = await dodajZdjecieModeratora(widz, companyId, {
-        sciezka,
-        szerokosc: obrobione.zdjecie.szerokosc,
-        wysokosc: obrobione.zdjecie.wysokosc,
-        kluczWysylki: crypto.randomUUID(),
-      });
+      const zapis = await dodajZdjecieModeratora(
+        widz,
+        companyId,
+        {
+          sciezka,
+          szerokosc: obrobione.zdjecie.szerokosc,
+          wysokosc: obrobione.zdjecie.wysokosc,
+          kluczWysylki: crypto.randomUUID(),
+        },
+        eventId,
+      );
       if (zapis.ok) wynik.skopiowane += 1;
       else wynik.nieudane.push({ adres, powod: `zapis: ${zapis.powod}` });
     } catch (blad) {
@@ -104,4 +110,27 @@ export async function skopiujZdjeciaZeZrodla(
   }
 
   return wynik;
+}
+
+/** Zdjęcia opublikowanego wpisu: lokalu na profil, plakaty do jego imprezy. */
+export async function skopiujZdjeciaPozyskania(
+  widz: Widz,
+  dane: { companyId: string; zdjecia: string[]; eventId: string | null; imprezaZdjecia: string[] },
+  zaleznosci: ZaleznosciKopiowania = DOMYSLNE,
+): Promise<WynikKopiowania & { wszystkich: number }> {
+  const lokalu = await skopiujZdjeciaZeZrodla(widz, dane.companyId, dane.zdjecia, zaleznosci);
+  // Bez imprezy plakatów nie kopiujemy: z pustym `eventId` trafiłyby na profil.
+  const plakaty = dane.eventId === null ? [] : dane.imprezaZdjecia;
+  const imprezy = await skopiujZdjeciaZeZrodla(
+    widz,
+    dane.companyId,
+    plakaty,
+    zaleznosci,
+    dane.eventId,
+  );
+  return {
+    skopiowane: lokalu.skopiowane + imprezy.skopiowane,
+    nieudane: [...lokalu.nieudane, ...imprezy.nieudane],
+    wszystkich: dane.zdjecia.length + plakaty.length,
+  };
 }

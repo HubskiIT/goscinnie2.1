@@ -143,6 +143,7 @@ export async function utworzPozyskanie(
       imprezaCena: dane.imprezaCena,
       imprezaOpis: dane.imprezaOpis,
       zdjecia: dane.zdjecia,
+      imprezaZdjecia: dane.imprezaZdjecia,
       dodalUserId: widz.userId,
     })
     // Unikalność adresu źródła rozstrzyga baza, nie sprawdzenie przed zapisem:
@@ -173,7 +174,7 @@ export async function pobierzPozyskania(
       telefon: pozyskania.telefon,
       imprezaNazwa: pozyskania.imprezaNazwa,
       imprezaData: pozyskania.imprezaData,
-      liczbaZdjec: sql<number>`cardinality(${pozyskania.zdjecia})`,
+      liczbaZdjec: sql<number>`cardinality(${pozyskania.zdjecia}) + cardinality(${pozyskania.imprezaZdjecia})`,
       zdjeciaWKatalogu: pozyskania.zdjeciaWKatalogu,
       slugFirmy: companies.slug,
       slugImprezy: events.slug,
@@ -241,6 +242,9 @@ export type OpublikowanePozyskanie = {
   slugImprezy: string | null;
   /** Adresy zdjęć do skopiowania. */
   zdjecia: string[];
+  /** Adresy plakatów imprezy. Trafiają do imprezy `eventId`, nie na profil. */
+  imprezaZdjecia: string[];
+  eventId: string | null;
   /** Impreza pominięta, bo firma nie jest lokalem. */
   imprezaPominieta: boolean;
 };
@@ -358,6 +362,14 @@ export async function opublikujPozyskanie(
 
   return {
     ok: true,
-    dane: { companyId, slugFirmy: firma.slug, slugImprezy, zdjecia: p.zdjecia, imprezaPominieta },
+    dane: {
+      companyId,
+      slugFirmy: firma.slug,
+      slugImprezy,
+      zdjecia: p.zdjecia,
+      imprezaZdjecia: eventId === null ? [] : p.imprezaZdjecia,
+      eventId,
+      imprezaPominieta,
+    },
   };
 }

@@ -58,6 +58,8 @@ export const pozyskania = pgTable(
     imprezaOpis: text("impreza_opis"),
 
     /** Adresy zdjęć na stronach lokalu. Kopiowane do magazynu przy publikacji. */
+    /** Plakaty i zdjęcia imprezy. Osobno, bo nie pokazują lokalu. */
+    imprezaZdjecia: text("impreza_zdjecia").array().notNull().default([]),
     zdjecia: text("zdjecia").array().notNull().default([]),
     /** Ile zdjęć weszło do katalogu. */
     zdjeciaWKatalogu: integer("zdjecia_w_katalogu").notNull().default(0),

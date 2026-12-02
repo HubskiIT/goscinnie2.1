@@ -31,7 +31,7 @@
  *     "okazja": "sylwester", "imprezaNazwa": "...", "imprezaData": "2026-12-31",
  *     "imprezaGodzinaOd": "20:00", "imprezaGodzinaDo": null,
  *     "imprezaCena": 450, "imprezaOpis": "...",
- *     "zdjecia": ["https://..."]
+ *     "zdjecia": ["https://...lokal"], "imprezaZdjecia": ["https://...plakat"]
  *   }]
  *
  * `imprezaCena` w złotych, jak w formularzu.
@@ -50,7 +50,7 @@ import {
 import { cities } from "@/lib/db/schema/geografia";
 import { users } from "@/lib/db/schema/tozsamosc";
 import type { Widz } from "@/lib/permissions";
-import { skopiujZdjeciaZeZrodla } from "@/lib/pozyskania/zdjecia";
+import { skopiujZdjeciaPozyskania } from "@/lib/pozyskania/zdjecia";
 import { type DaneNowegoPozyskania, daneNowegoPozyskania } from "@/lib/validators/pozyskania";
 
 /**
@@ -185,14 +185,10 @@ async function main(): Promise<void> {
     const publikacja = await opublikujPozyskanie(widz, wynik.dane.id);
     if (publikacja.ok) {
       opublikowane += 1;
-      const zdjecia = await skopiujZdjeciaZeZrodla(
-        widz,
-        publikacja.dane.companyId,
-        publikacja.dane.zdjecia,
-      );
+      const zdjecia = await skopiujZdjeciaPozyskania(widz, publikacja.dane);
       await zapiszZdjeciaWKatalogu(widz, wynik.dane.id, zdjecia.skopiowane);
       console.log(
-        `opublikowano  ${dane.nazwaFirmy}  /f/${publikacja.dane.slugFirmy}  zdjęć: ${zdjecia.skopiowane}/${publikacja.dane.zdjecia.length}`,
+        `opublikowano  ${dane.nazwaFirmy}  /f/${publikacja.dane.slugFirmy}  zdjęć: ${zdjecia.skopiowane}/${zdjecia.wszystkich}`,
       );
       for (const n of zdjecia.nieudane)
         console.log(`    zdjęcie pominięte: ${n.adres} (${n.powod})`);

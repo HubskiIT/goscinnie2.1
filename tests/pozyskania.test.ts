@@ -22,20 +22,23 @@ import { eq, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
+import { pobierzImpreze } from "@/lib/db/queries/imprezy";
 import { pobierzFirmeKatalogu } from "@/lib/db/queries/katalog";
+import { utworzImprezeModeratora } from "@/lib/db/queries/moderacja";
 import {
   opublikujPozyskanie,
   pobierzPozyskania,
   utworzPozyskanie,
   zmienStanPozyskania,
 } from "@/lib/db/queries/pozyskania";
+import { dodajZdjecieModeratora, pobierzZdjeciaFirmy } from "@/lib/db/queries/zdjecia";
 import { cities } from "@/lib/db/schema/geografia";
 import { events } from "@/lib/db/schema/imprezy";
 import { categories, companies, companyMembers, companyPhotos } from "@/lib/db/schema/katalog";
 import { pozyskania } from "@/lib/db/schema/pozyskania";
 import { users } from "@/lib/db/schema/tozsamosc";
 import type { Widz } from "@/lib/permissions";
-import { skopiujZdjeciaZeZrodla } from "@/lib/pozyskania/zdjecia";
+import { skopiujZdjeciaPozyskania, skopiujZdjeciaZeZrodla } from "@/lib/pozyskania/zdjecia";
 import { type DaneNowegoPozyskania, daneNowegoPozyskania } from "@/lib/validators/pozyskania";
 
 const ANONIM: Widz = { rodzaj: "anonim" };
@@ -379,6 +382,120 @@ describe("Z. zdjęcia ze strony lokalu", () => {
       .from(companyPhotos)
       .where(eq(companyPhotos.companyId, wynik.companyId));
     expect(naProfilu).toEqual([]);
+  });
+});
+
+describe("plakat należy do imprezy, nie do lokalu", () => {
+  async function zPlakatem() {
+    const wynik = await opublikowane({
+      zdjecia: ["https://lokal.example/sala.jpg"],
+      imprezaZdjecia: ["https://lokal.example/plakat.jpg"],
+    });
+    const jpeg = await sharp({
+      create: { width: 800, height: 600, channels: 3, background: "#ffffff" },
+    })
+      .jpeg()
+      .toBuffer();
+    const kopia = await skopiujZdjeciaPozyskania(await moderator(), wynik, {
+      pobierz: (async () =>
+        new Response(new Uint8Array(jpeg), {
+          headers: { "content-type": "image/jpeg" },
+        })) as typeof fetch,
+      wyslij: async (sciezka) => ({ ok: true as const, sciezka }),
+    });
+    expect(kopia).toMatchObject({ skopiowane: 2, wszystkich: 2, nieudane: [] });
+    const wiersze = await db
+      .select()
+      .from(companyPhotos)
+      .where(eq(companyPhotos.companyId, wynik.companyId));
+    const plakat = wiersze.find((w) => w.eventId !== null);
+    const sala = wiersze.find((w) => w.eventId === null);
+    if (!plakat || !sala) throw new Error("Brak plakatu albo zdjęcia sali.");
+    return { wynik, plakat, sala };
+  }
+
+  it("profil ma salę, impreza ma plakat przed salą, pozycje liczą się osobno", async () => {
+    const { wynik, plakat, sala } = await zPlakatem();
+    expect(plakat.eventId).toBe(wynik.eventId);
+    expect([plakat.position, sala.position]).toEqual([0, 0]);
+
+    const naProfilu = await pobierzZdjeciaFirmy(ANONIM, wynik.companyId);
+    expect(naProfilu.map((z) => z.sciezka)).toEqual([sala.path]);
+
+    process.env.SUPABASE_URL = "https://przyklad.supabase.co";
+    try {
+      const impreza = await pobierzImpreze(ANONIM, wynik.slugImprezy ?? "");
+      expect(impreza?.zdjecia).toEqual([
+        expect.stringContaining(plakat.path),
+        expect.stringContaining(sala.path),
+      ]);
+      const firma = await pobierzFirmeKatalogu(ANONIM, wynik.slugFirmy);
+      expect(firma?.glowneZdjecie).toContain(sala.path);
+
+      // Lokal bez własnych zdjęć nie dostaje plakatu zastępczo.
+      await db
+        .update(companyPhotos)
+        .set({ archivedAt: new Date() })
+        .where(eq(companyPhotos.id, sala.id));
+      expect((await pobierzFirmeKatalogu(ANONIM, wynik.slugFirmy))?.glowneZdjecie).toBeNull();
+    } finally {
+      delete process.env.SUPABASE_URL;
+    }
+  });
+
+  it("plakat nie trafia do innej imprezy tego samego lokalu", async () => {
+    const { wynik, plakat } = await zPlakatem();
+    const druga = await utworzImprezeModeratora(await moderator(), {
+      companyId: wynik.companyId,
+      nazwa: "Druga impreza",
+      okazja: "urodziny",
+      innaOkazja: null,
+      data: za(50),
+      godzinaOd: "20:00",
+      godzinaDo: null,
+      cenaBiletu: 5000,
+      opis: "Druga impreza w tym samym lokalu, bez plakatu.",
+      dlaDoroslych: false,
+    });
+    if (!druga.ok) throw new Error(druga.powod);
+    process.env.SUPABASE_URL = "https://przyklad.supabase.co";
+    try {
+      const impreza = await pobierzImpreze(ANONIM, druga.dane.slug);
+      expect(impreza?.zdjecia).toHaveLength(1);
+      expect(impreza?.zdjecia.join(" ")).not.toContain(plakat.path);
+    } finally {
+      delete process.env.SUPABASE_URL;
+    }
+  });
+
+  it("zdjęcia nie da się przypiąć do imprezy innej firmy", async () => {
+    const a = await opublikowane();
+    const b = await opublikowane();
+    expect(
+      await dodajZdjecieModeratora(
+        await moderator(),
+        a.companyId,
+        { sciezka: "x.webp", szerokosc: 1, wysokosc: 1, kluczWysylki: crypto.randomUUID() },
+        b.eventId,
+      ),
+    ).toEqual({ ok: false, powod: "brak-dostepu" });
+  });
+
+  it("bez imprezy plakaty nie lądują na profilu", async () => {
+    const wynik = await opublikowane(BEZ_IMPREZY);
+    const kopia = await skopiujZdjeciaPozyskania(await moderator(), {
+      ...wynik,
+      imprezaZdjecia: ["http://lokal.example/plakat.jpg"],
+    });
+    expect(kopia).toEqual({ skopiowane: 0, nieudane: [], wszystkich: 0 });
+  });
+
+  it("plakat bez imprezy odpada przy walidacji", async () => {
+    const wynik = daneNowegoPozyskania.safeParse({
+      ...(await noweDane(BEZ_IMPREZY)),
+      imprezaZdjecia: ["https://lokal.example/plakat.jpg"],
+    });
+    expect(wynik.error?.issues.map((i) => i.path[0])).toEqual(["imprezaZdjecia"]);
   });
 });
 

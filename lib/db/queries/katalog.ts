@@ -153,7 +153,7 @@ const KOLUMNY = {
   sciezkaGlownegoZdjecia: sql<string | null>`(
     select z.path
     from company_photos z
-    where z.company_id = ${companies.id} and z.archived_at is null
+    where z.company_id = ${companies.id} and z.archived_at is null and z.event_id is null
     order by z.position asc
     limit 1
   )`,

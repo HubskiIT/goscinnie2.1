@@ -368,6 +368,7 @@ danych i adresy zdjęć w źródle. Firma i impreza powstają przez
 | `zrodlo_url` | text, unikalny | ogłoszenie, z którego pochodzą dane; drugi import tego samego nie wchodzi |
 | `kategoria`, `okazja` | text | slugi z `categories` i `event_types`, sprawdzane przy zapisie |
 | `zdjecia` | text[] | adresy zdjęć na stronie lokalu, tylko https, najwyżej `MAKS_ZDJEC` |
+| `impreza_zdjecia` | text[] | adresy plakatów; kopiowane do `company_photos` z `event_id` imprezy, więc widać je tylko przy imprezie (migracja 0022) |
 | `zdjecia_w_katalogu` | integer, domyślnie 0 | ile z nich udało się skopiować na profil |
 | `opublikowano_o` | timestamptz | kiedy wpis trafił do katalogu |
 | `company_id`, `event_id` | uuid | co powstało przy publikacji; ponowienie dokańcza zamiast dublować |

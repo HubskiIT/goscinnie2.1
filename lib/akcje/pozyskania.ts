@@ -20,7 +20,7 @@ import {
 } from "@/lib/db/queries/pozyskania";
 import { bledyZod, type StanFormularza } from "@/lib/formularze";
 import type { Widz } from "@/lib/permissions";
-import { skopiujZdjeciaZeZrodla } from "@/lib/pozyskania/zdjecia";
+import { skopiujZdjeciaPozyskania } from "@/lib/pozyskania/zdjecia";
 import { daneAkcjiPozyskania, daneNowegoPozyskania } from "@/lib/validators/pozyskania";
 
 const KOMUNIKAT_ODMOWY: Record<OdmowaPozyskania, string> = {
@@ -56,13 +56,13 @@ async function poPublikacji(
   dane: OpublikowanePozyskanie,
   nazwa: string,
 ): Promise<StanFormularza> {
-  const zdjecia = await skopiujZdjeciaZeZrodla(widz, dane.companyId, dane.zdjecia);
+  const zdjecia = await skopiujZdjeciaPozyskania(widz, dane);
   await zapiszZdjeciaWKatalogu(widz, pozyskanieId, zdjecia.skopiowane);
 
   const uwagi: string[] = [];
-  if (dane.zdjecia.length > 0 && zdjecia.nieudane.length > 0) {
+  if (zdjecia.nieudane.length > 0) {
     uwagi.push(
-      `Zdjęcia: ${zdjecia.skopiowane} z ${dane.zdjecia.length}. Nie weszły: ${zdjecia.nieudane
+      `Zdjęcia: ${zdjecia.skopiowane} z ${zdjecia.wszystkich}. Nie weszły: ${zdjecia.nieudane
         .map((n) => `${n.adres} (${n.powod})`)
         .join("; ")}.`,
     );
