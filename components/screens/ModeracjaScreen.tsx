@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useActionState, useMemo, useState } from "react";
+import { startTransition, useActionState, useEffect, useMemo, useState } from "react";
 import { BladPola, idBledu, maBlad } from "@/components/BladPola";
 import { KomunikatFormularza } from "@/components/KomunikatFormularza";
 import { PoleMiejscowosci } from "@/components/PoleMiejscowosci";
@@ -109,6 +109,18 @@ export function ModeracjaScreen({ pozycje, statystyki, firmy, przejecia }: Moder
   const [szukajFirmy, setSzukajFirmy] = useState("");
   const [filtrStatusu, setFiltrStatusu] = useState<string>("wszystkie");
   const [okazjaImprezy, setOkazjaImprezy] = useState<string>(OKAZJE[0]?.slug ?? "sylwester");
+  const [wstepImprezy, setWstepImprezy] = useState("");
+  /*
+   * Wysyłka przez `onSubmit`, nie `action`: React po akcji czyści formularz
+   * także przy błędzie, a listy wracają wtedy do pierwszej opcji i wpis
+   * mógłby trafić pod zły lokal. Po udanym zapisie czyści zmiana klucza.
+   */
+  const [numerFormularza, setNumerFormularza] = useState(0);
+  useEffect(() => {
+    if (stanImprezy.status !== "informacja") return;
+    setNumerFormularza((n) => n + 1);
+    setWstepImprezy("");
+  }, [stanImprezy]);
   const [okazjaZlecenia, setOkazjaZlecenia] = useState<string>(OKAZJE[0]?.slug ?? "wesele");
 
   const rodzajeLokali = useMemo(() => pobierzRodzajeLokali(), []);
@@ -851,7 +863,15 @@ export function ModeracjaScreen({ pozycje, statystyki, firmy, przejecia }: Moder
                   Najpierw dodaj przynajmniej jeden lokal w zakładce „+ Dodaj ogłoszenie”.
                 </p>
               ) : (
-                <form action={akcjaImprezy} className="mt-4 flex flex-col gap-3.5">
+                <form
+                  key={numerFormularza}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const dane = new FormData(e.currentTarget);
+                    startTransition(() => akcjaImprezy(dane));
+                  }}
+                  className="mt-4 flex flex-col gap-3.5"
+                >
                   <div>
                     <label htmlFor="imp-lokal" className={KLASA_ETYKIETY}>
                       Lokal
@@ -874,6 +894,7 @@ export function ModeracjaScreen({ pozycje, statystyki, firmy, przejecia }: Moder
                       id="imp-nazwa"
                       name="nazwa"
                       required
+                      defaultValue={wartoscPola(stanImprezy, "nazwa")}
                       placeholder="np. Bal Sylwestrowy 2026"
                       className={KLASA_POLA}
                     />
@@ -904,7 +925,14 @@ export function ModeracjaScreen({ pozycje, statystyki, firmy, przejecia }: Moder
                       <label htmlFor="imp-inna" className={KLASA_ETYKIETY}>
                         Własna nazwa okazji
                       </label>
-                      <input id="imp-inna" name="innaOkazja" required className={KLASA_POLA} />
+                      <input
+                        id="imp-inna"
+                        name="innaOkazja"
+                        required
+                        defaultValue={wartoscPola(stanImprezy, "innaOkazja")}
+                        className={KLASA_POLA}
+                      />
+                      <BladPola stan={stanImprezy} pole="innaOkazja" />
                     </div>
                   )}
 
@@ -918,8 +946,10 @@ export function ModeracjaScreen({ pozycje, statystyki, firmy, przejecia }: Moder
                         name="data"
                         type="date"
                         required
+                        defaultValue={wartoscPola(stanImprezy, "data")}
                         className={KLASA_POLA}
                       />
+                      <BladPola stan={stanImprezy} pole="data" />
                     </div>
                     <div>
                       <label htmlFor="imp-od" className={KLASA_ETYKIETY}>
@@ -928,10 +958,12 @@ export function ModeracjaScreen({ pozycje, statystyki, firmy, przejecia }: Moder
                       <input
                         id="imp-od"
                         name="godzinaOd"
-                        defaultValue="20:00"
+                        type="time"
                         required
+                        defaultValue={wartoscPola(stanImprezy, "godzinaOd")}
                         className={KLASA_POLA}
                       />
+                      <BladPola stan={stanImprezy} pole="godzinaOd" />
                     </div>
                     <div>
                       <label htmlFor="imp-do" className={KLASA_ETYKIETY}>
@@ -940,30 +972,71 @@ export function ModeracjaScreen({ pozycje, statystyki, firmy, przejecia }: Moder
                       <input
                         id="imp-do"
                         name="godzinaDo"
-                        placeholder="04:00"
+                        type="time"
+                        defaultValue={wartoscPola(stanImprezy, "godzinaDo")}
                         className={KLASA_POLA}
                       />
+                      <BladPola stan={stanImprezy} pole="godzinaDo" />
                     </div>
+                  </div>
+                  <p className="m-0 text-[13px] text-[#6A5C70]">
+                    Wpisz godziny podane przez lokal. Koniec zostaw pusty, gdy jest po północy.
+                  </p>
+
+                  <div>
+                    <label htmlFor="imp-wstep" className={KLASA_ETYKIETY}>
+                      Wstęp
+                    </label>
+                    <select
+                      id="imp-wstep"
+                      name="wstep"
+                      required
+                      value={wstepImprezy}
+                      onChange={(e) => setWstepImprezy(e.target.value)}
+                      className={KLASA_POLA}
+                    >
+                      <option value="">Wybierz</option>
+                      <option value="bilet">Płatny</option>
+                      <option value="wolny">Wolny</option>
+                    </select>
+                    <BladPola stan={stanImprezy} pole="wstep" />
                   </div>
 
                   <div>
-                    <label htmlFor="imp-cena" className={KLASA_ETYKIETY}>
-                      Cena biletu w zł (puste = wstęp wolny)
-                    </label>
-                    <input
-                      id="imp-cena"
-                      name="cenaBiletu"
-                      type="number"
-                      min="0"
-                      className={KLASA_POLA}
-                    />
+                    {wstepImprezy === "bilet" && (
+                      <>
+                        <label htmlFor="imp-cena" className={KLASA_ETYKIETY}>
+                          Cena biletu za osobę (zł)
+                        </label>
+                        <input
+                          id="imp-cena"
+                          name="cenaBiletu"
+                          type="number"
+                          min="0.01"
+                          step="any"
+                          required
+                          defaultValue={wartoscPola(stanImprezy, "cenaBiletu")}
+                          className={KLASA_POLA}
+                        />
+                      </>
+                    )}
+                    <BladPola stan={stanImprezy} pole="cenaBiletu" />
                   </div>
 
                   <div>
                     <label htmlFor="imp-opis" className={KLASA_ETYKIETY}>
                       Opis (min. 20 znaków)
                     </label>
-                    <textarea id="imp-opis" name="opis" required rows={3} className={KLASA_POLA} />
+                    <textarea
+                      id="imp-opis"
+                      name="opis"
+                      required
+                      minLength={20}
+                      maxLength={2000}
+                      rows={3}
+                      defaultValue={wartoscPola(stanImprezy, "opis")}
+                      className={KLASA_POLA}
+                    />
                     <BladPola stan={stanImprezy} pole="opis" />
                   </div>
 

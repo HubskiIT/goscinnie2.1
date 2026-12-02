@@ -11,6 +11,8 @@
  * przeszłoby tam, utknęłoby w panelu ze zgodą, której nie da się użyć.
  */
 import { z } from "zod";
+import { OKAZJA_INNA } from "@/content/okazje";
+import { czyRodzajLokalu } from "@/content/rodzaje-lokali";
 import { MAKS_ZDJEC } from "@/lib/zdjecia/granice";
 
 const godzina = z
@@ -138,6 +140,19 @@ export const daneNowegoPozyskania = z
       path: ["imprezaNazwa"],
     },
   )
+  /*
+   * Publikacja pomija imprezę usługodawcy, więc bez tej reguły wpis
+   * wchodziłby do katalogu bez imprezy i bez słowa wyjaśnienia.
+   */
+  .refine((d) => d.imprezaNazwa === null || czyRodzajLokalu(d.kategoria), {
+    message: "Imprezę może mieć tylko lokal. Usługodawcę dodaj bez imprezy.",
+    path: ["imprezaNazwa"],
+  })
+  // Pozyskanie nie ma pola na własną nazwę okazji, a „inna” jej wymaga.
+  .refine((d) => d.okazja !== OKAZJA_INNA.slug, {
+    message: "Wybierz konkretną okazję. „Inna” nie jest tu obsługiwana.",
+    path: ["okazja"],
+  })
   .refine(
     (d) =>
       d.imprezaGodzinaDo === null ||

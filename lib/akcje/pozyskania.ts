@@ -30,6 +30,8 @@ const KOMUNIKAT_ODMOWY: Record<OdmowaPozyskania, string> = {
   "limit-planu-wyczerpany": "Brak uprawnień moderatora.",
   "zlecenie-nie-przyjmuje-ofert": "Brak uprawnień moderatora.",
   duplikat: "To ogłoszenie jest już w pozyskaniach. Nie dodajemy go drugi raz.",
+  "firma-juz-istnieje":
+    "Firma o tej nazwie w tej miejscowości już jest. Kolejną imprezę dodaj w Centrum moderacji, w zakładce imprez.",
   "nieznana-miejscowosc": "Nie ma takiej miejscowości. Wybierz ją z podpowiedzi.",
   "nieznana-kategoria": "Nie ma takiej kategorii.",
   "nieznana-okazja": "Nie ma takiej okazji.",

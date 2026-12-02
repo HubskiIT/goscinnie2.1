@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import { startTransition, useActionState, useEffect, useMemo, useState } from "react";
 import { BladPola, idBledu, maBlad } from "@/components/BladPola";
 import { KomunikatFormularza } from "@/components/KomunikatFormularza";
 import { PoleMiejscowosci } from "@/components/PoleMiejscowosci";
@@ -255,12 +255,16 @@ function Pole({
   etykieta,
   typ = "text",
   podpowiedz,
+  wskazowka,
+  wymagane = false,
 }: {
   stan: StanFormularza;
   nazwa: string;
   etykieta: string;
   typ?: string;
   podpowiedz?: string;
+  wskazowka?: string;
+  wymagane?: boolean;
 }) {
   const id = `poz-${nazwa}`;
   return (
@@ -272,12 +276,15 @@ function Pole({
         id={id}
         name={nazwa}
         type={typ}
+        required={wymagane}
+        step={typ === "number" ? "any" : undefined}
         defaultValue={wartoscPola(stan, nazwa)}
         placeholder={podpowiedz}
         aria-invalid={maBlad(stan, nazwa)}
         aria-describedby={maBlad(stan, nazwa) ? idBledu(nazwa) : undefined}
         className={KLASA_POLA}
       />
+      {wskazowka ? <p className="m-0 mt-1.5 text-[13px] text-[#6A5C70]">{wskazowka}</p> : null}
       <BladPola stan={stan} pole={nazwa} />
     </div>
   );
@@ -289,12 +296,14 @@ function PoleTekstowe({
   etykieta,
   wiersze = 4,
   podpowiedz,
+  wskazowka,
 }: {
   stan: StanFormularza;
   nazwa: string;
   etykieta: string;
   wiersze?: number;
   podpowiedz?: string;
+  wskazowka?: string;
 }) {
   const id = `poz-${nazwa}`;
   return (
@@ -312,6 +321,7 @@ function PoleTekstowe({
         aria-describedby={maBlad(stan, nazwa) ? idBledu(nazwa) : undefined}
         className={KLASA_POLA}
       />
+      {wskazowka ? <p className="m-0 mt-1.5 text-[13px] text-[#6A5C70]">{wskazowka}</p> : null}
       <BladPola stan={stan} pole={nazwa} />
     </div>
   );
@@ -326,6 +336,15 @@ function FormularzPozyskania({
   akcja: (dane: FormData) => void;
   czeka: boolean;
 }) {
+  /*
+   * Wysyłka przez `onSubmit`, nie `action`: React po akcji czyści formularz
+   * także przy błędzie, a listy wracają wtedy do pierwszej opcji i wpis
+   * mógłby trafić pod zły dział. Po udanym zapisie czyści zmiana klucza.
+   */
+  const [numerFormularza, setNumerFormularza] = useState(0);
+  useEffect(() => {
+    if (stan.status === "informacja") setNumerFormularza((n) => n + 1);
+  }, [stan]);
   const rodzajeLokali = useMemo(() => pobierzRodzajeLokali(), []);
   const kategorieUslug = useMemo(() => pobierzKategorie(), []);
 
@@ -336,15 +355,24 @@ function FormularzPozyskania({
         trafia do katalogu.
       </p>
       <KomunikatFormularza stan={stan} />
-      <form action={akcja} className="flex flex-col gap-4 mt-4">
+      <form
+        key={numerFormularza}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const dane = new FormData(e.currentTarget);
+          startTransition(() => akcja(dane));
+        }}
+        className="flex flex-col gap-4 mt-4"
+      >
         <Pole
           stan={stan}
           nazwa="zrodloUrl"
           etykieta="Link do ogłoszenia"
           typ="url"
           podpowiedz="https://..."
+          wymagane
         />
-        <Pole stan={stan} nazwa="nazwaFirmy" etykieta="Nazwa firmy" />
+        <Pole stan={stan} nazwa="nazwaFirmy" etykieta="Nazwa firmy" wymagane />
 
         <div>
           <label htmlFor="poz-kategoria" className={KLASA_ETYKIETY}>
@@ -353,9 +381,11 @@ function FormularzPozyskania({
           <select
             id="poz-kategoria"
             name="kategoria"
-            defaultValue={wartoscPola(stan, "kategoria") || "restauracja"}
+            defaultValue={wartoscPola(stan, "kategoria")}
+            required
             className={KLASA_POLA}
           >
+            <option value="">Wybierz kategorię</option>
             <optgroup label="Lokale">
               {rodzajeLokali.map((r) => (
                 <option key={r.slug} value={r.slug}>
@@ -404,6 +434,10 @@ function FormularzPozyskania({
           <legend className="text-[14px] font-semibold px-1">
             Impreza z ogłoszenia (zostaw puste, jeśli to sam lokal)
           </legend>
+          <p className="m-0 text-[13px] text-[#6A5C70]">
+            Tylko dla lokali. Bez godziny rozpoczęcia podanej przez lokal dodaj sam profil, bez
+            imprezy.
+          </p>
           <Pole stan={stan} nazwa="imprezaNazwa" etykieta="Nazwa imprezy" />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -433,7 +467,13 @@ function FormularzPozyskania({
               etykieta="Koniec (puste, gdy po północy)"
               typ="time"
             />
-            <Pole stan={stan} nazwa="imprezaCena" etykieta="Cena za osobę (zł)" typ="number" />
+            <Pole
+              stan={stan}
+              nazwa="imprezaCena"
+              etykieta="Cena za osobę (zł)"
+              typ="number"
+              wskazowka="Puste: „cena u organizatora”. Zero: wstęp wolny, tylko gdy lokal tak pisze."
+            />
           </div>
           <PoleTekstowe stan={stan} nazwa="imprezaOpis" etykieta="Opis imprezy" wiersze={5} />
         </fieldset>
@@ -441,7 +481,8 @@ function FormularzPozyskania({
         <PoleTekstowe
           stan={stan}
           nazwa="zdjecia"
-          etykieta="Adresy zdjęć ze strony lokalu, jeden w linii (https://). Trafią na profil."
+          etykieta="Adresy zdjęć, jeden w linii (https://)"
+          wskazowka="Tylko z oficjalnej strony firmy. Najwyżej 10 zdjęć, każde do 4 MB. Pierwsze będzie główne."
           wiersze={4}
         />
 

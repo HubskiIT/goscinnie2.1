@@ -15,7 +15,9 @@ import { daneNowejImprezy, MAKS_DNI_W_PRZOD } from "@/lib/validators/imprezy";
 function zaDni(ile: number): string {
   const data = new Date();
   data.setDate(data.getDate() + ile);
-  return data.toISOString().slice(0, 10);
+  // Data lokalna, nie z `toISOString()`: UTC tuż po północy w Polsce to jeszcze wczoraj.
+  const dwie = (n: number) => String(n).padStart(2, "0");
+  return `${data.getFullYear()}-${dwie(data.getMonth() + 1)}-${dwie(data.getDate())}`;
 }
 
 const POPRAWNA = {
@@ -24,6 +26,7 @@ const POPRAWNA = {
   data: zaDni(30),
   godzinaOd: "20:00",
   godzinaDo: "23:00",
+  wstep: "bilet",
   cenaBiletu: "80",
   opis: "Koncert zespołu i kolacja w cenie biletu, sala na sto osób.",
 };
@@ -89,10 +92,25 @@ describe("godziny", () => {
 });
 
 describe("cena biletu", () => {
-  it("pusta przechodzi i znaczy wstęp wolny", () => {
-    const wynik = sprawdz({ cenaBiletu: "" });
+  it("pusta przechodzi wyłącznie przy zaznaczonym wstępie wolnym", () => {
+    const wynik = sprawdz({ wstep: "wolny", cenaBiletu: "" });
     expect(wynik.success).toBe(true);
     if (wynik.success) expect(wynik.data.cenaBiletu).toBeNull();
+  });
+
+  it("pusta przy płatnym wstępie odpada, zamiast udawać wstęp wolny", () => {
+    const wynik = sprawdz({ wstep: "bilet", cenaBiletu: "" });
+    expect(bledyPola(wynik, "cenaBiletu")).toBe(1);
+  });
+
+  it("podana przy wstępie wolnym odpada", () => {
+    const wynik = sprawdz({ wstep: "wolny", cenaBiletu: "80" });
+    expect(bledyPola(wynik, "cenaBiletu")).toBe(1);
+  });
+
+  it("bez wyboru wstępu odpada", () => {
+    const wynik = sprawdz({ wstep: "" });
+    expect(bledyPola(wynik, "wstep")).toBe(1);
   });
 
   it("podana jedzie w groszach", () => {

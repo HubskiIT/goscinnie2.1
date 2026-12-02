@@ -58,6 +58,7 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
   const [data, setData] = useState("");
   const [godzinaOd, setGodzinaOd] = useState("");
   const [godzinaDo, setGodzinaDo] = useState("");
+  const [wstep, setWstep] = useState("");
   const [cenaBiletu, setCenaBiletu] = useState("");
   const [opis, setOpis] = useState("");
   const [dlaDoroslych, setDlaDoroslych] = useState(false);
@@ -71,6 +72,7 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
       setData("");
       setGodzinaOd("");
       setGodzinaDo("");
+      setWstep("");
       setCenaBiletu("");
       setOpis("");
       setDlaDoroslych(false);
@@ -269,22 +271,58 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
           </div>
 
           <div className="flex flex-col gap-2">
-            <label htmlFor="i-cena" className={KLASA_ETYKIETY}>
-              Cena biletu
-            </label>
-            <input
-              id="i-cena"
-              name="cenaBiletu"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              value={cenaBiletu}
-              onChange={(e) => setCenaBiletu(e.currentTarget.value)}
-              placeholder="zostaw puste przy wstępie wolnym"
-              aria-invalid={maBlad(stan, "cenaBiletu")}
-              aria-describedby={maBlad(stan, "cenaBiletu") ? idBledu("cenaBiletu") : undefined}
-              className={KLASA_POLA}
-            />
+            <fieldset
+              className="m-0 p-0 border-0 flex flex-col gap-2"
+              aria-describedby={maBlad(stan, "wstep") ? idBledu("wstep") : undefined}
+            >
+              <legend className={`${KLASA_ETYKIETY} p-0 mb-2`}>Wstęp</legend>
+              <label className="flex items-center gap-2.5 text-[15px] text-[#3E3344]">
+                <input
+                  type="radio"
+                  name="wstep"
+                  value="bilet"
+                  required
+                  checked={wstep === "bilet"}
+                  onChange={() => setWstep("bilet")}
+                  className="w-4 h-4"
+                />
+                Płatny
+              </label>
+              <label className="flex items-center gap-2.5 text-[15px] text-[#3E3344]">
+                <input
+                  type="radio"
+                  name="wstep"
+                  value="wolny"
+                  checked={wstep === "wolny"}
+                  onChange={() => setWstep("wolny")}
+                  className="w-4 h-4"
+                />
+                Wolny
+              </label>
+            </fieldset>
+            <BladPola stan={stan} pole="wstep" />
+            {wstep === "bilet" ? (
+              <>
+                <label htmlFor="i-cena" className={KLASA_ETYKIETY}>
+                  Cena biletu za osobę (zł)
+                </label>
+                <input
+                  id="i-cena"
+                  name="cenaBiletu"
+                  type="number"
+                  inputMode="decimal"
+                  min={0.01}
+                  step="any"
+                  required
+                  value={cenaBiletu}
+                  onChange={(e) => setCenaBiletu(e.currentTarget.value)}
+                  placeholder="np. 350"
+                  aria-invalid={maBlad(stan, "cenaBiletu")}
+                  aria-describedby={maBlad(stan, "cenaBiletu") ? idBledu("cenaBiletu") : undefined}
+                  className={KLASA_POLA}
+                />
+              </>
+            ) : null}
             <BladPola stan={stan} pole="cenaBiletu" />
           </div>
 

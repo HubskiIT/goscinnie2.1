@@ -36,8 +36,8 @@
  *
  * `imprezaCena` w złotych, jak w formularzu.
  *
- * Użycie:
- *   tsx scripts/import-pozyskan.ts <plik.json> --moderator <email> [--na-sucho] [--bez-publikacji]
+ * Użycie (skrypt sam nie czyta .env):
+ *   pnpm exec tsx --env-file=.env scripts/import-pozyskan.ts <plik.json> --moderator <email> [--na-sucho] [--bez-publikacji]
  */
 import { readFileSync } from "node:fs";
 import { eq, inArray } from "drizzle-orm";
@@ -52,6 +52,15 @@ import { users } from "@/lib/db/schema/tozsamosc";
 import type { Widz } from "@/lib/permissions";
 import { skopiujZdjeciaZeZrodla } from "@/lib/pozyskania/zdjecia";
 import { type DaneNowegoPozyskania, daneNowegoPozyskania } from "@/lib/validators/pozyskania";
+
+/**
+ * Pola, które zna plik. Walidacja po cichu odrzuca nieznane klucze, więc
+ * literówka („cena” zamiast „imprezaCena”) gubiłaby dane bez błędu.
+ */
+const ZNANE_POLA: ReadonlySet<string> = new Set([
+  "miasto",
+  ...Object.keys(daneNowegoPozyskania.shape).filter((pole) => pole !== "cityId"),
+]);
 
 function zakoncz(komunikat: string): never {
   console.error(komunikat);
@@ -131,6 +140,11 @@ async function main(): Promise<void> {
       continue;
     }
     const { miasto, ...reszta } = wpis as Record<string, unknown>;
+    for (const pole of Object.keys(wpis)) {
+      if (!ZNANE_POLA.has(pole)) {
+        bledy.push(`Wpis ${nr} (${String(reszta.nazwaFirmy)}): nieznane pole „${pole}”.`);
+      }
+    }
     const cityId = typeof miasto === "string" ? wgSluga.get(miasto) : undefined;
     if (!cityId) {
       bledy.push(`Wpis ${nr}: nie ma miejscowości o slugu „${String(miasto)}”.`);

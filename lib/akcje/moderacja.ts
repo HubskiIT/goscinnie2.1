@@ -208,7 +208,9 @@ export async function dodajImprezeModeratora(
     return {
       status: "bledy",
       bledy: { _: ["Nie udało się dodać imprezy. Sprawdź wybrany lokal i datę."] },
-      wartosci: {},
+      wartosci: Object.fromEntries(
+        Object.entries(wejscie).map(([k, v]) => [k, typeof v === "string" ? v : ""]),
+      ),
     };
   }
 

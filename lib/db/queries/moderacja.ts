@@ -930,7 +930,7 @@ export async function utworzOgloszenieModeratora(
 /** Bezpośrednie dodanie imprezy dla wybranego lokalu przez moderatora. */
 export async function utworzImprezeModeratora(
   widz: Widz,
-  dane: DaneNowejImprezyModeratora,
+  dane: Omit<DaneNowejImprezyModeratora, "wstep">,
 ): Promise<
   | { ok: true; dane: { id: string; slug: string; nazwa: string } }
   | { ok: false; powod: OdmowaTworzeniaModeratora }

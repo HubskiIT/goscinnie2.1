@@ -32,6 +32,8 @@ export type OdmowaPozyskania =
   | OdmowaTworzeniaModeratora
   /** To samo ogłoszenie już jest w bazie. Drugi mail do tej samej firmy byłby spamem. */
   | "duplikat"
+  /** Firma o tej nazwie w tej miejscowości już jest. Drugi profil byłby dublem. */
+  | "firma-juz-istnieje"
   | "nieznana-miejscowosc"
   /**
    * Kategoria nie ma planu „start”. Firma `active` bez abonamentu nie jest
@@ -95,6 +97,31 @@ export async function utworzPozyskanie(
       .limit(1);
     if (!okazja) return { ok: false, powod: "nieznana-okazja" };
   }
+
+  /*
+   * Ten sam lokal z innego ogłoszenia ma inny adres źródła, więc unikalność
+   * źródła go nie zatrzyma. To samo źródło przepuszczamy dalej, żeby powód
+   * odmowy pozostał „duplikat”.
+   */
+  const nazwa = dane.nazwaFirmy.toLowerCase();
+  const [tenSam] = await db
+    .select({ id: pozyskania.id })
+    .from(pozyskania)
+    .where(eq(pozyskania.zrodloUrl, dane.zrodloUrl))
+    .limit(1);
+  if (tenSam) return { ok: false, powod: "duplikat" };
+  const [firmaWKatalogu] = await db
+    .select({ id: companies.id })
+    .from(companies)
+    .where(and(eq(companies.cityId, dane.cityId), sql`lower(${companies.name}) = ${nazwa}`))
+    .limit(1);
+  if (firmaWKatalogu) return { ok: false, powod: "firma-juz-istnieje" };
+  const [czekajace] = await db
+    .select({ id: pozyskania.id })
+    .from(pozyskania)
+    .where(and(eq(pozyskania.cityId, dane.cityId), sql`lower(${pozyskania.nazwaFirmy}) = ${nazwa}`))
+    .limit(1);
+  if (czekajace) return { ok: false, powod: "firma-juz-istnieje" };
 
   const [wstawione] = await db
     .insert(pozyskania)

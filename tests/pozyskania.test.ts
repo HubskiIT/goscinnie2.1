@@ -18,7 +18,7 @@
  *
  * Wymaga działającej bazy z zasiewem: pnpm db:reset.
  */
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
@@ -382,7 +382,75 @@ describe("Z. zdjęcia ze strony lokalu", () => {
   });
 });
 
+describe("ta sama firma nie wchodzi drugi raz", () => {
+  it("inne ogłoszenie firmy czekającej na publikację odpada", async () => {
+    const mod = await moderator();
+    const pierwsza = await noweDane();
+    expect((await utworzPozyskanie(mod, pierwsza)).ok).toBe(true);
+    const druga = await noweDane({ nazwaFirmy: pierwsza.nazwaFirmy.toUpperCase() });
+    expect(await utworzPozyskanie(mod, druga)).toEqual({ ok: false, powod: "firma-juz-istnieje" });
+  });
+
+  it("firma, która jest już w katalogu bez pozyskania, też odpada", async () => {
+    const [istniejaca] = await db
+      .select({ nazwa: companies.name, cityId: companies.cityId })
+      .from(companies)
+      .where(sql`${companies.id} not in (select ${pozyskania.companyId} from ${pozyskania} where ${pozyskania.companyId} is not null)
+        and ${companies.cityId} is not null`)
+      .limit(1);
+    if (!istniejaca) throw new Error("Zasiew nie ma firm spoza pozyskań.");
+    const dane = await noweDane({ nazwaFirmy: istniejaca.nazwa, cityId: istniejaca.cityId });
+    expect(await utworzPozyskanie(await moderator(), dane)).toEqual({
+      ok: false,
+      powod: "firma-juz-istnieje",
+    });
+  });
+
+  it("ta sama nazwa w innej miejscowości przechodzi", async () => {
+    const mod = await moderator();
+    const pierwsza = await noweDane();
+    expect((await utworzPozyskanie(mod, pierwsza)).ok).toBe(true);
+    const druga = await noweDane({
+      nazwaFirmy: pierwsza.nazwaFirmy,
+      cityId: await idMiasta("warszawa"),
+    });
+    expect((await utworzPozyskanie(mod, druga)).ok).toBe(true);
+  });
+
+  it("nazwa z katalogu w innej miejscowości przechodzi", async () => {
+    const [istniejaca] = await db
+      .select({ nazwa: companies.name })
+      .from(companies)
+      .where(sql`${companies.cityId} <> ${await idMiasta("warszawa")}`)
+      .limit(1);
+    if (!istniejaca) throw new Error("Zasiew nie ma firm poza Warszawą.");
+    const dane = await noweDane({
+      nazwaFirmy: istniejaca.nazwa,
+      cityId: await idMiasta("warszawa"),
+    });
+    expect((await utworzPozyskanie(await moderator(), dane)).ok).toBe(true);
+  });
+
+  it("to samo ogłoszenie zostaje „duplikatem”", async () => {
+    const mod = await moderator();
+    const dane = await noweDane();
+    expect((await utworzPozyskanie(mod, dane)).ok).toBe(true);
+    expect(await utworzPozyskanie(mod, dane)).toEqual({ ok: false, powod: "duplikat" });
+  });
+});
+
 describe("walidacja wejścia", () => {
+  it("usługodawca z imprezą odpada, bez imprezy przechodzi", async () => {
+    const zImpreza = daneNowegoPozyskania.safeParse({ ...(await noweDane()), kategoria: "dj" });
+    expect(zImpreza.error?.issues.map((i) => i.path[0])).toEqual(["imprezaNazwa"]);
+    expect((await noweDane({ ...BEZ_IMPREZY, kategoria: "dj" })).imprezaNazwa).toBeNull();
+  });
+
+  it("okazja „inna” odpada", async () => {
+    const wynik = daneNowegoPozyskania.safeParse({ ...(await noweDane()), okazja: "inna" });
+    expect(wynik.error?.issues.map((i) => i.path[0])).toEqual(["okazja"]);
+  });
+
   it("impreza jest cała albo wcale", () => {
     const wynik = daneNowegoPozyskania.safeParse({
       zrodloUrl: "https://przyklad.pl/a",

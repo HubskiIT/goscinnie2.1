@@ -68,7 +68,15 @@ export const daneNowejImprezy = z
       return wartosc.trim() === "" ? null : wartosc.trim();
     }, godzina.nullable()),
 
-    /** Puste znaczy wstęp wolny, nie „nie podano”. */
+    /*
+     * Wstęp wybiera się jawnie. Wcześniej puste pole ceny znaczyło „wstęp
+     * wolny”, więc zapomniana cena publikowała imprezę jako darmową.
+     */
+    wstep: z.enum(["bilet", "wolny"], {
+      message: "Zaznacz, czy wstęp jest płatny, czy wolny.",
+    }),
+
+    /** W groszach. `null` wyłącznie przy wstępie wolnym, pilnuje tego reguła niżej. */
     cenaBiletu: kwotaZlotowkiOpcjonalna("Cena biletu"),
 
     opis: z
@@ -103,6 +111,14 @@ export const daneNowejImprezy = z
       path: ["innaOkazja"],
     },
   )
+  .refine((d) => d.wstep !== "bilet" || d.cenaBiletu !== null, {
+    message: "Podaj cenę biletu albo zaznacz wstęp wolny.",
+    path: ["cenaBiletu"],
+  })
+  .refine((d) => d.wstep !== "wolny" || d.cenaBiletu === null, {
+    message: "Przy wstępie wolnym nie podaje się ceny biletu.",
+    path: ["cenaBiletu"],
+  })
   /*
    * Koniec po początku. Porównanie samych godzin, więc impreza trwająca
    * po północy zostawia koniec pusty; to samo ograniczenie co w bazie
