@@ -85,7 +85,10 @@ function sezon(imprezy: readonly ImprezaPubliczna[]): Sezon | null {
     [...wgOkazji.entries()].sort((a, b) => b[1].length - a[1].length)[0] ?? [];
   if (!okazja || !lista || lista.length < 5) return null;
 
-  const ceny = lista.flatMap((i) => (i.cenaBiletuGrosze === null ? [] : [i.cenaBiletuGrosze]));
+  // Zero to wstęp wolny albo brak ceny w ogłoszeniu, nie „od 0 zł za osobę”.
+  const ceny = lista.flatMap((i) =>
+    i.cenaBiletuGrosze !== null && i.cenaBiletuGrosze > 0 ? [i.cenaBiletuGrosze] : [],
+  );
   const rok = new Date(lista[0]?.data ?? Date.now()).getFullYear();
   const tytul = okazja === "Sylwester" ? `Sylwester ${rok}/${rok + 1}` : okazja;
   const slugOkazji = okazja

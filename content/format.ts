@@ -91,7 +91,8 @@ export function cenaNaKarcie(lokal: {
   }
   const impreza = lokal.najblizszaImpreza;
   if (!impreza) return null;
-  if (impreza.cenaGrosze !== null) {
+  // Zero nie jest ceną do pokazania: „Sylwester od 0 zł” brzmi jak błąd.
+  if (impreza.cenaGrosze !== null && impreza.cenaGrosze > 0) {
     return {
       glowna: `${impreza.okazja} od ${zlote(impreza.cenaGrosze)}`,
       dopisek: `za osobę, ${dataKrotka(impreza.data)}`,
