@@ -10,6 +10,7 @@ import { metadaneStrony } from "@/lib/metadane";
 import { adresNastepnejPorcji, odczytajIle } from "@/lib/porcje";
 import { listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
 import { TRASY, impreza as trasaImprezy } from "@/lib/trasy";
+import { dopasujMiejscowosc } from "@/lib/wyszukiwanie-serwer";
 
 export const metadata: Metadata = metadaneStrony({
   tytul: "Imprezy w okolicy",
@@ -85,6 +86,16 @@ function zPrzykladow(impreza: Impreza): PozycjaZapowiedzi {
 export default async function Strona({ searchParams }: Props) {
   const parametry = await searchParams;
   const kryteria = odczytajKryteriaImprez(parametry);
+  /*
+   * Pole „Miejscowość” podpowiada „np. Wrocław”, a baza porównuje slug
+   * miejscowości. Wpisane „Wrocław” dawało więc zero imprez, choć we
+   * Wrocławiu było ich dziesięć. Nazwę zamieniamy na slug tak samo jak
+   * wyszukiwarka lokali; nierozpoznane słowo zostaje bez zmian.
+   */
+  const kryteriaBazy = {
+    ...kryteria,
+    miejscowosc: dopasujMiejscowosc(kryteria.miejscowosc)?.slug ?? kryteria.miejscowosc,
+  };
 
   /*
    * Zapowiedzi są jednakowe dla każdego widza, więc bez filtra dat bierzemy
@@ -92,11 +103,11 @@ export default async function Strona({ searchParams }: Props) {
    * buforować, więc wtedy pytamy bazę wprost, jako anonim.
    */
   const zBazyDane =
-    kryteria.od === null && kryteria.do === null
-      ? kryteria.okazja === null && kryteria.miejscowosc === null
+    kryteriaBazy.od === null && kryteriaBazy.do === null
+      ? kryteriaBazy.okazja === null && kryteriaBazy.miejscowosc === null
         ? await pobierzPubliczneImprezy()
-        : await pobierzPubliczneImprezyWg(kryteria.okazja, kryteria.miejscowosc)
-      : await pobierzImprezy({ rodzaj: "anonim" }, kryteria);
+        : await pobierzPubliczneImprezyWg(kryteriaBazy.okazja, kryteriaBazy.miejscowosc)
+      : await pobierzImprezy({ rodzaj: "anonim" }, kryteriaBazy);
   const ile = odczytajIle(parametry);
   const przyklady = wyszukajImprezy(kryteria);
 
