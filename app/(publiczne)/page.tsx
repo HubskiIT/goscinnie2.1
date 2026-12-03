@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/JsonLd";
 import { MainScreen, type TrasaLokalnaLink } from "@/components/screens/MainScreen";
 import { pobierzKategorie_ } from "@/content/kategorie";
 import { nazwaMiejscowosci } from "@/content/miejscowosci";
@@ -77,6 +78,7 @@ export default async function Strona() {
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
+      "@id": `${adres}/#website`,
       name: "Gościnnie",
       alternateName: "goscinnie.pl",
       url: adres,
@@ -90,6 +92,7 @@ export default async function Strona() {
     {
       "@context": "https://schema.org",
       "@type": "Organization",
+      "@id": `${adres}/#organization`,
       name: "Gościnnie",
       url: adres,
       logo: new URL("/opengraph-image", adres).toString(),
@@ -110,7 +113,7 @@ export default async function Strona() {
 
   return (
     <>
-      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      <JsonLd dane={jsonLd} />
       <MainScreen
         lokale={lokale.slice(0, 6)}
         imprezy={imprezy.slice(0, 6)}

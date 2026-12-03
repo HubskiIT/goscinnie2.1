@@ -1,16 +1,35 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/JsonLd";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
-import { odmiana, zlote } from "@/content/format";
+import {
+  CENA_U_ORGANIZATORA,
+  dataDluga,
+  dzienTygodnia,
+  odmiana,
+  WSTEP_WOLNY,
+  zlote,
+} from "@/content/format";
 import { pobierzKategorie } from "@/content/kategorie";
 import { nazwaMiejscowosci, pobierzMiejscowosc } from "@/content/miejscowosci";
 import { OKAZJE, pobierzOkazje_ } from "@/content/okazje";
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
-import { pobierzPubliczneAktywneTrasy, pobierzPubliczneLokale } from "@/lib/cache-katalog";
+import {
+  pobierzPubliczneAktywneTrasy,
+  pobierzPubliczneImprezyWg,
+  pobierzPubliczneLokale,
+} from "@/lib/cache-katalog";
 import { metadaneStrony } from "@/lib/metadane";
 import { aktywneTrasyOkazji, listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
-import { lokaleWg, okazjaWg, TRASY, firma as trasaFirmy, okazja as trasaOkazji } from "@/lib/trasy";
+import {
+  lokaleWg,
+  okazjaWg,
+  TRASY,
+  firma as trasaFirmy,
+  impreza as trasaImprezy,
+  okazja as trasaOkazji,
+} from "@/lib/trasy";
 import { PARAMETRY } from "@/lib/wyszukiwanie";
 import { wyszukajLokale } from "@/lib/wyszukiwanie-serwer";
 
@@ -37,9 +56,10 @@ export default async function Strona({ params }: Props) {
   const miasto = pobierzMiejscowosc(slugMiasta);
   if (!okazja || !miasto) notFound();
 
-  const [zBazy, aktywneTrasy] = await Promise.all([
+  const [zBazy, aktywneTrasy, imprezyWMiescie] = await Promise.all([
     pobierzPubliczneLokale(),
     pobierzPubliczneAktywneTrasy(),
+    pobierzPubliczneImprezyWg(okazja.slug, miasto.slug),
   ]);
 
   const wOkolicy = wyszukajLokale(
@@ -126,7 +146,7 @@ export default async function Strona({ params }: Props) {
 
   return (
     <>
-      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      <JsonLd dane={jsonLd} />
       <main className="w-full max-w-[1440px] mx-auto px-6 sm:px-12 md:px-[130px] py-12 bg-[#FBF7F4] text-[#241C2B]">
         <p className="m-0 mb-4 text-[14px] text-[#6A5C70]">
           <Link href="/" className="text-[#6A5C70] hover:text-[#241C2B]">
@@ -171,6 +191,48 @@ export default async function Strona({ params }: Props) {
             Wszystkie lokale w okolicy
           </Link>
         </div>
+
+        {imprezyWMiescie.length > 0 ? (
+          <section className="mb-14">
+            <h2 className="m-0 mb-5 font-fraunces font-medium text-[26px]">
+              Zapowiedziane imprezy — {okazja.nazwa} ({miasto.nazwa})
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {imprezyWMiescie.map((imp) => (
+                <Link
+                  key={imp.slug}
+                  href={trasaImprezy(imp.slug)}
+                  className="border border-[#E2D5CA] rounded-[16px] bg-white hover:shadow-md transition-all p-5 flex flex-col gap-2"
+                >
+                  <span className="text-[13px] font-semibold text-[#8A5405]">
+                    {dzienTygodnia(imp.data)}, {dataDluga(imp.data)} · od{" "}
+                    {imp.godzinaOd.slice(0, 5)}
+                  </span>
+                  <h3 className="m-0 font-fraunces font-medium text-[20px] leading-[1.3] text-[#241C2B]">
+                    {imp.nazwa}
+                  </h3>
+                  <span className="text-[14px] text-[#6A5C70]">
+                    {imp.lokal.nazwa} · {imp.lokal.miejscowosc}
+                  </span>
+                  <span className="mt-auto pt-2.5 border-t border-[#EFE5DD] text-[15px] text-[#241C2B]">
+                    {imp.cenaUOrganizatora ? (
+                      <strong>{CENA_U_ORGANIZATORA}</strong>
+                    ) : imp.cenaBiletuGrosze === null || imp.cenaBiletuGrosze === 0 ? (
+                      <strong>{WSTEP_WOLNY}</strong>
+                    ) : (
+                      <>
+                        <strong className="text-[18px] border-b-2 border-[#F0A62E]">
+                          {zlote(imp.cenaBiletuGrosze)}
+                        </strong>{" "}
+                        <span className="text-[#6A5C70]">od osoby</span>
+                      </>
+                    )}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         {/* Lista dopasowanych obiektów */}
         <section className="mb-14">

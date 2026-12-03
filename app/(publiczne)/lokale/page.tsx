@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { JsonLd } from "@/components/JsonLd";
 import { LokaleScreen } from "@/components/screens/LokaleScreen";
 import { widzZZadania } from "@/lib/auth/widz";
 import { lokaleZBazy } from "@/lib/katalog";
@@ -43,7 +44,7 @@ export default async function Strona({ searchParams }: Props) {
 
   return (
     <>
-      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      <JsonLd dane={jsonLd} />
       <LokaleScreen
         lokale={znalezione}
         kryteria={kryteria}

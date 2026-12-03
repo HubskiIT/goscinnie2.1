@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/JsonLd";
 import type { ImprezaDoPokazania, LokalImprezy } from "@/components/screens/ImprezaScreen";
 import { ImprezaScreen } from "@/components/screens/ImprezaScreen";
 import { pobierzLokal, pobierzImpreze as pobierzPrzyklad } from "@/content/ogloszenia";
@@ -118,6 +119,7 @@ export default async function Strona({ params }: Props) {
   const wydarzenieJsonLd = {
     "@context": "https://schema.org",
     "@type": "Event",
+    "@id": `${adresImprezy}#event`,
     name: wynik.impreza.nazwa,
     description: wynik.impreza.opis,
     startDate,
@@ -138,11 +140,13 @@ export default async function Strona({ params }: Props) {
     },
     organizer: {
       "@type": "Organization",
+      "@id": `${adresLokalu}#organization`,
       name: wynik.lokal.nazwa,
       url: adresLokalu,
     },
     performer: {
       "@type": "Organization",
+      "@id": `${adresLokalu}#organization`,
       name: wynik.lokal.nazwa,
       url: adresLokalu,
     },
@@ -171,13 +175,13 @@ export default async function Strona({ params }: Props) {
     okruszkiJsonLd([
       { nazwa: "Gościnnie", sciezka: TRASY.glowna },
       { nazwa: "Imprezy", sciezka: TRASY.imprezy },
-      { nazwa: wynik.impreza.nazwa },
+      { nazwa: wynik.impreza.nazwa, sciezka: trasaImprezy(slug) },
     ]),
   ];
 
   return (
     <>
-      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      <JsonLd dane={jsonLd} />
       <ImprezaScreen impreza={wynik.impreza} lokal={wynik.lokal} />
     </>
   );

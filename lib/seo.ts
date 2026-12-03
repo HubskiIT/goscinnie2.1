@@ -22,12 +22,24 @@ export interface AktywnaTrasaOkazji {
   miejscowosc: string;
 }
 
+/**
+ * Serializuje obiekt JSON-LD z ucieczką znaku `<` (`\u003c`), aby opis firmy
+ * lub imprezy zawierający `</script>` nie mógł przerwać znacznika w HTML.
+ */
+export function bezpiecznyJsonLd(dane: unknown): string {
+  return JSON.stringify(dane).replace(/</g, "\\u003c");
+}
+
 /** Buduje obiekt JSON-LD typu `BreadcrumbList` dla podstron katalogu i okazji. */
 export function okruszkiJsonLd(elementy: ElementOkruszkow[]) {
   const adres = adresAplikacji();
+  const ostatniaSciezka = [...elementy].reverse().find((e) => e.sciezka)?.sciezka;
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
+    ...(ostatniaSciezka
+      ? { "@id": `${new URL(ostatniaSciezka, adres).toString()}#breadcrumb` }
+      : {}),
     itemListElement: elementy.map((el, indeks) => ({
       "@type": "ListItem",
       position: indeks + 1,

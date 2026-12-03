@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { JsonLd } from "@/components/JsonLd";
 import { ImprezyScreen, type PozycjaZapowiedzi } from "@/components/screens/ImprezyScreen";
 import { CENA_U_ORGANIZATORA, dzienTygodnia, WSTEP_WOLNY, zlote } from "@/content/format";
 import { type Impreza, pobierzLokal } from "@/content/ogloszenia";
@@ -106,7 +107,7 @@ export default async function Strona({ searchParams }: Props) {
 
   return (
     <>
-      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      <JsonLd dane={jsonLd} />
       <ImprezyScreen imprezy={imprezy} kryteria={kryteria} />
     </>
   );

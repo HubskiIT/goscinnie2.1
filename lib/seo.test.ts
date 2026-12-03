@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { OKAZJE } from "@/content/okazje";
 import {
   aktywneTrasyOkazji,
+  bezpiecznyJsonLd,
   datyWydarzeniaJsonLd,
   listaPozycjiJsonLd,
   okruszkiJsonLd,
@@ -101,6 +102,15 @@ describe("datyWydarzeniaJsonLd", () => {
       startDate: "2026-07-15T18:00:00+02:00",
       endDate: "2026-07-15T23:00:00+02:00",
     });
+  });
+});
+
+describe("bezpiecznyJsonLd", () => {
+  it("zamienia znak < na \\u003c, chroniąc przed przerwaniem znacznika script", () => {
+    const wynik = bezpiecznyJsonLd({ opis: "Tekst </script><script>alert(1)" });
+    expect(wynik).not.toContain("</script>");
+    expect(wynik).toContain("\\u003c/script>");
+    expect(JSON.parse(wynik)).toEqual({ opis: "Tekst </script><script>alert(1)" });
   });
 });
 

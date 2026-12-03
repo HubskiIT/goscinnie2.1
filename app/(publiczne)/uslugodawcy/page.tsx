@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { JsonLd } from "@/components/JsonLd";
 import { UslugodawcyScreen } from "@/components/screens/UslugodawcyScreen";
 import { pobierzKategorie_ } from "@/content/kategorie";
 import { pobierzUslugodawcow } from "@/content/ogloszenia";
@@ -42,7 +43,7 @@ export default async function Strona({ searchParams }: Props) {
 
   return (
     <>
-      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      <JsonLd dane={jsonLd} />
       <UslugodawcyScreen
         uslugodawcy={[...zBazy, ...pobierzUslugodawcow()]}
         {...(kategoria ? { kategoria: kategoria.slug } : {})}

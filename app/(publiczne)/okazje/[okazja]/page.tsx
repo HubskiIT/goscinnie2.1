@@ -1,16 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { odmiana, zlote } from "@/content/format";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  CENA_U_ORGANIZATORA,
+  dataDluga,
+  dzienTygodnia,
+  odmiana,
+  WSTEP_WOLNY,
+  zlote,
+} from "@/content/format";
 import { pobierzKategorie } from "@/content/kategorie";
 import { nazwaMiejscowosci } from "@/content/miejscowosci";
 import type { Lokal } from "@/content/ogloszenia";
 import { OKAZJE, pobierzOkazje_ } from "@/content/okazje";
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
-import { pobierzPubliczneAktywneTrasy, pobierzPubliczneLokale } from "@/lib/cache-katalog";
+import {
+  pobierzPubliczneAktywneTrasy,
+  pobierzPubliczneImprezyWg,
+  pobierzPubliczneLokale,
+} from "@/lib/cache-katalog";
+import type { ImprezaPubliczna } from "@/lib/db/queries/imprezy";
 import { metadaneStrony } from "@/lib/metadane";
-import { aktywneTrasyOkazji, okruszkiJsonLd } from "@/lib/seo";
-import { okazjaWg, TRASY, okazja as trasaOkazji } from "@/lib/trasy";
+import { aktywneTrasyOkazji, listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
+import { okazjaWg, TRASY, impreza as trasaImprezy, okazja as trasaOkazji } from "@/lib/trasy";
 import { PARAMETRY } from "@/lib/wyszukiwanie";
 
 interface Props {
@@ -44,18 +57,22 @@ export default async function Strona({ params }: Props) {
 
   let aktywneMiasta: string[] = [];
   let lokaleOkazji: Lokal[] = [];
+  let imprezyOkazji: ImprezaPubliczna[] = [];
   try {
-    const [trasy, wszystkieLokale] = await Promise.all([
+    const [trasy, wszystkieLokale, zapowiedziane] = await Promise.all([
       pobierzPubliczneAktywneTrasy(),
       pobierzPubliczneLokale(),
+      pobierzPubliczneImprezyWg(okazja.slug, null),
     ]);
     aktywneMiasta = aktywneTrasyOkazji(trasy)
       .filter((t) => t.okazja === okazja.slug)
       .map((t) => t.miejscowosc);
     lokaleOkazji = wszystkieLokale.filter((l) => okazja.rodzajeLokali.includes(l.rodzaj));
+    imprezyOkazji = zapowiedziane;
   } catch {
     aktywneMiasta = [];
     lokaleOkazji = [];
+    imprezyOkazji = [];
   }
 
   const ceny = lokaleOkazji
@@ -119,6 +136,17 @@ export default async function Strona({ params }: Props) {
       { nazwa: "Gościnnie", sciezka: TRASY.glowna },
       { nazwa: okazja.nazwa, sciezka: trasaOkazji(okazja.slug) },
     ]),
+    ...(imprezyOkazji.length > 0
+      ? [
+          listaPozycjiJsonLd(
+            `Imprezy i bale — ${okazja.nazwa}`,
+            imprezyOkazji.slice(0, 50).map((i) => ({
+              nazwa: i.nazwa,
+              sciezka: trasaImprezy(i.slug),
+            })),
+          ),
+        ]
+      : []),
     {
       "@context": "https://schema.org",
       "@type": "FAQPage",
@@ -135,7 +163,7 @@ export default async function Strona({ params }: Props) {
 
   return (
     <>
-      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      <JsonLd dane={jsonLd} />
       <main className="w-full max-w-[1440px] mx-auto px-6 sm:px-12 md:px-[130px] py-14">
         <p className="m-0 mb-4 text-[14px] text-[#6A5C70]">
           <Link href="/" className="text-[#6A5C70] hover:text-[#241C2B]">
@@ -170,6 +198,56 @@ export default async function Strona({ params }: Props) {
             Dodaj zlecenie
           </Link>
         </div>
+
+        {imprezyOkazji.length > 0 ? (
+          <section className="mb-14">
+            <div className="flex flex-wrap items-baseline justify-between gap-4 mb-5">
+              <h2 className="m-0 font-fraunces font-medium text-[26px]">
+                Zapowiedziane imprezy i bale — {okazja.nazwa} ({imprezyOkazji.length})
+              </h2>
+              <Link
+                href={`${TRASY.imprezy}?okazja=${okazja.slug}`}
+                className="text-[15px] font-semibold text-[#8A5405] hover:text-[#241C2B] underline"
+              >
+                Zobacz wszystkie w katalogu imprez
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {imprezyOkazji.slice(0, 12).map((imp) => (
+                <Link
+                  key={imp.slug}
+                  href={trasaImprezy(imp.slug)}
+                  className="border border-[#E2D5CA] rounded-[16px] bg-white hover:shadow-md transition-all p-5 flex flex-col gap-2"
+                >
+                  <span className="text-[13px] font-semibold text-[#8A5405]">
+                    {dzienTygodnia(imp.data)}, {dataDluga(imp.data)} · od{" "}
+                    {imp.godzinaOd.slice(0, 5)}
+                  </span>
+                  <h3 className="m-0 font-fraunces font-medium text-[20px] leading-[1.3] text-[#241C2B]">
+                    {imp.nazwa}
+                  </h3>
+                  <span className="text-[14px] text-[#6A5C70]">
+                    {imp.lokal.nazwa} · {imp.lokal.miejscowosc}
+                  </span>
+                  <span className="mt-auto pt-2.5 border-t border-[#EFE5DD] text-[15px] text-[#241C2B]">
+                    {imp.cenaUOrganizatora ? (
+                      <strong>{CENA_U_ORGANIZATORA}</strong>
+                    ) : imp.cenaBiletuGrosze === null || imp.cenaBiletuGrosze === 0 ? (
+                      <strong>{WSTEP_WOLNY}</strong>
+                    ) : (
+                      <>
+                        <strong className="text-[18px] border-b-2 border-[#F0A62E]">
+                          {zlote(imp.cenaBiletuGrosze)}
+                        </strong>{" "}
+                        <span className="text-[#6A5C70]">od osoby</span>
+                      </>
+                    )}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         {aktywneMiasta.length > 0 ? (
           <section className="mb-12">

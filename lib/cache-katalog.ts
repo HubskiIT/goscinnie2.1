@@ -32,3 +32,10 @@ export const pobierzPubliczneImprezy = unstable_cache(
   ["katalog-publiczne-imprezy"],
   { revalidate: CZAS_CACHE_SEKUND, tags: ["katalog"] },
 );
+
+export const pobierzPubliczneImprezyWg = unstable_cache(
+  async (okazja: string | null, miejscowosc: string | null) =>
+    pobierzImprezy(ANONIM, { okazja, miejscowosc, od: null, do: null }),
+  ["katalog-publiczne-imprezy-wg"],
+  { revalidate: CZAS_CACHE_SEKUND, tags: ["katalog"] },
+);

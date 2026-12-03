@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/JsonLd";
 import { LokaleScreen } from "@/components/screens/LokaleScreen";
 import { nazwaMiejscowosci } from "@/content/miejscowosci";
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
@@ -64,7 +65,7 @@ export default async function Strona({ params }: Props) {
 
   return (
     <>
-      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      <JsonLd dane={jsonLd} />
       <LokaleScreen lokale={znalezione} kryteria={kryteria} okolica={kryteria.miejscowosc} />
     </>
   );

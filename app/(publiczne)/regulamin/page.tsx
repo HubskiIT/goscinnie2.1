@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { JsonLd } from "@/components/JsonLd";
 import { metadaneStrony } from "@/lib/metadane";
 import { okruszkiJsonLd } from "@/lib/seo";
 import { KONTAKT_EMAIL, NAZWA } from "@/lib/serwis";
@@ -19,7 +20,7 @@ export default function Strona() {
 
   return (
     <main className="w-full max-w-[960px] mx-auto px-6 sm:px-12 py-14 bg-[#FBF7F4] text-[#241C2B]">
-      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      <JsonLd dane={jsonLd} />
 
       <p className="m-0 mb-4 text-[14px] text-[#6A5C70]">
         <Link href="/" className="text-[#6A5C70] hover:text-[#241C2B]">

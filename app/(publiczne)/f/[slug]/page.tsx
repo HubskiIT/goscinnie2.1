@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/JsonLd";
 import { ProfilFirmyScreen } from "@/components/screens/ProfilFirmyScreen";
 import { ProfilScreen } from "@/components/screens/ProfilScreen";
 import { WpisBezProfiluScreen } from "@/components/screens/WpisBezProfiluScreen";
@@ -13,9 +14,15 @@ import { pobierzImprezyLokalu } from "@/lib/db/queries/imprezy";
 import { pobierzFirmeKatalogu } from "@/lib/db/queries/katalog";
 import { pobierzSzczegolyFirmyPoSlugu } from "@/lib/db/queries/szczegoly";
 import { metadaneBezIndeksu, metadaneStrony } from "@/lib/metadane";
-import { okruszkiJsonLd } from "@/lib/seo";
+import { datyWydarzeniaJsonLd, okruszkiJsonLd } from "@/lib/seo";
 import { szczegolyNaProfil } from "@/lib/szczegoly-profil";
-import { lokaleWg, TRASY, firma as trasaFirmy, uslugodawcyWg } from "@/lib/trasy";
+import {
+  lokaleWg,
+  TRASY,
+  firma as trasaFirmy,
+  impreza as trasaImprezy,
+  uslugodawcyWg,
+} from "@/lib/trasy";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -92,12 +99,16 @@ export default async function Strona({ params }: Props) {
       ? lokaleWg(f.kategoria, f.miejscowosc.slug)
       : uslugodawcyWg(f.kategoria, f.miejscowosc.slug);
 
+    const adresBazowy = adresAplikacji();
+    const adresFirmy = new URL(trasaFirmy(f.slug), adresBazowy).toString();
+
     const encjaJsonLd = {
       "@context": "https://schema.org",
       "@type": czyLokal ? "EventVenue" : "LocalBusiness",
+      "@id": `${adresFirmy}#firma`,
       name: f.nazwa,
       description: f.opis,
-      url: new URL(trasaFirmy(f.slug), adresAplikacji()).toString(),
+      url: adresFirmy,
       ...(zdjeciaJsonLd.length === 1
         ? { image: zdjeciaJsonLd[0] }
         : zdjeciaJsonLd.length > 1
@@ -127,6 +138,22 @@ export default async function Strona({ params }: Props) {
             priceRange: `od ${Math.round(f.cenaOd / 100)} zł`,
           }
         : {}),
+      ...(imprezy.length > 0
+        ? {
+            event: imprezy.map((imp) => {
+              const adresWydarzenia = new URL(trasaImprezy(imp.slug), adresBazowy).toString();
+              const daty = datyWydarzeniaJsonLd(imp.data, imp.godzinaOd, imp.godzinaDo);
+              return {
+                "@type": "Event",
+                "@id": `${adresWydarzenia}#event`,
+                name: imp.nazwa,
+                startDate: daty.startDate,
+                ...(daty.endDate ? { endDate: daty.endDate } : {}),
+                url: adresWydarzenia,
+              };
+            }),
+          }
+        : {}),
     };
 
     const jsonLd = [
@@ -141,13 +168,13 @@ export default async function Strona({ params }: Props) {
           nazwa: `${rodzajLokalu ? rodzajLokalu.nazwaMnoga : f.kategoria}: ${f.miejscowosc.nazwa}`,
           sciezka: sciezkaLokalna,
         },
-        { nazwa: f.nazwa },
+        { nazwa: f.nazwa, sciezka: trasaFirmy(f.slug) },
       ]),
     ];
 
     return (
       <>
-        <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+        <JsonLd dane={jsonLd} />
         <ProfilFirmyScreen
           firma={wynik.firma}
           szczegoly={szczegolyNaProfil(szczegoly)}

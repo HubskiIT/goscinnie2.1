@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { JsonLd } from "@/components/JsonLd";
 import { metadaneStrony } from "@/lib/metadane";
 import { CZYM_JESTESMY } from "@/lib/serwis";
 import { TRASY } from "@/lib/trasy";
@@ -75,7 +76,7 @@ export default function Strona() {
 
   return (
     <main className="w-full max-w-[1440px] mx-auto px-6 sm:px-12 md:px-[130px] pt-14 pb-20 bg-[#FBF7F4] text-[#241C2B]">
-      <script type="application/ld+json">{JSON.stringify(faqJsonLd)}</script>
+      <JsonLd dane={faqJsonLd} />
 
       <div className="max-w-[780px] mb-12">
         <span className="inline-block text-[13px] font-bold uppercase tracking-wider text-[#3F5142] bg-[#E7EDE7] rounded-full px-3.5 py-1 mb-4">
