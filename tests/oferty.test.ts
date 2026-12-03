@@ -475,10 +475,28 @@ describe("wyścig przy limicie planu", () => {
       .where(eq(bids.companyId, firma.id));
     const zajete = new Set(jejZlecenia.map((w) => w.requestId));
 
+    /*
+     * Tylko zlecenia, które naprawdę przyjmują oferty: otwarte, niewygasłe
+     * i bez kompletu ofert. Sam status `open` nie wystarczał. Zasiew i
+     * wcześniejsze pliki zostawiają zlecenie z kompletem dziesięciu ofert,
+     * a identyfikatory są losowe, więc `orderBy(id)` raz na kilka przebiegów
+     * trafiał właśnie w nie. Wtedy żądanie, które przegrało wyścig o kolejność,
+     * dostawało 409 „zlecenie nie przyjmuje ofert” zanim limit planu w ogóle
+     * zdążył zadziałać, i test padał bez związku z tym, co sprawdza.
+     */
     const otwarte = await db
       .select({ id: requests.id })
       .from(requests)
-      .where(eq(requests.status, "open"))
+      .where(
+        and(
+          eq(requests.status, "open"),
+          sql`${requests.expiresAt} > now()`,
+          sql`(
+            select count(*) from ${bids} b
+            where b.request_id = ${requests.id} and b.status in ('sent', 'shortlisted')
+          ) < ${MAKS_OFERT_NA_ZLECENIE}`,
+        ),
+      )
       .orderBy(desc(requests.id));
 
     const dwaZlecenia = otwarte.filter((z) => !zajete.has(z.id)).slice(0, 2);
