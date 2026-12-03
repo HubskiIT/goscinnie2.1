@@ -21,6 +21,11 @@ interface LokaleScreenProps {
   wszystkich: number;
   /** Adres kolejnej porcji albo `null`, gdy pokazujemy już wszystko. */
   adresWiecej: string | null;
+  /**
+   * Czy którykolwiek lokal w całym wyniku ma wpisane udogodnienia. Liczone
+   * na serwerze z pełnej listy, bo ekran dostaje tylko pierwszą porcję.
+   */
+  maUdogodnienia?: boolean;
   kryteria: KryteriaLokali;
   /**
    * Nazwa wyszukiwanej miejscowości albo `null`, gdy nikt jej nie podał.
@@ -35,6 +40,7 @@ export function LokaleScreen({
   lokale,
   wszystkich,
   adresWiecej,
+  maUdogodnienia = false,
   kryteria,
   okolica,
 }: LokaleScreenProps) {
@@ -111,7 +117,12 @@ export function LokaleScreen({
 
         {/* Filters pills */}
         <div className="mt-[18px] flex items-center gap-2.5 flex-wrap">
-          {UDOGODNIENIA.map((f) => {
+          {/*
+            Przyciski udogodnień tylko wtedy, gdy któryś lokal je ma albo filtr
+            jest już włączony (żeby dało się go zdjąć). Lokale z ogłoszeń nie
+            mają udogodnień w danych, więc każdy przycisk dawał zero wyników.
+          */}
+          {(maUdogodnienia || kryteria.udogodnienia.length > 0 ? UDOGODNIENIA : []).map((f) => {
             const isSelected = kryteria.udogodnienia.includes(f);
             return (
               <Link
