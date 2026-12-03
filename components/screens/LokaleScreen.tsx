@@ -4,6 +4,7 @@ import Link from "next/link";
 import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
 import { WyszukiwarkaLokali } from "@/components/WyszukiwarkaLokali";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
+import { ZwijaneFiltry } from "@/components/ZwijaneFiltry";
 import { cenaNaKarcie, odmiana, zajawka } from "@/content/format";
 import type { Lokal } from "@/content/ogloszenia";
 import { useKrotkaLista } from "@/hooks/use-krotka-lista";
@@ -21,6 +22,11 @@ interface LokaleScreenProps {
   wszystkich: number;
   /** Adres kolejnej porcji albo `null`, gdy pokazujemy już wszystko. */
   adresWiecej: string | null;
+  /**
+   * Czy którykolwiek lokal w całym wyniku ma wpisane udogodnienia. Liczone
+   * na serwerze z pełnej listy, bo ekran dostaje tylko pierwszą porcję.
+   */
+  maUdogodnienia?: boolean;
   kryteria: KryteriaLokali;
   /**
    * Nazwa wyszukiwanej miejscowości albo `null`, gdy nikt jej nie podał.
@@ -35,10 +41,15 @@ export function LokaleScreen({
   lokale,
   wszystkich,
   adresWiecej,
+  maUdogodnienia = false,
   kryteria,
   okolica,
 }: LokaleScreenProps) {
   const { lista: shortlist, przelacz: toggleShortlist } = useKrotkaLista();
+  const ileFiltrow =
+    [kryteria.rodzaj, kryteria.miejscowosc, kryteria.goscie, kryteria.termin].filter(
+      (w) => w !== null,
+    ).length + kryteria.udogodnienia.length;
 
   const venues = lokale.map((lokal) => ({
     slug: lokal.slug,
@@ -63,7 +74,7 @@ export function LokaleScreen({
   return (
     <div className="w-full max-w-[1440px] mx-auto bg-[#FBF7F4] text-[#241C2B] flex flex-col min-h-screen">
       {/* Breadcrumbs & Title */}
-      <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pt-10">
+      <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pt-6 sm:pt-10">
         <p className="m-0 mb-4 text-[14px] text-[#6A5C70]">
           <Link
             href="/"
@@ -75,18 +86,18 @@ export function LokaleScreen({
           {okolica === null ? null : <>&nbsp;›&nbsp; {okolica} i okolice</>}
         </p>
 
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-1 sm:gap-6 md:gap-10">
           <div>
-            <h1 className="m-0 mb-3 font-fraunces font-normal text-[36px] sm:text-[44px] md:text-[48px] tracking-tight">
+            <h1 className="m-0 mb-1 sm:mb-3 font-fraunces font-normal text-[30px] sm:text-[44px] md:text-[48px] tracking-tight">
               {okolica === null ? "Sale i lokale" : `Sale i lokale: ${okolica}`}
             </h1>
-            <p className="m-0 text-[17px] leading-[1.6] text-[#3E3344] max-w-[62ch]">
+            <p className="hidden sm:block m-0 text-[17px] leading-[1.6] text-[#3E3344] max-w-[62ch]">
               Obiekty, które przyjmują wesela, komunie, chrzciny, osiemnastki, przyjęcia firmowe i
               stypy. Każdy wpis prowadzi właściciel, ceny są podane od, bez prowizji dla serwisu.
             </p>
           </div>
           <div className="shrink-0 text-left md:text-right">
-            <div className="font-fraunces text-[34px] font-medium">
+            <div className="font-fraunces text-[24px] sm:text-[34px] font-medium">
               {wszystkich} {odmiana(wszystkich, "obiekt", "obiekty", "obiektów")}
             </div>
             {/*
@@ -106,32 +117,39 @@ export function LokaleScreen({
       </section>
 
       {/* Filter Bar */}
-      <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pt-[30px]">
-        <WyszukiwarkaLokali kryteria={kryteria} />
+      <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pt-4 sm:pt-[30px]">
+        <ZwijaneFiltry ileWlaczonych={ileFiltrow}>
+          <WyszukiwarkaLokali kryteria={kryteria} />
 
-        {/* Filters pills */}
-        <div className="mt-[18px] flex items-center gap-2.5 flex-wrap">
-          {UDOGODNIENIA.map((f) => {
-            const isSelected = kryteria.udogodnienia.includes(f);
-            return (
-              <Link
-                key={f}
-                href={adresZPrzelaczonym(kryteria, f)}
-                className={`text-[14px] rounded-full px-4 py-2 cursor-pointer transition-all ${
-                  isSelected
-                    ? "font-semibold text-[#241C2B] bg-white border-[1.5px] border-[#241C2B] shadow-sm"
-                    : "text-[#3E3344] bg-white border border-[#D9CCC2] hover:border-[#241C2B]"
-                }`}
-              >
-                {f}
-              </Link>
-            );
-          })}
-        </div>
+          {/* Filters pills */}
+          <div className="mt-[18px] flex items-center gap-2.5 flex-wrap">
+            {/*
+            Przyciski udogodnień tylko wtedy, gdy któryś lokal je ma albo filtr
+            jest już włączony (żeby dało się go zdjąć). Lokale z ogłoszeń nie
+            mają udogodnień w danych, więc każdy przycisk dawał zero wyników.
+          */}
+            {(maUdogodnienia || kryteria.udogodnienia.length > 0 ? UDOGODNIENIA : []).map((f) => {
+              const isSelected = kryteria.udogodnienia.includes(f);
+              return (
+                <Link
+                  key={f}
+                  href={adresZPrzelaczonym(kryteria, f)}
+                  className={`text-[14px] rounded-full px-4 py-2 cursor-pointer transition-all ${
+                    isSelected
+                      ? "font-semibold text-[#241C2B] bg-white border-[1.5px] border-[#241C2B] shadow-sm"
+                      : "text-[#3E3344] bg-white border border-[#D9CCC2] hover:border-[#241C2B]"
+                  }`}
+                >
+                  {f}
+                </Link>
+              );
+            })}
+          </div>
+        </ZwijaneFiltry>
       </section>
 
       {/* Main Listing + Aside */}
-      <section className="grow px-6 sm:px-12 md:px-[130px] pt-[34px] pb-16 flex flex-col lg:flex-row gap-[34px] items-start">
+      <section className="grow px-6 sm:px-12 md:px-[130px] pt-5 sm:pt-[34px] pb-16 flex flex-col lg:flex-row gap-[34px] items-start">
         <div className="grow w-full flex flex-col gap-[18px]">
           {venues.length === 0 ? (
             <div className="m-0 rounded-[18px] border border-dashed border-[#D9CCC2] bg-white p-8 text-center text-[15px] leading-[1.7] text-[#6A5C70]">
