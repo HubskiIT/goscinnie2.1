@@ -54,6 +54,71 @@ export function listaPozycjiJsonLd(nazwa: string, elementy: readonly ElementList
   };
 }
 
+export interface DatyWydarzeniaJsonLd {
+  startDate: string;
+  endDate?: string;
+}
+
+function parsujDateIso(dataIso: string): [number, number, number] {
+  const czesci = dataIso.split("-");
+  const rok = Number(czesci[0] ?? 2026);
+  const miesiac = Number(czesci[1] ?? 1);
+  const dzien = Number(czesci[2] ?? 1);
+  return [rok, miesiac, dzien];
+}
+
+function przesuniecieStrefyWarszawa(dataIso: string): string {
+  const [rok, miesiac, dzien] = parsujDateIso(dataIso);
+  const chwila = new Date(Date.UTC(rok, miesiac - 1, dzien, 12, 0, 0));
+  const czesci = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Europe/Warsaw",
+    timeZoneName: "shortOffset",
+  }).formatToParts(chwila);
+  const strefa = czesci.find((p) => p.type === "timeZoneName")?.value ?? "GMT+1";
+  const dopasowanie = strefa.match(/^GMT([+-])(\d{1,2})(?::(\d{2}))?$/);
+  const znak = dopasowanie?.[1];
+  const godz = dopasowanie?.[2];
+  if (!znak || !godz) return "+01:00";
+  const min = dopasowanie?.[3] ?? "00";
+  return `${znak}${godz.padStart(2, "0")}:${min}`;
+}
+
+function normalizujGodzine(godzina: string): string {
+  const czesci = godzina.trim().split(":");
+  const hh = (czesci[0] ?? "00").padStart(2, "0");
+  const mm = (czesci[1] ?? "00").padStart(2, "0");
+  const ss = (czesci[2] ?? "00").padStart(2, "0");
+  return `${hh}:${mm}:${ss}`;
+}
+
+function nastepnyDzienIso(dataIso: string): string {
+  const [rok, miesiac, dzien] = parsujDateIso(dataIso);
+  const dt = new Date(Date.UTC(rok, miesiac - 1, dzien + 1));
+  return dt.toISOString().slice(0, 10);
+}
+
+/**
+ * Buduje `startDate` i opcjonalnie `endDate` w ISO-8601 ze strefą Polski
+ * (`+01:00` / `+02:00`). Gdy godzina zakończenia jest wcześniejsza niż
+ * rozpoczęcia (np. 20:00 → 04:00), przesuwa datę końca na kolejny dzień.
+ */
+export function datyWydarzeniaJsonLd(
+  data: string,
+  godzinaOd: string,
+  godzinaDo: string | null,
+): DatyWydarzeniaJsonLd {
+  const startCzas = normalizujGodzine(godzinaOd);
+  const startDate = `${data}T${startCzas}${przesuniecieStrefyWarszawa(data)}`;
+  if (!godzinaDo) return { startDate };
+
+  const koniecCzas = normalizujGodzine(godzinaDo);
+  const dataKonca = koniecCzas <= startCzas ? nastepnyDzienIso(data) : data;
+  return {
+    startDate,
+    endDate: `${dataKonca}T${koniecCzas}${przesuniecieStrefyWarszawa(dataKonca)}`,
+  };
+}
+
 /**
  * Wyznacza unikalne pary (okazja × miejscowość) dla stron `/okazje/[okazja]/[miejscowosc]`.
  *

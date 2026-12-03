@@ -8,7 +8,7 @@ import { adresAplikacji } from "@/lib/adres";
 import { widzZZadania } from "@/lib/auth/widz";
 import { pobierzImpreze } from "@/lib/db/queries/imprezy";
 import { metadaneStrony } from "@/lib/metadane";
-import { okruszkiJsonLd } from "@/lib/seo";
+import { datyWydarzeniaJsonLd, okruszkiJsonLd } from "@/lib/seo";
 import { TRASY, firma as trasaFirmy, impreza as trasaImprezy } from "@/lib/trasy";
 
 interface Props {
@@ -107,24 +107,25 @@ export default async function Strona({ params }: Props) {
   const adresImprezy = new URL(trasaImprezy(slug), adres).toString();
   const adresLokalu = new URL(trasaFirmy(wynik.lokal.slug), adres).toString();
   const zdjecia = wynik.impreza.zdjecia.filter((z) => z.length > 0);
+  const obrazkiJsonLd =
+    zdjecia.length > 0 ? zdjecia : [new URL("/opengraph-image", adres).toString()];
+  const { startDate, endDate } = datyWydarzeniaJsonLd(
+    wynik.impreza.data,
+    wynik.impreza.godzinaOd,
+    wynik.impreza.godzinaDo,
+  );
 
   const wydarzenieJsonLd = {
     "@context": "https://schema.org",
     "@type": "Event",
     name: wynik.impreza.nazwa,
     description: wynik.impreza.opis,
-    startDate: `${wynik.impreza.data}T${wynik.impreza.godzinaOd}`,
-    ...(wynik.impreza.godzinaDo
-      ? { endDate: `${wynik.impreza.data}T${wynik.impreza.godzinaDo}` }
-      : {}),
+    startDate,
+    ...(endDate ? { endDate } : {}),
     eventStatus: "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     url: adresImprezy,
-    ...(zdjecia.length === 1
-      ? { image: zdjecia[0] }
-      : zdjecia.length > 1
-        ? { image: zdjecia }
-        : {}),
+    image: obrazkiJsonLd.length === 1 ? obrazkiJsonLd[0] : obrazkiJsonLd,
     location: {
       "@type": "Place",
       name: wynik.lokal.nazwa,
@@ -136,6 +137,11 @@ export default async function Strona({ params }: Props) {
       },
     },
     organizer: {
+      "@type": "Organization",
+      name: wynik.lokal.nazwa,
+      url: adresLokalu,
+    },
+    performer: {
       "@type": "Organization",
       name: wynik.lokal.nazwa,
       url: adresLokalu,

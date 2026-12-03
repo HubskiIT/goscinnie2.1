@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { OKAZJE } from "@/content/okazje";
-import { aktywneTrasyOkazji, listaPozycjiJsonLd, okruszkiJsonLd } from "./seo";
+import {
+  aktywneTrasyOkazji,
+  datyWydarzeniaJsonLd,
+  listaPozycjiJsonLd,
+  okruszkiJsonLd,
+} from "./seo";
 
 describe("okruszkiJsonLd", () => {
   it("buduje poprawny schemat BreadcrumbList z absolutnymi adresami", () => {
@@ -78,6 +83,24 @@ describe("aktywneTrasyOkazji", () => {
     // Brak duplikatów (hotel i restauracja oba pasują na sylwestra w Krakowie)
     const klucze = wynik.map((w) => `${w.okazja}:${w.miejscowosc}`);
     expect(klucze).toHaveLength(new Set(klucze).size);
+  });
+});
+
+describe("datyWydarzeniaJsonLd", () => {
+  it("dodaje strefę czasową Polski (CET/CEST) i obsługuje zakończenie po północy", () => {
+    expect(datyWydarzeniaJsonLd("2026-12-31", "20:00", null)).toEqual({
+      startDate: "2026-12-31T20:00:00+01:00",
+    });
+
+    expect(datyWydarzeniaJsonLd("2026-12-31", "20:00", "04:00")).toEqual({
+      startDate: "2026-12-31T20:00:00+01:00",
+      endDate: "2027-01-01T04:00:00+01:00",
+    });
+
+    expect(datyWydarzeniaJsonLd("2026-07-15", "18:00", "23:00")).toEqual({
+      startDate: "2026-07-15T18:00:00+02:00",
+      endDate: "2026-07-15T23:00:00+02:00",
+    });
   });
 });
 
