@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { LokaleScreen } from "@/components/screens/LokaleScreen";
 import { nazwaMiejscowosci } from "@/content/miejscowosci";
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
-import { widzZZadania } from "@/lib/auth/widz";
-import { lokaleZBazy } from "@/lib/katalog";
+import { pobierzPubliczneLokale } from "@/lib/cache-katalog";
 import { metadaneStrony } from "@/lib/metadane";
 import { listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
 import { lokaleWg, TRASY, firma as trasaFirmy } from "@/lib/trasy";
@@ -41,7 +39,8 @@ export default async function Strona({ params }: Props) {
     termin: null,
     udogodnienia: [],
   };
-  const zBazy = await lokaleZBazy(await widzZZadania(await headers()));
+  // Katalog z pamięci podręcznej, jak na /lokale: jest jednakowy dla każdego widza.
+  const zBazy = await pobierzPubliczneLokale();
   const znalezione = wyszukajLokale(kryteria, zBazy);
   const nazwaListy = `${rodzaj.nazwaMnoga}: ${kryteria.miejscowosc}`;
   const jsonLd = [
@@ -66,7 +65,14 @@ export default async function Strona({ params }: Props) {
   return (
     <>
       <JsonLd dane={jsonLd} />
-      <LokaleScreen lokale={znalezione} kryteria={kryteria} okolica={kryteria.miejscowosc} />
+      {/* Lista jednej miejscowości jest krótka, więc idzie w całości, bez porcji. */}
+      <LokaleScreen
+        lokale={znalezione}
+        wszystkich={znalezione.length}
+        adresWiecej={null}
+        kryteria={kryteria}
+        okolica={kryteria.miejscowosc}
+      />
     </>
   );
 }

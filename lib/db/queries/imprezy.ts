@@ -195,7 +195,18 @@ export async function pobierzImprezy(
     .innerJoin(cities, eq(cities.id, companies.cityId))
     .innerJoin(eventTypes, eq(eventTypes.id, events.eventTypeId))
     .where(and(...warunki))
-    .orderBy(asc(events.eventDate), asc(events.startsAt));
+    /*
+     * W obrębie jednego dnia najpierw imprezy z ceną. Przed Sylwestrem
+     * prawie wszystkie imprezy mają tę samą datę, więc sama data i godzina
+     * ustawiały na górze listy karty z napisem „cena u organizatora”,
+     * czyli te, które mówią klientowi najmniej.
+     */
+    .orderBy(
+      asc(events.eventDate),
+      sql`${events.ticketPrice} is null`,
+      asc(events.startsAt),
+      asc(events.name),
+    );
 
   return wiersze.map(doImprezy);
 }

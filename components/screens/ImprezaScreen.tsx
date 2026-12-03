@@ -248,39 +248,56 @@ interface ZdjeciaImprezyProps {
  * szerokość, dwa obok siebie, trzy jak w prototypie (duże i dwa małe).
  * Bez zdjęć nagłówka nie ma wcale. Pusty beżowy prostokąt na pierwszym
  * ekranie wyglądał jak niewczytana strona.
+ *
+ * ZDJĘCIA W CAŁOŚCI, NIE W KADRZE
+ *
+ * Wcześniej nagłówek miał sztywne 300 px wysokości przy pełnej szerokości
+ * strony, a zdjęcie wypełniało go przez `object-cover`. Przy proporcjach
+ * paska (prawie 4 do 1) z typowego zdjęcia sali zostawał wąski pas sufitu:
+ * żyrandole były, stołów i ludzi nie. Teraz zdjęcie główne ma swoje własne
+ * proporcje (jak na profilu lokalu), a kolejne stoją pod nim, też w całości.
+ * Górna granica wysokości ogranicza tylko miejsce, nie ucina obrazu.
  */
 function ZdjeciaImprezy({ zdjecia, nazwaLokalu }: ZdjeciaImprezyProps) {
   if (zdjecia.length === 0) return null;
 
-  const [pierwsze, drugie, trzecie] = zdjecia;
-  const kafel = (adres: string, indeks: number, className: string) => (
-    <ZdjecieDoPowiekszenia
-      key={adres}
-      indeks={indeks}
-      etykieta={`Powiększ zdjęcie ${indeks + 1} z ${zdjecia.length}`}
-      className={`h-full ${className}`}
-    >
-      <ZdjecieFirmy adres={adres} nazwaFirmy={nazwaLokalu} className="w-full h-full" />
-    </ZdjecieDoPowiekszenia>
-  );
+  const [pierwsze, ...pozostale] = zdjecia;
 
   return (
     <PodgladZdjec zdjecia={zdjecia} nazwa={nazwaLokalu}>
-      <div
-        className={`h-[240px] sm:h-[300px] grid gap-1.5 rounded-[16px] overflow-hidden ${
-          zdjecia.length === 1
-            ? "grid-cols-1"
-            : zdjecia.length === 2
-              ? "grid-cols-2"
-              : "grid-cols-3"
-        }`}
-      >
-        {pierwsze ? kafel(pierwsze, 0, zdjecia.length >= 3 ? "col-span-2" : "") : null}
-        {drugie && !trzecie ? kafel(drugie, 1, "") : null}
-        {drugie && trzecie ? (
-          <div className="grid grid-rows-2 gap-1.5 min-h-0">
-            {kafel(drugie, 1, "min-h-0")}
-            {kafel(trzecie, 2, "min-h-0")}
+      <div className="flex flex-col gap-2">
+        {pierwsze ? (
+          <ZdjecieDoPowiekszenia
+            indeks={0}
+            etykieta={`Powiększ zdjęcie 1 z ${zdjecia.length}`}
+            className="block rounded-[16px] overflow-hidden bg-[#F2E9E2]"
+          >
+            <ZdjecieFirmy
+              adres={pierwsze}
+              nazwaFirmy={nazwaLokalu}
+              dopasowanie="cale"
+              className="block w-full h-auto max-h-[620px] mx-auto"
+            />
+          </ZdjecieDoPowiekszenia>
+        ) : null}
+
+        {pozostale.length > 0 ? (
+          <div className="grid grid-cols-2 gap-2">
+            {pozostale.map((adres, i) => (
+              <ZdjecieDoPowiekszenia
+                key={adres}
+                indeks={i + 1}
+                etykieta={`Powiększ zdjęcie ${i + 2} z ${zdjecia.length}`}
+                className="flex items-center justify-center rounded-[12px] overflow-hidden bg-[#F2E9E2]"
+              >
+                <ZdjecieFirmy
+                  adres={adres}
+                  nazwaFirmy={nazwaLokalu}
+                  dopasowanie="cale"
+                  className="block w-full h-auto max-h-[300px]"
+                />
+              </ZdjecieDoPowiekszenia>
+            ))}
           </div>
         ) : null}
       </div>

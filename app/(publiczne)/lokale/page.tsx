@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { JsonLd } from "@/components/JsonLd";
 import { LokaleScreen } from "@/components/screens/LokaleScreen";
-import { widzZZadania } from "@/lib/auth/widz";
-import { lokaleZBazy } from "@/lib/katalog";
+import { pobierzPubliczneLokale } from "@/lib/cache-katalog";
 import { metadaneStrony } from "@/lib/metadane";
+import { adresNastepnejPorcji, odczytajIle } from "@/lib/porcje";
 import { listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
 import { TRASY, firma as trasaFirmy } from "@/lib/trasy";
 import { odczytajKryteria } from "@/lib/wyszukiwanie";
@@ -23,8 +22,14 @@ interface Props {
 export default async function Strona({ searchParams }: Props) {
   // Stan wyszukiwarki czytamy z adresu i filtrujemy po stronie serwera,
   // żeby ten sam adres w nowej karcie dał ten sam wynik.
-  const kryteria = odczytajKryteria(await searchParams);
-  const zBazy = await lokaleZBazy(await widzZZadania(await headers()));
+  const parametry = await searchParams;
+  const kryteria = odczytajKryteria(parametry);
+  /*
+   * Katalog jest jednakowy dla każdego widza, więc bierzemy wersję z pamięci
+   * podręcznej (lib/cache-katalog.ts), a nie pytamy bazy przy każdym wejściu.
+   */
+  const zBazy = await pobierzPubliczneLokale();
+  const ile = odczytajIle(parametry);
   const znalezione = wyszukajLokale(kryteria, zBazy);
   const prawdziwe = znalezione.filter((l) => !l.przykladowe);
   const jsonLd = [
@@ -46,7 +51,9 @@ export default async function Strona({ searchParams }: Props) {
     <>
       <JsonLd dane={jsonLd} />
       <LokaleScreen
-        lokale={znalezione}
+        lokale={znalezione.slice(0, ile)}
+        wszystkich={znalezione.length}
+        adresWiecej={adresNastepnejPorcji(TRASY.lokale, parametry, ile, znalezione.length)}
         kryteria={kryteria}
         /*
          * Wprost z kryteriów, bez przechodzenia przez rejestr: pole wyszukiwarki

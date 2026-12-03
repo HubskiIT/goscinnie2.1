@@ -16,6 +16,7 @@
  * co innego: niedokończona firma, której właściciel jeszcze nie pokazał.
  */
 import { and, asc, desc, eq, exists, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import type { StanWpisu } from "@/lib/db/queries/moderacja";
 import { pobierzZdjeciaFirmy } from "@/lib/db/queries/zdjecia";
@@ -66,6 +67,21 @@ export type FirmaWKatalogu = {
    * `pobierzFirmeKatalogu`. `null`, gdy nie ma żadnej z trzech danych.
    */
   kontakt: KontaktFirmy | null;
+  /**
+   * Najbliższa zapowiedziana impreza lokalu, która przeszła moderację.
+   * Karta katalogu pokazuje ją zamiast ceny, gdy lokal nie podał ceny od.
+   * `null`, gdy lokal nie ma żadnej przyszłej imprezy.
+   */
+  najblizszaImpreza: NajblizszaImpreza | null;
+};
+
+export type NajblizszaImpreza = {
+  /** Nazwa okazji, na przykład „Sylwester”. */
+  okazja: string;
+  /** Data w formacie RRRR-MM-DD. */
+  data: string;
+  /** Cena biletu w groszach za osobę albo `null`, gdy jej nie znamy. */
+  cenaGrosze: number | null;
 };
 
 export type KontaktFirmy = {
@@ -157,6 +173,28 @@ const KOLUMNY = {
     order by z.position asc
     limit 1
   )`,
+  /*
+   * Najbliższa impreza jednym podzapytaniem zwracającym obiekt JSON,
+   * z tymi samymi barierami co lista imprez (zgoda moderacji na imprezę).
+   * Firma jest już w katalogu, więc warunków firmy nie powtarzamy.
+   */
+  najblizszaImprezaJson: sql<string | null>`(
+    select json_build_object(
+      'okazja', coalesce(e.custom_event_name, et.name),
+      'data', e.event_date::text,
+      'cenaGrosze', e.ticket_price
+    )::text
+    from events e
+    join event_types et on et.id = e.event_type_id
+    where e.company_id = ${companies.id}
+      and e.event_date >= current_date
+      and exists (
+        select 1 from moderation_submissions ms
+        where ms.subject_kind = 'event' and ms.subject_id = e.id and ms.status = 'approved'
+      )
+    order by e.event_date asc, e.ticket_price is null, e.starts_at asc
+    limit 1
+  )`,
 };
 
 type Wiersz = {
@@ -175,7 +213,20 @@ type Wiersz = {
   szerokosc: number | null;
   dlugosc: number | null;
   sciezkaGlownegoZdjecia: string | null;
+  najblizszaImprezaJson: string | null;
 };
+
+const najblizszaImprezaSchemat = z.object({
+  okazja: z.string(),
+  data: z.string(),
+  cenaGrosze: z.number().int().nullable(),
+});
+
+function najblizszaImprezaZJson(json: string | null): NajblizszaImpreza | null {
+  if (json === null) return null;
+  const wynik = najblizszaImprezaSchemat.safeParse(JSON.parse(json));
+  return wynik.success ? wynik.data : null;
+}
 
 function doFirmy(
   w: Wiersz,
@@ -206,6 +257,7 @@ function doFirmy(
     glowneZdjecie: w.sciezkaGlownegoZdjecia ? adresZdjecia(w.sciezkaGlownegoZdjecia) : null,
     galeria,
     kontakt,
+    najblizszaImpreza: najblizszaImprezaZJson(w.najblizszaImprezaJson),
   };
 }
 
@@ -233,7 +285,21 @@ export async function pobierzFirmyKatalogu(
     )
     .innerJoin(categories, eq(categories.id, companyCategories.categoryId))
     .where(and(jestWKatalogu(), inArray(categories.slug, [...slugiKategorii])))
-    .orderBy(asc(companies.name));
+    /*
+     * Najpierw wpisy, które mają co pokazać: zdjęcie i cenę (własną albo
+     * z najbliższej imprezy). Sam alfabet ustawiał na górze sieciówki
+     * zaczynające się od cyfry albo litery A, niezależnie od jakości wpisu.
+     */
+    .orderBy(
+      sql`${KOLUMNY.sciezkaGlownegoZdjecia} is null`,
+      sql`(${companies.priceFrom} is null and not exists (
+        select 1 from events e2
+        where e2.company_id = ${companies.id}
+          and e2.event_date >= current_date
+          and e2.ticket_price is not null
+      ))`,
+      asc(companies.name),
+    );
 
   // Firma z dwiema kategoriami z tej samej listy wychodzi z zapytania dwa razy.
   const widziane = new Set<string>();

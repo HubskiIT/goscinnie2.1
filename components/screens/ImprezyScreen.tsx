@@ -3,7 +3,7 @@ import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
 import { LejekKonwersji } from "@/components/LejekKonwersji";
 import { PasekFiltrow } from "@/components/PasekFiltrow";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
-import { CENA_U_ORGANIZATORA, WSTEP_WOLNY } from "@/content/format";
+import { CENA_U_ORGANIZATORA, odmiana, WSTEP_WOLNY } from "@/content/format";
 import { type KryteriaImprez, PARAMETRY_IMPREZ } from "@/lib/filtry";
 
 /**
@@ -35,10 +35,14 @@ export type PozycjaZapowiedzi = {
 
 interface ImprezyScreenProps {
   imprezy: readonly PozycjaZapowiedzi[];
+  /** Ile imprez pasuje łącznie, także spoza bieżącej porcji. */
+  wszystkich: number;
+  /** Adres kolejnej porcji albo `null`, gdy pokazujemy już wszystko. */
+  adresWiecej: string | null;
   kryteria: KryteriaImprez;
 }
 
-export function ImprezyScreen({ imprezy, kryteria }: ImprezyScreenProps) {
+export function ImprezyScreen({ imprezy, wszystkich, adresWiecej, kryteria }: ImprezyScreenProps) {
   const sąFiltry =
     kryteria.okazja !== null ||
     kryteria.miejscowosc !== null ||
@@ -53,7 +57,7 @@ export function ImprezyScreen({ imprezy, kryteria }: ImprezyScreenProps) {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-10 mb-8">
           <div>
             <div className="text-[13px] font-bold tracking-wider uppercase text-[#3F5142] mb-3">
-              Nowa sekcja
+              Sylwester, karnawał, andrzejki
             </div>
             <h1 className="m-0 mb-3 font-fraunces font-normal text-[36px] sm:text-[44px] md:text-[48px] tracking-tight">
               Imprezy, na które można po prostu przyjść
@@ -66,7 +70,7 @@ export function ImprezyScreen({ imprezy, kryteria }: ImprezyScreenProps) {
           </div>
           <div className="shrink-0 text-left md:text-right">
             <div className="font-fraunces text-[34px] font-medium">
-              {events.length} {events.length === 1 ? "impreza" : "imprezy"}
+              {wszystkich} {odmiana(wszystkich, "impreza", "imprezy", "imprez")}
             </div>
             <div className="text-[14px] text-[#6A5C70]">w najbliższych trzech miesiącach</div>
           </div>
@@ -221,6 +225,21 @@ export function ImprezyScreen({ imprezy, kryteria }: ImprezyScreenProps) {
             </article>
           ))}
         </div>
+
+        {adresWiecej ? (
+          <div className="flex flex-col items-center gap-2 pt-8">
+            <Link
+              href={adresWiecej}
+              scroll={false}
+              className="inline-block text-[15px] font-semibold text-[#241C2B] bg-white border-[1.5px] border-[#241C2B] hover:bg-[#241C2B] hover:text-white transition-colors rounded-[12px] px-7 py-3"
+            >
+              Pokaż więcej imprez
+            </Link>
+            <span className="text-[13px] text-[#6A5C70]">
+              Widzisz {events.length} z {wszystkich}
+            </span>
+          </div>
+        ) : null}
       </section>
 
       {/* Jak lokal dodaje imprezę */}

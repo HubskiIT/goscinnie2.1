@@ -53,6 +53,7 @@ export function lokalZFirmy(firma: FirmaWKatalogu): Lokal {
     udogodnienia: [],
     okazje: [],
     zdjecie: firma.glowneZdjecie,
+    najblizszaImpreza: firma.najblizszaImpreza,
   };
 }
 

@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
-import { pobierzImprezy } from "@/lib/db/queries/imprezy";
-import { pobierzAktywneTrasyKatalogu } from "@/lib/db/queries/katalog";
+import { pobierzImpreze, pobierzImprezy, pobierzImprezyLokalu } from "@/lib/db/queries/imprezy";
+import { pobierzAktywneTrasyKatalogu, pobierzFirmeKatalogu } from "@/lib/db/queries/katalog";
+import { pobierzSzczegolyFirmyPoSlugu } from "@/lib/db/queries/szczegoly";
 import { lokaleZBazy } from "@/lib/katalog";
 import type { Widz } from "@/lib/permissions";
 
@@ -37,5 +38,41 @@ export const pobierzPubliczneImprezyWg = unstable_cache(
   async (okazja: string | null, miejscowosc: string | null) =>
     pobierzImprezy(ANONIM, { okazja, miejscowosc, od: null, do: null }),
   ["katalog-publiczne-imprezy-wg"],
+  { revalidate: CZAS_CACHE_SEKUND, tags: ["katalog"] },
+);
+
+/*
+ * Pojedyncze strony: profil lokalu i strona imprezy.
+ *
+ * Profil był najwolniejszą stroną serwisu (2,7 s do pierwszego bajtu), bo
+ * dane firmy czytały się dwa razy, raz do tytułu strony i raz do treści,
+ * a każde czytanie to kilka zapytań. Część publiczna profilu jest jednakowa
+ * dla każdego widza, więc trzymamy ją w pamięci podręcznej tak jak listy.
+ * To, co zależy od widza (czy to jego firma), dalej czyta się na żywo
+ * w `pobierzProfilFirmy`.
+ *
+ * Klucz pamięci obejmuje argumenty funkcji, więc każdy slug ma swój wpis.
+ */
+export const pobierzPublicznaFirme = unstable_cache(
+  async (slug: string) => pobierzFirmeKatalogu(ANONIM, slug),
+  ["katalog-publiczna-firma"],
+  { revalidate: CZAS_CACHE_SEKUND, tags: ["katalog"] },
+);
+
+export const pobierzPubliczneSzczegolyFirmy = unstable_cache(
+  async (slug: string) => pobierzSzczegolyFirmyPoSlugu(ANONIM, slug),
+  ["katalog-publiczne-szczegoly"],
+  { revalidate: CZAS_CACHE_SEKUND, tags: ["katalog"] },
+);
+
+export const pobierzPubliczneImprezyLokalu = unstable_cache(
+  async (slug: string) => pobierzImprezyLokalu(ANONIM, slug),
+  ["katalog-publiczne-imprezy-lokalu"],
+  { revalidate: CZAS_CACHE_SEKUND, tags: ["katalog"] },
+);
+
+export const pobierzPublicznaImpreze = unstable_cache(
+  async (slug: string) => pobierzImpreze(ANONIM, slug),
+  ["katalog-publiczna-impreza"],
   { revalidate: CZAS_CACHE_SEKUND, tags: ["katalog"] },
 );

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { JsonLd } from "@/components/JsonLd";
 import { ImprezyScreen, type PozycjaZapowiedzi } from "@/components/screens/ImprezyScreen";
 import { CENA_U_ORGANIZATORA, dzienTygodnia, WSTEP_WOLNY, zlote } from "@/content/format";
 import { type Impreza, pobierzLokal } from "@/content/ogloszenia";
-import { widzZZadania } from "@/lib/auth/widz";
+import { pobierzPubliczneImprezy, pobierzPubliczneImprezyWg } from "@/lib/cache-katalog";
 import { type ImprezaPubliczna, pobierzImprezy } from "@/lib/db/queries/imprezy";
 import { odczytajKryteriaImprez, wyszukajImprezy } from "@/lib/filtry";
 import { metadaneStrony } from "@/lib/metadane";
+import { adresNastepnejPorcji, odczytajIle } from "@/lib/porcje";
 import { listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
 import { TRASY, impreza as trasaImprezy } from "@/lib/trasy";
 
@@ -83,10 +83,21 @@ function zPrzykladow(impreza: Impreza): PozycjaZapowiedzi {
  * jak wygląda wpis, a nie konkurować o uwagę.
  */
 export default async function Strona({ searchParams }: Props) {
-  const kryteria = odczytajKryteriaImprez(await searchParams);
-  const widz = await widzZZadania(await headers());
+  const parametry = await searchParams;
+  const kryteria = odczytajKryteriaImprez(parametry);
 
-  const zBazyDane = await pobierzImprezy(widz, kryteria);
+  /*
+   * Zapowiedzi są jednakowe dla każdego widza, więc bez filtra dat bierzemy
+   * je z pamięci podręcznej. Filtr dat ma za dużo kombinacji, żeby je
+   * buforować, więc wtedy pytamy bazę wprost, jako anonim.
+   */
+  const zBazyDane =
+    kryteria.od === null && kryteria.do === null
+      ? kryteria.okazja === null && kryteria.miejscowosc === null
+        ? await pobierzPubliczneImprezy()
+        : await pobierzPubliczneImprezyWg(kryteria.okazja, kryteria.miejscowosc)
+      : await pobierzImprezy({ rodzaj: "anonim" }, kryteria);
+  const ile = odczytajIle(parametry);
   const przyklady = wyszukajImprezy(kryteria);
 
   const imprezy = [...zBazyDane.map(zBazy), ...przyklady.map(zPrzykladow)];
@@ -108,7 +119,12 @@ export default async function Strona({ searchParams }: Props) {
   return (
     <>
       <JsonLd dane={jsonLd} />
-      <ImprezyScreen imprezy={imprezy} kryteria={kryteria} />
+      <ImprezyScreen
+        imprezy={imprezy.slice(0, ile)}
+        wszystkich={imprezy.length}
+        adresWiecej={adresNastepnejPorcji(TRASY.imprezy, parametry, ile, imprezy.length)}
+        kryteria={kryteria}
+      />
     </>
   );
 }

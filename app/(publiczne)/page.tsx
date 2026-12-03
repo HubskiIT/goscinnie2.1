@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
-import { MainScreen, type TrasaLokalnaLink } from "@/components/screens/MainScreen";
-import { pobierzKategorie_ } from "@/content/kategorie";
-import { nazwaMiejscowosci } from "@/content/miejscowosci";
-import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
+import { MainScreen, type PopularneMiasto, type Sezon } from "@/components/screens/MainScreen";
+import type { Lokal } from "@/content/ogloszenia";
 import { adresAplikacji } from "@/lib/adres";
-import {
-  pobierzPubliczneAktywneTrasy,
-  pobierzPubliczneImprezy,
-  pobierzPubliczneLokale,
-} from "@/lib/cache-katalog";
-import { lokaleWg, TRASY, uslugodawcyWg } from "@/lib/trasy";
+import { pobierzPubliczneImprezy, pobierzPubliczneLokale } from "@/lib/cache-katalog";
+import type { ImprezaPubliczna } from "@/lib/db/queries/imprezy";
+import { PARAMETRY_IMPREZ } from "@/lib/filtry";
+import { TRASY } from "@/lib/trasy";
 import { PARAMETRY } from "@/lib/wyszukiwanie";
 
 const TYTUL_GLOWNEJ = "Gościnnie, sale i usługodawcy na każdą okazję";
@@ -45,33 +41,107 @@ export const metadata: Metadata = {
   },
 };
 
+/** Ile kafli miast pokazuje strona główna. Cztery w rzędzie, dwa rzędy. */
+const KAFLI_MIAST = 8;
+
+/**
+ * Miasta z największą liczbą lokali, do kafli na stronie głównej.
+ *
+ * Zastępują dawną ścianę kilkudziesięciu linków „Hotele Ustka”, „Kluby
+ * Sopot”. Lokalne strony SEO zostają pod swoimi adresami i w sitemap.xml,
+ * znika tylko ich lista ze strony głównej, bo dla człowieka była szumem.
+ */
+function popularneMiasta(lokale: readonly Lokal[]): PopularneMiasto[] {
+  const wgMiasta = new Map<string, PopularneMiasto>();
+  for (const lokal of lokale) {
+    const { slug, nazwa } = lokal.miejscowosc;
+    const miasto = wgMiasta.get(slug) ?? {
+      nazwa,
+      adres: `${TRASY.lokale}?${PARAMETRY.miejscowosc}=${encodeURIComponent(nazwa)}`,
+      ileLokali: 0,
+      zdjecie: null,
+    };
+    miasto.ileLokali += 1;
+    miasto.zdjecie ??= lokal.zdjecie ?? null;
+    wgMiasta.set(slug, miasto);
+  }
+  return [...wgMiasta.values()]
+    .filter((m) => m.ileLokali >= 2)
+    .sort((a, b) => b.ileLokali - a.ileLokali || a.nazwa.localeCompare(b.nazwa, "pl"))
+    .slice(0, KAFLI_MIAST);
+}
+
+/**
+ * Akcent sezonowy: najczęstsza okazja wśród zapowiedzianych imprez, gdy ma
+ * ich co najmniej kilka. Dziś to Sylwester, w lutym będą to walentynki,
+ * bez zmiany kodu.
+ */
+function sezon(imprezy: readonly ImprezaPubliczna[]): Sezon | null {
+  const wgOkazji = new Map<string, ImprezaPubliczna[]>();
+  for (const impreza of imprezy) {
+    wgOkazji.set(impreza.okazja, [...(wgOkazji.get(impreza.okazja) ?? []), impreza]);
+  }
+  const [okazja, lista] =
+    [...wgOkazji.entries()].sort((a, b) => b[1].length - a[1].length)[0] ?? [];
+  if (!okazja || !lista || lista.length < 5) return null;
+
+  const ceny = lista.flatMap((i) => (i.cenaBiletuGrosze === null ? [] : [i.cenaBiletuGrosze]));
+  const rok = new Date(lista[0]?.data ?? Date.now()).getFullYear();
+  const tytul = okazja === "Sylwester" ? `Sylwester ${rok}/${rok + 1}` : okazja;
+  const slugOkazji = okazja
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ł/g, "l")
+    .replace(/\s+/g, "-");
+
+  return {
+    tytul,
+    adres: `${TRASY.imprezy}?${PARAMETRY_IMPREZ.okazja}=${slugOkazji}`,
+    ileImprez: lista.length,
+    cenaOdGrosze: ceny.length > 0 ? Math.min(...ceny) : null,
+  };
+}
+
+/**
+ * Sześć lokali na stronę główną: ze zdjęciem i ceną, każdy z innego miasta.
+ *
+ * Kolejność zmienia się raz na dobę (skrót ze sluga i daty), żeby na górze
+ * nie stały zawsze te same nazwy zaczynające się od cyfry i litery A.
+ * Raz na dobę, a nie przy każdym wejściu, bo strona trzyma się w pamięci
+ * podręcznej, a losowanie na żądanie i tak zostałoby zamrożone.
+ */
+function wybraneLokale(lokale: readonly Lokal[], ile = 6): Lokal[] {
+  const dzien = new Date().toISOString().slice(0, 10);
+  const waga = (slug: string) => {
+    let h = 0;
+    for (const znak of `${dzien}:${slug}`) h = (h * 31 + znak.charCodeAt(0)) | 0;
+    return h;
+  };
+  const kandydaci = lokale
+    .filter((l) => l.zdjecie && (l.cenaOdGrosze !== null || l.najblizszaImpreza?.cenaGrosze))
+    .sort((a, b) => waga(a.slug) - waga(b.slug));
+  const wybrane: Lokal[] = [];
+  const miasta = new Set<string>();
+  for (const lokal of kandydaci) {
+    if (miasta.has(lokal.miejscowosc.slug)) continue;
+    miasta.add(lokal.miejscowosc.slug);
+    wybrane.push(lokal);
+    if (wybrane.length === ile) break;
+  }
+  // Gdy kandydatów z różnych miast zabraknie, dopełniamy zwykłą kolejnością.
+  for (const lokal of lokale) {
+    if (wybrane.length === ile) break;
+    if (!wybrane.includes(lokal)) wybrane.push(lokal);
+  }
+  return wybrane;
+}
+
 export default async function Strona() {
-  const [lokale, imprezy, aktywneTrasy] = await Promise.all([
+  const [lokale, imprezy] = await Promise.all([
     pobierzPubliczneLokale(),
     pobierzPubliczneImprezy(),
-    pobierzPubliczneAktywneTrasy(),
   ]);
-
-  const trasyLokalne: TrasaLokalnaLink[] = aktywneTrasy
-    .map((t) => {
-      const miasto = nazwaMiejscowosci(t.miejscowosc);
-      if (t.rodzaj === "service") {
-        const kat = pobierzKategorie_(t.kategoria);
-        if (!kat) return null;
-        return {
-          adres: uslugodawcyWg(kat.slug, t.miejscowosc),
-          etykieta: `${kat.nazwa} ${miasto}`,
-        };
-      }
-      const rodzaj = pobierzRodzajLokalu(t.kategoria);
-      if (!rodzaj) return null;
-      return {
-        adres: lokaleWg(rodzaj.slug, t.miejscowosc),
-        etykieta: `${rodzaj.nazwaMnoga} ${miasto}`,
-      };
-    })
-    .filter((x): x is TrasaLokalnaLink => x !== null)
-    .sort((a, b) => a.etykieta.localeCompare(b.etykieta, "pl"));
 
   const adres = adresAplikacji();
   const jsonLd = [
@@ -115,9 +185,10 @@ export default async function Strona() {
     <>
       <JsonLd dane={jsonLd} />
       <MainScreen
-        lokale={lokale.slice(0, 6)}
+        lokale={wybraneLokale(lokale)}
         imprezy={imprezy.slice(0, 6)}
-        trasyLokalne={trasyLokalne}
+        miasta={popularneMiasta(lokale)}
+        sezon={sezon(imprezy)}
       />
     </>
   );

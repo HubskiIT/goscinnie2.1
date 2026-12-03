@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import type { ImprezaDoPokazania, LokalImprezy } from "@/components/screens/ImprezaScreen";
 import { ImprezaScreen } from "@/components/screens/ImprezaScreen";
 import { pobierzLokal, pobierzImpreze as pobierzPrzyklad } from "@/content/ogloszenia";
 import { adresAplikacji } from "@/lib/adres";
-import { widzZZadania } from "@/lib/auth/widz";
-import { pobierzImpreze } from "@/lib/db/queries/imprezy";
+import { pobierzPublicznaImpreze } from "@/lib/cache-katalog";
 import { metadaneStrony } from "@/lib/metadane";
 import { datyWydarzeniaJsonLd, okruszkiJsonLd } from "@/lib/seo";
 import { TRASY, firma as trasaFirmy, impreza as trasaImprezy } from "@/lib/trasy";
@@ -26,9 +24,8 @@ interface Props {
 async function znajdz(
   slug: string,
 ): Promise<{ impreza: ImprezaDoPokazania; lokal: LokalImprezy } | null> {
-  const widz = await widzZZadania(await headers());
-
-  const zBazy = await pobierzImpreze(widz, slug);
+  // Strona imprezy jest jednakowa dla każdego widza: z pamięci podręcznej.
+  const zBazy = await pobierzPublicznaImpreze(slug);
   if (zBazy) {
     return {
       impreza: {

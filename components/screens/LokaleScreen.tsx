@@ -4,7 +4,7 @@ import Link from "next/link";
 import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
 import { WyszukiwarkaLokali } from "@/components/WyszukiwarkaLokali";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
-import { odmiana, zlote } from "@/content/format";
+import { cenaNaKarcie, odmiana, zajawka } from "@/content/format";
 import type { Lokal } from "@/content/ogloszenia";
 import { useKrotkaLista } from "@/hooks/use-krotka-lista";
 import { adresZPrzelaczonym, czySaFiltry, type KryteriaLokali } from "@/lib/wyszukiwanie";
@@ -14,6 +14,13 @@ const UDOGODNIENIA = ["ogród", "nocleg dla 40 osób", "sala na wyłączność",
 
 interface LokaleScreenProps {
   lokale: readonly Lokal[];
+  /**
+   * Ile obiektów pasuje do wyszukiwania, łącznie z tymi spoza bieżącej
+   * strony. Lista dostaje tylko pierwszą porcję, licznik pokazuje całość.
+   */
+  wszystkich: number;
+  /** Adres kolejnej porcji albo `null`, gdy pokazujemy już wszystko. */
+  adresWiecej: string | null;
   kryteria: KryteriaLokali;
   /**
    * Nazwa wyszukiwanej miejscowości albo `null`, gdy nikt jej nie podał.
@@ -24,7 +31,13 @@ interface LokaleScreenProps {
   okolica: string | null;
 }
 
-export function LokaleScreen({ lokale, kryteria, okolica }: LokaleScreenProps) {
+export function LokaleScreen({
+  lokale,
+  wszystkich,
+  adresWiecej,
+  kryteria,
+  okolica,
+}: LokaleScreenProps) {
   const { lista: shortlist, przelacz: toggleShortlist } = useKrotkaLista();
 
   const venues = lokale.map((lokal) => ({
@@ -34,13 +47,12 @@ export function LokaleScreen({ lokale, kryteria, okolica }: LokaleScreenProps) {
       lokal.miejscowosc.odlegloscOdCentrumKm === null
         ? `${lokal.miejscowosc.nazwa} · powiat ${lokal.miejscowosc.powiat}`
         : `${lokal.miejscowosc.nazwa} · ${lokal.miejscowosc.odlegloscOdCentrumKm} km od centrum`,
-    price: lokal.cenaOdGrosze === null ? "Cena niepodana" : `od ${zlote(lokal.cenaOdGrosze)}`,
     /*
-     * Bez ceny nie ma czego doprecyzować, więc pod „Cena niepodana” nie
-     * stoi nic. Wcześniej stał tu napis „wpis nieprzejęty”: wewnętrzne
-     * określenie z moderacji, które klientowi nic nie mówi.
+     * Cena własna, a bez niej cena najbliższej imprezy. Gdy nie ma żadnej,
+     * karta nie pokazuje ceny wcale (zasady w `cenaNaKarcie`).
      */
-    priceDesc: lokal.cenaOdGrosze === null ? null : lokal.jednostkaCeny,
+    cena: cenaNaKarcie(lokal),
+    zajawka: zajawka(lokal.opis),
     tags: lokal.udogodnienia,
     details: lokal.pojemnoscMax === null ? "" : `do ${lokal.pojemnoscMax} osób`,
     isImported: lokal.status === "visitcard",
@@ -75,7 +87,7 @@ export function LokaleScreen({ lokale, kryteria, okolica }: LokaleScreenProps) {
           </div>
           <div className="shrink-0 text-left md:text-right">
             <div className="font-fraunces text-[34px] font-medium">
-              {venues.length} {odmiana(venues.length, "obiekt", "obiekty", "obiektów")}
+              {wszystkich} {odmiana(wszystkich, "obiekt", "obiekty", "obiektów")}
             </div>
             {/*
              * Promień pokazujemy tylko wtedy, gdy jest od czego go liczyć.
@@ -115,9 +127,6 @@ export function LokaleScreen({ lokale, kryteria, okolica }: LokaleScreenProps) {
               </Link>
             );
           })}
-          <span className="ml-auto text-[14px] text-[#6A5C70]">
-            Sortuj: <strong className="font-semibold text-[#241C2B]">najbliżej centrum</strong>
-          </span>
         </div>
       </section>
 
@@ -190,15 +199,25 @@ export function LokaleScreen({ lokale, kryteria, okolica }: LokaleScreenProps) {
                       <p className="m-0 mb-2 text-[14px] text-[#6A5C70]">{venue.location}</p>
                       {venue.przykladowe ? <EtykietaPrzykladu /> : null}
                     </div>
-                    <div className="@md:text-right @md:shrink-0">
-                      <div className="font-fraunces text-[22px] @md:text-[24px] font-medium">
-                        {venue.price}
+                    {venue.cena ? (
+                      <div className="@md:text-right @md:shrink-0 @md:max-w-[45%]">
+                        <div className="font-fraunces text-[20px] @md:text-[22px] font-medium leading-tight">
+                          {venue.cena.glowna}
+                        </div>
+                        {venue.cena.dopisek ? (
+                          <div className="text-[13px] text-[#6A5C70] mt-0.5">
+                            {venue.cena.dopisek}
+                          </div>
+                        ) : null}
                       </div>
-                      {venue.priceDesc ? (
-                        <div className="text-[13px] text-[#6A5C70]">{venue.priceDesc}</div>
-                      ) : null}
-                    </div>
+                    ) : null}
                   </div>
+
+                  {venue.zajawka ? (
+                    <p className="m-0 mt-1 text-[15px] leading-[1.6] text-[#3E3344] line-clamp-3">
+                      {venue.zajawka}
+                    </p>
+                  ) : null}
 
                   <div className="flex gap-2 flex-wrap my-3.5">
                     {venue.tags.map((t) => (
@@ -244,6 +263,21 @@ export function LokaleScreen({ lokale, kryteria, okolica }: LokaleScreenProps) {
               </article>
             );
           })}
+
+          {adresWiecej ? (
+            <div className="flex flex-col items-center gap-2 py-2">
+              <Link
+                href={adresWiecej}
+                scroll={false}
+                className="inline-block text-[15px] font-semibold text-[#241C2B] bg-white border-[1.5px] border-[#241C2B] hover:bg-[#241C2B] hover:text-white transition-colors rounded-[12px] px-7 py-3"
+              >
+                Pokaż więcej obiektów
+              </Link>
+              <span className="text-[13px] text-[#6A5C70]">
+                Widzisz {venues.length} z {wszystkich}
+              </span>
+            </div>
+          ) : null}
 
           <div className="border border-dashed border-[#D9CCC2] rounded-[16px] p-[26px] text-center bg-[#FBF7F4]">
             <p className="m-0 mb-3.5 text-[15px] text-[#3E3344]">
