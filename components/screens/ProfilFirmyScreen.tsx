@@ -78,6 +78,7 @@ export function ProfilFirmyScreen({
     ? [firma.glowneZdjecie, ...firma.galeria]
     : firma.galeria;
   const przesuniecieGalerii = firma.glowneZdjecie ? 1 : 0;
+  const najblizsza = imprezy[0] ?? null;
 
   return (
     <div className="w-full max-w-[1440px] mx-auto bg-[#FBF7F4] text-[#241C2B] flex flex-col min-h-screen">
@@ -101,6 +102,36 @@ export function ProfilFirmyScreen({
               {firma.nazwa}
             </h1>
             <p className="m-0 mb-6 text-[16px] text-[#6A5C70]">{polozenie}</p>
+
+            {najblizsza ? (
+              /*
+               * Najbliższa impreza na samej górze profilu. W sezonie to jest
+               * powód wizyty, a wcześniej trzeba było po nią przewinąć cały
+               * opis. Z ceną, bo cena to pierwsze pytanie klienta.
+               */
+              <Link
+                href={`/imprezy/${najblizsza.slug}`}
+                className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] border border-[#E2D5CA] bg-white px-4 py-3 text-[15px] text-[#241C2B] shadow-2xs hover:border-[#241C2B] transition-colors"
+              >
+                <span className="rounded-full bg-[#241C2B] text-[#FBF7F4] text-[12px] font-bold tracking-wide uppercase px-2.5 py-1">
+                  {najblizsza.okazja}
+                </span>
+                <span className="font-semibold">
+                  {dzienTygodnia(najblizsza.data)}, {dataDluga(najblizsza.data)}
+                </span>
+                {najblizsza.cenaBiletuGrosze !== null && najblizsza.cenaBiletuGrosze > 0 ? (
+                  <span>
+                    <strong className="border-b-2 border-[#F0A62E]">
+                      {zlote(najblizsza.cenaBiletuGrosze)}
+                    </strong>{" "}
+                    za osobę
+                  </span>
+                ) : null}
+                <span aria-hidden="true" className="ml-auto font-semibold text-[#8A5405]">
+                  Szczegóły →
+                </span>
+              </Link>
+            ) : null}
 
             {firma.cenaOd !== null || pojemnosc ? (
               <div className="flex gap-2 flex-wrap mb-8">

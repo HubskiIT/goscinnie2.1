@@ -5,9 +5,12 @@ import { WyszukiwarkaLokali } from "@/components/WyszukiwarkaLokali";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import {
   CENA_U_ORGANIZATORA,
+  cenaNaKarcie,
   dataDluga,
   dzienTygodnia,
+  odmiana,
   WSTEP_WOLNY,
+  zajawka,
   zlote,
 } from "@/content/format";
 import type { Lokal } from "@/content/ogloszenia";
@@ -51,8 +54,8 @@ const DROGI = [
 const KONKRETY = [
   {
     ikona: Receipt,
-    tytul: "Cena zawsze widoczna",
-    opis: "Wpis bez ceny od nie przechodzi moderacji. Nie dzwonisz, żeby poznać widełki.",
+    tytul: "Konkrety przed telefonem",
+    opis: "Data, cena za osobę i co jest w cenie widzisz od razu, zanim zadzwonisz do lokalu.",
   },
   {
     ikona: Send,
@@ -66,18 +69,39 @@ const KONKRETY = [
   },
 ] as const;
 
-export interface TrasaLokalnaLink {
+/** Kafel miasta na stronie głównej. */
+export interface PopularneMiasto {
+  nazwa: string;
+  /** Adres listy lokali w tej miejscowości i okolicy. */
   adres: string;
-  etykieta: string;
+  ileLokali: number;
+  /** Zdjęcie jednego z lokali z tej miejscowości albo `null`. */
+  zdjecie: string | null;
+}
+
+/** Akcent sezonowy w nagłówku, na przykład przed Sylwestrem. */
+export interface Sezon {
+  /** „Sylwester 2026/2027”. */
+  tytul: string;
+  adres: string;
+  ileImprez: number;
+  /** Najniższa znana cena biletu w groszach albo `null`. */
+  cenaOdGrosze: number | null;
 }
 
 interface MainScreenProps {
   lokale?: readonly Lokal[];
   imprezy?: readonly ImprezaPubliczna[];
-  trasyLokalne?: readonly TrasaLokalnaLink[];
+  miasta?: readonly PopularneMiasto[];
+  sezon?: Sezon | null;
 }
 
-export function MainScreen({ lokale = [], imprezy = [], trasyLokalne = [] }: MainScreenProps) {
+export function MainScreen({
+  lokale = [],
+  imprezy = [],
+  miasta = [],
+  sezon = null,
+}: MainScreenProps) {
   const rodzaje = pobierzRodzajeLokali();
 
   return (
@@ -91,9 +115,33 @@ export function MainScreen({ lokale = [], imprezy = [], trasyLokalne = [] }: Mai
             "radial-gradient(760px 420px at 34% 34%, rgba(240,166,46,0.20), rgba(240,166,46,0) 68%)",
         }}
       >
-        <p className="m-0 mb-6 md:mb-[34px] text-[16px] text-[#6A5C70] max-w-[520px]">
-          Miejsca i ludzie na każdą okazję, od chrzcin po firmową wigilię.
-        </p>
+        {sezon ? (
+          /*
+           * Akcent sezonowy zamiast ogólnego podtytułu. Przed Sylwestrem to
+           * jest to, po co ludzie przychodzą, więc dostają skrót od razu,
+           * z liczbą ofert i najniższą ceną, a nie po przewinięciu strony.
+           */
+          <Link
+            href={sezon.adres}
+            className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 mb-6 md:mb-[30px] rounded-full bg-white/80 border border-[#E2D5CA] hover:border-[#241C2B] transition-colors pl-2 pr-4 py-1.5 text-[14px] text-[#3E3344] shadow-sm"
+          >
+            <span className="rounded-full bg-[#241C2B] text-[#FBF7F4] text-[12px] font-bold tracking-wide uppercase px-2.5 py-1">
+              {sezon.tytul}
+            </span>
+            <span>
+              {sezon.ileImprez} {odmiana(sezon.ileImprez, "oferta", "oferty", "ofert")} balów i
+              kolacji
+              {sezon.cenaOdGrosze !== null ? <>, od {zlote(sezon.cenaOdGrosze)} za osobę</> : null}
+            </span>
+            <span aria-hidden="true" className="font-semibold text-[#8A5405]">
+              →
+            </span>
+          </Link>
+        ) : (
+          <p className="m-0 mb-6 md:mb-[34px] text-[16px] text-[#6A5C70] max-w-[520px]">
+            Miejsca i ludzie na każdą okazję, od chrzcin po firmową wigilię.
+          </p>
+        )}
 
         {/* Nagłówek nie odmienia nazw przez przypadki: przy wszystkich
             miejscowościach w Polsce nie ma wiarygodnego miejscownika dla
@@ -149,6 +197,68 @@ export function MainScreen({ lokale = [], imprezy = [], trasyLokalne = [] }: Mai
         </ul>
       </section>
 
+      {/* Imprezy: wyżej niż dawniej, bo w sezonie to one sprzedają serwis */}
+      {imprezy.length > 0 ? (
+        <section className="shrink-0 px-6 sm:px-12 md:px-[130px] py-[72px]">
+          <div className="flex items-baseline justify-between gap-6 mb-2">
+            <h2 className="m-0 font-fraunces font-medium text-[32px]">
+              {sezon ? sezon.tytul : "Imprezy"}
+            </h2>
+            <Link
+              href={sezon ? sezon.adres : "/imprezy"}
+              className="shrink-0 text-[15px] font-semibold text-[#8A5405] hover:text-[#241C2B]"
+            >
+              Zobacz wszystkie
+            </Link>
+          </div>
+          <p className="m-0 mb-8 text-[16px] leading-[1.6] text-[#3E3344] max-w-[70ch]">
+            Bale i kolacje, które lokale organizują same. Nic nie planujesz: wybierasz, rezerwujesz
+            miejsce i przychodzisz.
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[26px]">
+            {imprezy.map((impreza) => (
+              <Link
+                key={impreza.slug}
+                href={`/imprezy/${impreza.slug}`}
+                className="group border border-[#E2D5CA] rounded-[18px] bg-white overflow-hidden hover:shadow-lg transition-all flex flex-col"
+              >
+                <div className="relative h-[190px] overflow-hidden">
+                  <ZdjecieFirmy
+                    adres={impreza.zdjecia[0] ?? null}
+                    nazwaFirmy={impreza.lokal.nazwa}
+                    className="absolute inset-0 w-full h-full transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                  <span className="absolute top-3.5 left-3.5 rounded-[10px] bg-[#FBF7F4] px-3 py-1.5 text-[13px] font-semibold text-[#241C2B] shadow-sm">
+                    {dzienTygodnia(impreza.data)}, {dataDluga(impreza.data)}
+                  </span>
+                </div>
+                <div className="p-[22px] flex flex-col gap-2 grow">
+                  <span className="font-fraunces text-[21px] leading-[1.3]">{impreza.nazwa}</span>
+                  <span className="text-[14px] text-[#6A5C70]">
+                    {impreza.lokal.nazwa} &nbsp;·&nbsp; {impreza.lokal.miejscowosc}
+                  </span>
+                  <span className="mt-auto pt-3 border-t border-[#EFE5DD] text-[15px]">
+                    {impreza.cenaUOrganizatora ? (
+                      <span className="text-[#6A5C70]">{CENA_U_ORGANIZATORA}</span>
+                    ) : impreza.cenaBiletuGrosze === null ? (
+                      <strong className="text-[18px]">{WSTEP_WOLNY}</strong>
+                    ) : (
+                      <>
+                        <strong className="text-[19px] border-b-2 border-[#F0A62E]">
+                          {zlote(impreza.cenaBiletuGrosze)}
+                        </strong>{" "}
+                        za osobę
+                      </>
+                    )}
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {/* Cztery drogi przez serwis */}
       <section className="shrink-0 px-6 sm:px-12 md:px-[130px] py-[72px] bg-[#F2E9E2]">
         <h2 className="m-0 mb-2 font-fraunces font-medium text-[32px]">Od czego zaczniesz</h2>
@@ -176,7 +286,7 @@ export function MainScreen({ lokale = [], imprezy = [], trasyLokalne = [] }: Mai
       {/* Lokale */}
       <section className="shrink-0 px-6 sm:px-12 md:px-[130px] py-[72px]">
         <div className="flex items-baseline justify-between gap-6 mb-7">
-          <h2 className="m-0 font-fraunces font-medium text-[32px]">Lokale</h2>
+          <h2 className="m-0 font-fraunces font-medium text-[32px]">Wybrane lokale</h2>
           <Link
             href="/lokale"
             className="shrink-0 text-[15px] font-semibold text-[#8A5405] hover:text-[#241C2B]"
@@ -211,7 +321,7 @@ export function MainScreen({ lokale = [], imprezy = [], trasyLokalne = [] }: Mai
                   nazwaFirmy={lokal.nazwa}
                   className="h-[180px] w-full"
                 />
-                <div className="p-[22px] flex flex-col gap-2.5">
+                <div className="p-[22px] flex flex-col gap-2.5 grow">
                   <div className="font-fraunces text-[22px]">{lokal.nazwa}</div>
                   <div className="text-[14px] text-[#6A5C70]">
                     {lokal.miejscowosc.nazwa} &nbsp;·&nbsp; powiat {lokal.miejscowosc.powiat}
@@ -231,16 +341,24 @@ export function MainScreen({ lokale = [], imprezy = [], trasyLokalne = [] }: Mai
                       </span>
                     ))}
                   </div>
-                  {lokal.cenaOdGrosze === null ? null : (
-                    <div className="flex items-baseline justify-between border-t border-[#EFE5DD] pt-3.5 mt-2">
-                      <span className="text-[15px]">
-                        <strong className="text-[20px] border-b-2 border-[#F0A62E]">
-                          {zlote(lokal.cenaOdGrosze)}
-                        </strong>{" "}
-                        {lokal.jednostkaCeny}
-                      </span>
-                    </div>
-                  )}
+                  {lokal.opis ? (
+                    <p className="m-0 text-[14px] leading-[1.6] text-[#3E3344] line-clamp-3">
+                      {zajawka(lokal.opis, 150)}
+                    </p>
+                  ) : null}
+                  {(() => {
+                    const cena = cenaNaKarcie(lokal);
+                    return cena === null ? null : (
+                      <div className="border-t border-[#EFE5DD] pt-3.5 mt-auto">
+                        <strong className="text-[18px] border-b-2 border-[#F0A62E]">
+                          {cena.glowna}
+                        </strong>
+                        {cena.dopisek ? (
+                          <span className="text-[14px] text-[#6A5C70]"> {cena.dopisek}</span>
+                        ) : null}
+                      </div>
+                    );
+                  })()}
                 </div>
               </Link>
             ))}
@@ -265,49 +383,32 @@ export function MainScreen({ lokale = [], imprezy = [], trasyLokalne = [] }: Mai
         )}
       </section>
 
-      {/* Imprezy */}
-      {imprezy.length > 0 ? (
-        <section className="shrink-0 px-6 sm:px-12 md:px-[130px] py-[72px] bg-[#F2E9E2]">
-          <div className="flex items-baseline justify-between gap-6 mb-2">
-            <h2 className="m-0 font-fraunces font-medium text-[32px]">Imprezy</h2>
-            <Link
-              href="/imprezy"
-              className="shrink-0 text-[15px] font-semibold text-[#8A5405] hover:text-[#241C2B]"
-            >
-              Zobacz wszystkie
-            </Link>
-          </div>
-          <p className="m-0 mb-8 text-[16px] leading-[1.6] text-[#3E3344] max-w-[70ch]">
-            Wydarzenia, które lokale organizują same. Nic nie planujesz, rezerwujesz miejsce i
-            przychodzisz.
+      {/* Popularne miasta: kafle ze zdjęciem zamiast ściany linków */}
+      {miasta.length > 0 ? (
+        <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pb-[72px]">
+          <h2 className="m-0 mb-2 font-fraunces font-medium text-[28px]">Popularne miasta</h2>
+          <p className="m-0 mb-7 text-[15px] leading-[1.6] text-[#55485A] max-w-[70ch]">
+            Tam, gdzie mamy już najwięcej sprawdzonych lokali.
           </p>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[26px]">
-            {imprezy.map((impreza) => (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {miasta.map((miasto) => (
               <Link
-                key={impreza.slug}
-                href={`/imprezy/${impreza.slug}`}
-                className="border border-[#E2D5CA] rounded-[16px] bg-[#FBF7F4] hover:bg-white hover:shadow-md transition-all p-6 flex flex-col gap-2.5"
+                key={miasto.adres}
+                href={miasto.adres}
+                className="group relative h-[150px] md:h-[170px] rounded-[16px] overflow-hidden border border-[#E2D5CA]"
               >
-                <span className="text-[14px] font-semibold text-[#8A5405]">
-                  {dzienTygodnia(impreza.data)}, {dataDluga(impreza.data)}
-                </span>
-                <span className="font-fraunces text-[22px] leading-[1.3]">{impreza.nazwa}</span>
-                <span className="text-[14px] text-[#6A5C70]">
-                  {impreza.lokal.nazwa} &nbsp;·&nbsp; {impreza.lokal.miejscowosc}
-                </span>
-                <span className="mt-1 text-[15px]">
-                  {impreza.cenaUOrganizatora ? (
-                    <strong className="text-[18px]">{CENA_U_ORGANIZATORA}</strong>
-                  ) : impreza.cenaBiletuGrosze === null ? (
-                    <strong className="text-[18px]">{WSTEP_WOLNY}</strong>
-                  ) : (
-                    <>
-                      <strong className="text-[18px]">{zlote(impreza.cenaBiletuGrosze)}</strong> od
-                      osoby
-                    </>
-                  )}
-                </span>
+                <ZdjecieFirmy
+                  adres={miasto.zdjecie}
+                  nazwaFirmy={miasto.nazwa}
+                  className="absolute inset-0 w-full h-full transition-transform duration-500 group-hover:scale-[1.04]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#241C2B]/80 via-[#241C2B]/20 to-transparent" />
+                <div className="absolute left-4 bottom-3.5 right-4 text-[#FBF7F4]">
+                  <div className="font-fraunces text-[22px] leading-tight">{miasto.nazwa}</div>
+                  <div className="text-[13px] text-[#FBF7F4]/85">
+                    {miasto.ileLokali} {odmiana(miasto.ileLokali, "lokal", "lokale", "lokali")}
+                  </div>
+                </div>
               </Link>
             ))}
           </div>
@@ -408,28 +509,6 @@ export function MainScreen({ lokale = [], imprezy = [], trasyLokalne = [] }: Mai
             </Link>
           ))}
         </div>
-
-        {trasyLokalne.length > 0 ? (
-          <div className="mt-10 pt-8 border-t border-[#E2D5CA]">
-            <h3 className="m-0 mb-2 font-fraunces font-medium text-[22px]">
-              Przeglądaj według miasta
-            </h3>
-            <p className="m-0 mb-5 text-[14px] leading-[1.6] text-[#55485A] max-w-[70ch]">
-              Aktywne kategorie i miejscowości z opublikowanymi ofertami w katalogu Gościnnie.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {trasyLokalne.map((trasa) => (
-                <Link
-                  key={trasa.adres}
-                  href={trasa.adres}
-                  className="text-[14px] text-[#3E3344] bg-white border border-[#E2D5CA] hover:border-[#241C2B] transition-colors rounded-full px-3.5 py-1.5"
-                >
-                  {trasa.etykieta}
-                </Link>
-              ))}
-            </div>
-          </div>
-        ) : null}
       </section>
 
       {/* Dla firm */}

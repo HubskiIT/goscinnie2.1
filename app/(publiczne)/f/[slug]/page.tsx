@@ -9,10 +9,12 @@ import { pobierzLokal } from "@/content/ogloszenia";
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
 import { adresAplikacji } from "@/lib/adres";
 import { widzZZadania } from "@/lib/auth/widz";
+import {
+  pobierzPublicznaFirme,
+  pobierzPubliczneImprezyLokalu,
+  pobierzPubliczneSzczegolyFirmy,
+} from "@/lib/cache-katalog";
 import { pobierzProfilFirmy } from "@/lib/db/queries/firmy";
-import { pobierzImprezyLokalu } from "@/lib/db/queries/imprezy";
-import { pobierzFirmeKatalogu } from "@/lib/db/queries/katalog";
-import { pobierzSzczegolyFirmyPoSlugu } from "@/lib/db/queries/szczegoly";
 import { metadaneBezIndeksu, metadaneStrony } from "@/lib/metadane";
 import { datyWydarzeniaJsonLd, okruszkiJsonLd } from "@/lib/seo";
 import { szczegolyNaProfil } from "@/lib/szczegoly-profil";
@@ -35,8 +37,8 @@ interface Props {
  * co przykład. Wtedy wygrywa prawdziwa firma.
  */
 async function znajdz(slug: string) {
-  const widz = await widzZZadania(await headers());
-  const zBazy = await pobierzFirmeKatalogu(widz, slug);
+  // Publiczna część profilu z pamięci podręcznej (lib/cache-katalog.ts).
+  const zBazy = await pobierzPublicznaFirme(slug);
   if (zBazy) return { rodzaj: "baza" as const, firma: zBazy };
   const lokal = pobierzLokal(slug);
   if (lokal) return { rodzaj: "przyklad" as const, lokal };
@@ -84,9 +86,10 @@ export default async function Strona({ params }: Props) {
      */
     const widz = await widzZZadania(await headers());
     const [szczegoly, profil, imprezy] = await Promise.all([
-      pobierzSzczegolyFirmyPoSlugu(widz, wynik.firma.slug),
+      pobierzPubliczneSzczegolyFirmy(wynik.firma.slug),
+      // Na żywo, bo zależy od widza: właściciel widzi swój profil inaczej.
       pobierzProfilFirmy(widz, wynik.firma.slug),
-      pobierzImprezyLokalu(widz, wynik.firma.slug),
+      pobierzPubliczneImprezyLokalu(wynik.firma.slug),
     ]);
 
     const f = wynik.firma;

@@ -60,6 +60,11 @@ export interface Lokal {
    * firmy z bazy, przez lib/katalog.ts.
    */
   zdjecie?: string | null;
+  /**
+   * Najbliższa zapowiedziana impreza lokalu. Karta pokazuje ją zamiast ceny,
+   * gdy lokal ceny od nie podał. Tylko firmy z bazy, przez lib/katalog.ts.
+   */
+  najblizszaImpreza?: { okazja: string; data: string; cenaGrosze: number | null } | null;
 }
 
 export interface Uslugodawca {

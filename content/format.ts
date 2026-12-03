@@ -56,3 +56,66 @@ export function odmiana(ile: number, jeden: string, kilka: string, wiele: string
 export function dzienTygodnia(iso: string): string {
   return DZIEN_TYGODNIA.format(new Date(iso));
 }
+
+const DATA_KROTKA = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long" });
+
+/** „31 grudnia”, bez roku. Na kartach rok jest oczywisty z kontekstu. */
+export function dataKrotka(iso: string): string {
+  return DATA_KROTKA.format(new Date(iso));
+}
+
+/** Co karta lokalu pokazuje w miejscu ceny. */
+export type CenaNaKarcie = {
+  /** Duży napis, na przykład „od 180 zł” albo „Sylwester od 499 zł”. */
+  glowna: string;
+  /** Mały dopisek pod spodem, na przykład „za osobę, 31 grudnia”. */
+  dopisek: string | null;
+};
+
+/**
+ * Cena na karcie lokalu.
+ *
+ * Kolejność źródeł: własna cena od lokalu, potem cena biletu najbliższej
+ * imprezy, potem sama data imprezy. Gdy nie ma żadnego z nich, zwracamy
+ * `null` i karta nie pokazuje ceny wcale. Wielki napis „Cena niepodana”
+ * na każdej karcie przeczył obietnicy ze strony głównej i niczego klientowi
+ * nie mówił.
+ */
+export function cenaNaKarcie(lokal: {
+  cenaOdGrosze: number | null;
+  jednostkaCeny: string;
+  najblizszaImpreza?: { okazja: string; data: string; cenaGrosze: number | null } | null;
+}): CenaNaKarcie | null {
+  if (lokal.cenaOdGrosze !== null) {
+    return { glowna: `od ${zlote(lokal.cenaOdGrosze)}`, dopisek: lokal.jednostkaCeny || null };
+  }
+  const impreza = lokal.najblizszaImpreza;
+  if (!impreza) return null;
+  if (impreza.cenaGrosze !== null) {
+    return {
+      glowna: `${impreza.okazja} od ${zlote(impreza.cenaGrosze)}`,
+      dopisek: `za osobę, ${dataKrotka(impreza.data)}`,
+    };
+  }
+  return { glowna: `${impreza.okazja}, ${dataKrotka(impreza.data)}`, dopisek: "cena u lokalu" };
+}
+
+/**
+ * Pierwsze zdanie albo dwa z opisu, do karty w katalogu.
+ *
+ * Tniemy na granicy zdania, a gdy pierwsze zdanie jest za długie, na granicy
+ * słowa z wielokropkiem. Pełny opis zostaje na profilu.
+ */
+export function zajawka(opis: string, maksZnakow = 170): string {
+  const tekst = opis.split("\n\n")[0]?.trim() ?? "";
+  if (tekst.length <= maksZnakow) return tekst;
+  const zdania = tekst.match(/[^.!?]+[.!?]+/g) ?? [];
+  let wynik = "";
+  for (const zdanie of zdania) {
+    if ((wynik + zdanie).trim().length > maksZnakow) break;
+    wynik += zdanie;
+  }
+  if (wynik.trim().length > 0) return wynik.trim();
+  const uciete = tekst.slice(0, maksZnakow);
+  return `${uciete.slice(0, uciete.lastIndexOf(" "))}…`;
+}
