@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
-import { PasekMobilny } from "@/components/PasekMobilny";
+import { PasekAkcjiSciezki } from "@/components/PasekAkcjiSciezki";
 import { widzZZadania } from "@/lib/auth/widz";
 import { mozeModerowac } from "@/lib/permissions";
 
@@ -19,7 +19,7 @@ export default async function LayoutPubliczny({ children }: { children: React.Re
       />
       {children}
       <Footer />
-      <PasekMobilny />
+      <PasekAkcjiSciezki />
     </>
   );
 }

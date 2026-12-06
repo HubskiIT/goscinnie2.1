@@ -13,7 +13,7 @@ export function Footer({ dark }: FooterProps) {
   const ciemna = dark ?? sciezka === "/";
   if (ciemna) {
     return (
-      <footer className="grow shrink-0 box-border px-5 sm:px-8 md:px-[130px] py-8 sm:py-[62px] bg-[#241C2B] text-[#D5C7D0] flex flex-col md:flex-row gap-12 md:gap-[90px]">
+      <footer className="grow shrink-0 box-border px-5 sm:px-8 md:px-[130px] pt-8 pb-[88px] sm:py-[62px] bg-[#241C2B] text-[#D5C7D0] flex flex-col md:flex-row gap-12 md:gap-[90px]">
         <div className="w-full md:w-[300px] shrink-0">
           <div className="font-fraunces text-[26px] text-[#FBF7F4] mb-3.5 font-semibold">
             Gościnnie
@@ -134,7 +134,7 @@ export function Footer({ dark }: FooterProps) {
 
   // Light beige footer
   return (
-    <footer className="shrink-0 box-border px-5 sm:px-8 md:px-[130px] pt-8 sm:pt-[54px] pb-6 sm:pb-[34px] bg-[#F2E9E2] border-t border-[#E2D5CA]">
+    <footer className="shrink-0 box-border px-5 sm:px-8 md:px-[130px] pt-8 sm:pt-[54px] pb-[88px] sm:pb-[34px] bg-[#F2E9E2] border-t border-[#E2D5CA]">
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 md:gap-10">
         <div>
           <div className="font-fraunces text-[24px] font-semibold text-[#241C2B]">Gościnnie</div>
