@@ -21,6 +21,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { wylogujSie } from "@/lib/akcje/logowanie";
+import { Znak } from "./Znak";
 
 interface MobileSidebarProps {
   isOpen: boolean;
@@ -132,13 +133,16 @@ export function MobileSidebar({
               <Link
                 href="/"
                 onClick={onClose}
-                className="flex flex-col text-left bg-transparent border-0 cursor-pointer p-0"
+                className="flex items-center gap-2.5 text-left bg-transparent border-0 cursor-pointer p-0"
               >
-                <span className="font-fraunces text-[23px] font-semibold text-[#241C2B] tracking-tight leading-none">
-                  Gościnnie
-                </span>
-                <span className="text-[11px] text-[#6A5C70] tracking-wide mt-1">
-                  Miejsca i ludzie na każdą okazję
+                <Znak rozmiar={30} />
+                <span className="flex flex-col">
+                  <span className="font-fraunces text-[23px] font-semibold text-[#241C2B] tracking-tight leading-none">
+                    Gościnnie
+                  </span>
+                  <span className="text-[11px] text-[#6A5C70] tracking-wide mt-1">
+                    Miejsca i ludzie na każdą okazję
+                  </span>
                 </span>
               </Link>
 

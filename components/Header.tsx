@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { wylogujSie } from "@/lib/akcje/logowanie";
 import { MobileSidebar } from "./MobileSidebar";
+import { Znak } from "./Znak";
 
 interface HeaderProps {
   variant?: "public" | "dashboard-firm" | "dashboard-client" | "simple";
@@ -52,8 +53,9 @@ export function Header({
         <header className="h-[84px] shrink-0 box-border px-6 sm:px-8 md:px-[130px] flex items-center justify-between border-b border-[#EADFD6] bg-[#FBF7F4]">
           <Link
             href="/"
-            className="font-fraunces text-[25px] sm:text-[27px] font-semibold text-[#241C2B] tracking-tight bg-transparent border-0 cursor-pointer p-0"
+            className="flex items-center gap-2.5 font-fraunces text-[25px] sm:text-[27px] font-semibold text-[#241C2B] tracking-tight bg-transparent border-0 cursor-pointer p-0"
           >
+            <Znak rozmiar={32} />
             Gościnnie
           </Link>
           <div className="flex items-center gap-3">
@@ -104,8 +106,9 @@ export function Header({
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="font-fraunces text-[23px] sm:text-[25px] font-semibold text-[#241C2B] bg-transparent border-0 cursor-pointer p-0"
+              className="flex items-center gap-2.5 font-fraunces text-[23px] sm:text-[25px] font-semibold text-[#241C2B] bg-transparent border-0 cursor-pointer p-0"
             >
+              <Znak rozmiar={30} />
               Gościnnie
             </Link>
             <span className="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-[#E7EDE7] text-[#3F5142] text-[12px] font-bold">
@@ -215,8 +218,9 @@ export function Header({
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="font-fraunces text-[23px] sm:text-[25px] font-semibold text-[#241C2B] bg-transparent border-0 cursor-pointer p-0"
+              className="flex items-center gap-2.5 font-fraunces text-[23px] sm:text-[25px] font-semibold text-[#241C2B] bg-transparent border-0 cursor-pointer p-0"
             >
+              <Znak rozmiar={30} />
               Gościnnie
             </Link>
             <span className="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-[#EFE5DD] text-[#6A5C70] text-[12px] font-bold">
@@ -313,8 +317,9 @@ export function Header({
       <header className="h-[84px] shrink-0 box-border px-4 sm:px-6 md:px-[130px] flex items-center justify-between gap-4 md:gap-12 border-b border-[#EADFD6] bg-[#FBF7F4]">
         <Link
           href="/"
-          className="font-fraunces text-[25px] sm:text-[27px] font-semibold text-[#241C2B] tracking-tight bg-transparent border-0 cursor-pointer p-0"
+          className="flex items-center gap-2.5 font-fraunces text-[25px] sm:text-[27px] font-semibold text-[#241C2B] tracking-tight bg-transparent border-0 cursor-pointer p-0"
         >
+          <Znak rozmiar={32} />
           Gościnnie
         </Link>
 
