@@ -147,8 +147,35 @@ export const MAKS_ZNAKOW_INNEJ_OKAZJI = 60;
 /** Najkrótsza sensowna nazwa okazji. „Bal” ma trzy znaki, „Dzień dziecka” więcej. */
 export const MIN_ZNAKOW_INNEJ_OKAZJI = 3;
 
+export const OKAZJE_IMPREZ_FILTR_SLOGI = ["sylwester", "andrzejki", "wigilia-firmowa"] as const;
+
+export const OKAZJE_IMPREZ_DOZWOLONE_SLOGI = [
+  "sylwester",
+  "andrzejki",
+  "wigilia-firmowa",
+  "urodziny",
+  "inna",
+] as const;
+
+/**
+ * Okazje pokazywane w sekcji Imprezy (wydarzenia otwarte, na które można
+ * kupić miejsce lub wejściówkę). Wykluczają uroczystości prywatne, takie jak
+ * stypa, wesele, komunia czy chrzciny.
+ */
+export const OKAZJE_IMPREZ: readonly Okazja[] = OKAZJE.filter((o) =>
+  (OKAZJE_IMPREZ_FILTR_SLOGI as readonly string[]).includes(o.slug),
+);
+
+export function czyOkazjaImprezyOtwartej(slug: string): boolean {
+  return (OKAZJE_IMPREZ_DOZWOLONE_SLOGI as readonly string[]).includes(slug);
+}
+
 export function pobierzOkazje(): readonly Okazja[] {
   return OKAZJE;
+}
+
+export function pobierzOkazjeImprez(): readonly Okazja[] {
+  return OKAZJE_IMPREZ;
 }
 
 export function pobierzOkazje_(slug: string): Okazja | undefined {

@@ -7,7 +7,7 @@ import { KomunikatFormularza } from "@/components/KomunikatFormularza";
 import { PoleMiejscowosci } from "@/components/PoleMiejscowosci";
 import { dataDluga } from "@/content/format";
 import { pobierzKategorie } from "@/content/kategorie";
-import { OKAZJE } from "@/content/okazje";
+import { OKAZJE_IMPREZ } from "@/content/okazje";
 import { pobierzRodzajeLokali } from "@/content/rodzaje-lokali";
 import { dodajPozyskanieAkcja, zmienPozyskanieAkcja } from "@/lib/akcje/pozyskania";
 import type { PozyskanieDlaModeratora } from "@/lib/db/queries/pozyskania";
@@ -451,7 +451,7 @@ function FormularzPozyskania({
                 className={KLASA_POLA}
               >
                 <option value="">Brak imprezy</option>
-                {OKAZJE.map((o) => (
+                {OKAZJE_IMPREZ.map((o) => (
                   <option key={o.slug} value={o.slug}>
                     {o.nazwa}
                   </option>

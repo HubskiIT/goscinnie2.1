@@ -1,9 +1,9 @@
-import { pobierzOkazje } from "@/content/okazje";
+import { OKAZJA_INNA, pobierzOkazje, pobierzOkazjeImprez } from "@/content/okazje";
 
 interface Pole {
   nazwa: string;
   etykieta: string;
-  rodzaj: "okazja" | "tekst" | "data";
+  rodzaj: "okazja" | "okazja-imprezy" | "tekst" | "data";
   wartosc: string;
   podpowiedz?: string;
 }
@@ -38,7 +38,7 @@ export function PasekFiltrow({ adres, pola }: PasekFiltrowProps) {
             {pole.etykieta}
           </label>
 
-          {pole.rodzaj === "okazja" ? (
+          {pole.rodzaj === "okazja" || pole.rodzaj === "okazja-imprezy" ? (
             <select
               id={`filtr-${pole.nazwa}`}
               name={pole.nazwa}
@@ -46,11 +46,16 @@ export function PasekFiltrow({ adres, pola }: PasekFiltrowProps) {
               className={POLE}
             >
               <option value="">Wszystkie</option>
-              {pobierzOkazje().map((okazja) => (
-                <option key={okazja.slug} value={okazja.slug}>
-                  {okazja.nazwa}
-                </option>
-              ))}
+              {(pole.rodzaj === "okazja-imprezy" ? pobierzOkazjeImprez() : pobierzOkazje()).map(
+                (okazja) => (
+                  <option key={okazja.slug} value={okazja.slug}>
+                    {okazja.nazwa}
+                  </option>
+                ),
+              )}
+              {pole.rodzaj === "okazja-imprezy" ? (
+                <option value={OKAZJA_INNA.slug}>Inne wydarzenia</option>
+              ) : null}
             </select>
           ) : (
             <input
