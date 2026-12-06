@@ -9,8 +9,10 @@ interface WyszukiwarkaLokaliProps {
 }
 
 const ETYKIETA = "text-[12px] text-[#6A5C70]";
+// 16 px, bo przy mniejszej czcionce iOS sam powieksza strone przy wejsciu
+// w pole. min-h-[32px] robi z pola cel dotykowy, wczesniej mial 20 do 23 px.
 const POLE =
-  "text-[15px] font-semibold text-[#241C2B] bg-transparent border-0 p-0 w-full focus:outline-none";
+  "text-[16px] font-semibold text-[#241C2B] bg-transparent border-0 p-0 w-full min-h-[32px] focus:outline-none";
 
 /**
  * Zwykły formularz GET. Bez JavaScriptu wpisane wartości trafiają do adresu,
