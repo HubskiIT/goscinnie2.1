@@ -7,9 +7,13 @@
  * i ani jednego więcej: ciemne pole, miodowy łuk wejścia, jasny próg. Każdy
  * detal poniżej tego progu znika w faviconie i zostaje po nim plama.
  *
- * Ten sam rysunek leży w `app/icon.svg`, `app/favicon.ico` i
- * `app/apple-icon.png`. Zmieniając proporcje tutaj, przerysuj tamte pliki,
+ * Ten sam rysunek leży w `app/icon.svg`, `app/icon.png`, `app/favicon.ico`
+ * i `app/apple-icon.png`. Zmieniając proporcje tutaj, przerysuj tamte pliki,
  * bo inaczej znak na stronie rozjedzie się ze znakiem na zakładce.
+ *
+ * `icon.png` w 256 px istnieje dla Google: wyszukiwarka nie czyta SVG,
+ * a ikonę w wynikach bierze z pliku rastrowego i chce wyraźnie więcej
+ * niż 48 px, czyli więcej, niż daje największa klatka w `favicon.ico`.
  *
  * Kolory wyłącznie z `docs/tokeny.md`: night, honey i paper.
  */
