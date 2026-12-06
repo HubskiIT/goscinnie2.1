@@ -3,33 +3,46 @@
 import { usePathname } from "next/navigation";
 import { PasekAkcji } from "@/components/PasekAkcji";
 import { useKrotkaLista } from "@/hooks/use-krotka-lista";
+import { adresDodajZlecenieZKontekstem } from "@/lib/kontekst-klienta";
+
+function wyciagnijOkazjeZeSciezki(sciezka: string): string | null {
+  if (!sciezka.startsWith("/okazje/")) return null;
+  const segmenty = sciezka.split("/").filter(Boolean);
+  return segmenty[1] ?? null;
+}
+
+function wyciagnijMiejscowoscZOkazji(sciezka: string): string | null {
+  if (!sciezka.startsWith("/okazje/")) return null;
+  const segmenty = sciezka.split("/").filter(Boolean);
+  return segmenty[2] ?? null;
+}
 
 /**
- * Pasek akcji dla widoków, które same go nie składają.
+ * Pasek akcji dla widoków katalogowych.
  *
- * Karta lokalu ma własny (`PasekAkcjiLokalu`), bo zna cenę i nazwę obiektu.
- * Tam, gdzie nie ma jednej oczywistej akcji, pasek nie pojawia się wcale:
- * pasek wystawiony na siłę zabiera 64 px ekranu i niczego nie załatwia.
+ * Strona główna (`/`), karta lokalu (`/f/...`), formularz zlecenia oraz
+ * krótka lista nie pokazują dolnego paska.
  */
 export function PasekAkcjiSciezki() {
   const sciezka = usePathname();
   const { lista } = useKrotkaLista();
 
-  // Karta lokalu i formularze mają własną akcję główną w treści strony.
-  if (sciezka.startsWith("/f/") || sciezka === "/dodaj-zlecenie") return null;
-
-  /*
-   * Na stronie glownej pasek nie powtarza wyszukiwarki, ktora stoi tuz
-   * nad nim w hero. Niesie druga droge, ktorej hero nie pokazuje: zamiast
-   * szukac samemu, opisac wydarzenie i poczekac na oferty.
-   */
-  if (sciezka === "/") {
-    return <PasekAkcji glowna={{ etykieta: "Wystaw zlecenie", adres: "/dodaj-zlecenie" }} />;
+  if (
+    sciezka === "/" ||
+    sciezka.startsWith("/f/") ||
+    sciezka === "/dodaj-zlecenie" ||
+    sciezka === "/krotka-lista"
+  ) {
+    return null;
   }
 
   if (sciezka.startsWith("/lokale") || sciezka.startsWith("/okazje")) {
     if (lista.length === 0) {
-      return <PasekAkcji glowna={{ etykieta: "Wystaw zlecenie", adres: "/dodaj-zlecenie" }} />;
+      const adresZlecenia = adresDodajZlecenieZKontekstem({
+        okazja: wyciagnijOkazjeZeSciezki(sciezka),
+        miejscowosc: wyciagnijMiejscowoscZOkazji(sciezka),
+      });
+      return <PasekAkcji glowna={{ etykieta: "Wystaw zlecenie", adres: adresZlecenia }} />;
     }
     return (
       <PasekAkcji
@@ -40,7 +53,7 @@ export function PasekAkcjiSciezki() {
             Zapytaj wszystkie naraz.
           </>
         }
-        glowna={{ etykieta: `Wyślij zapytanie (${lista.length})`, adres: "/dodaj-zlecenie" }}
+        glowna={{ etykieta: `Wyślij zapytanie (${lista.length})`, adres: "/krotka-lista" }}
       />
     );
   }

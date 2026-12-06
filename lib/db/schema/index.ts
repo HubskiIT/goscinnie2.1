@@ -1,4 +1,5 @@
 export * from "./abonament";
+export * from "./automatyzacja";
 export * from "./geografia";
 export * from "./gielda";
 export * from "./imprezy";

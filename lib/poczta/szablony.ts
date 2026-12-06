@@ -155,3 +155,362 @@ export function decyzjaModeracjiWpisu(
     `,
   };
 }
+
+function bezpiecznyHtml(tekst: string): string {
+  return tekst
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function ramkaWiadomosci(tytul: string, wnetrze: string, stopka?: string): string {
+  return `
+    <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 36px 20px; color: #241C2B;">
+      <h1 style="color: #241C2B; font-size: 23px; margin: 0 0 16px 0;">
+        ${bezpiecznyHtml(tytul)}
+      </h1>
+      ${wnetrze}
+      <p style="color: #6A5C70; font-size: 13px; line-height: 1.6; margin-top: 28px; border-top: 1px solid #EFE5DD; padding-top: 16px;">
+        ${stopka ?? "Gościnnie — miejsca i ludzie na każdą okazję. Klient nie płaci nigdy."}
+      </p>
+    </div>
+  `;
+}
+
+export function noweZapytanieDlaFirmy(dane: {
+  do: string;
+  nazwaFirmy: string;
+  imieKlienta: string;
+  telefonKlienta: string | null;
+  dataWydarzenia: string | null;
+  liczbaOsob: number | null;
+  wiadomosc: string;
+  adresWiadomosci: string;
+}): Email {
+  const szczegoly = [
+    dane.dataWydarzenia
+      ? `Planowana data: <strong>${bezpiecznyHtml(dane.dataWydarzenia)}</strong>`
+      : null,
+    dane.liczbaOsob !== null ? `Liczba osób: <strong>${dane.liczbaOsob}</strong>` : null,
+    dane.telefonKlienta ? `Telefon: <strong>${bezpiecznyHtml(dane.telefonKlienta)}</strong>` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return {
+    do: dane.do,
+    temat: `Nowe zapytanie o „${dane.nazwaFirmy}” — Gościnnie`,
+    html: ramkaWiadomosci(
+      `Nowe zapytanie od ${dane.imieKlienta}`,
+      `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
+          Klient zapytał o dostępność i ofertę <strong>${bezpiecznyHtml(dane.nazwaFirmy)}</strong>.
+        </p>
+        ${szczegoly ? `<p style="font-size: 14px; color: #55485A; margin: 0 0 16px 0;">${szczegoly}</p>` : ""}
+        <div style="background: #FBF7F4; border: 1px solid #E2D5CA; border-radius: 10px; padding: 18px; margin-bottom: 22px; font-size: 15px; line-height: 1.6; white-space: pre-line;">${bezpiecznyHtml(dane.wiadomosc)}</div>
+        <p style="margin: 0;">
+          <a href="${bezpiecznyHtml(dane.adresWiadomosci)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
+            Odpowiedz w panelu wiadomości
+          </a>
+        </p>
+      `,
+    ),
+  };
+}
+
+export function potwierdzenieZapytaniaDlaKlienta(dane: {
+  do: string;
+  nazwyFirm: readonly string[];
+  dataWydarzenia: string | null;
+  liczbaOsob: number | null;
+  adresWiadomosci: string;
+  adresDodajZlecenie: string;
+}): Email {
+  const wiele = dane.nazwyFirm.length > 1;
+  const listaNazw = dane.nazwyFirm.map((n) => `„${bezpiecznyHtml(n)}”`).join(", ");
+  return {
+    do: dane.do,
+    temat: wiele
+      ? `Wysłaliśmy Twoje zapytanie do ${dane.nazwyFirm.length} obiektów — Gościnnie`
+      : `Twoje zapytanie do „${dane.nazwyFirm[0] ?? "firmy"}” zostało wysłane — Gościnnie`,
+    html: ramkaWiadomosci(
+      wiele ? "Zapytania wysłane" : "Zapytanie wysłane",
+      `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
+          Przekazaliśmy Twoją wiadomość do: <strong>${listaNazw}</strong>.
+          Gdy pojawi się odpowiedź, wyślemy Ci powiadomienie na ten adres.
+        </p>
+        <p style="margin: 0 0 20px 0;">
+          <a href="${bezpiecznyHtml(dane.adresWiadomosci)}" style="color: #8A5405; font-weight: bold;">
+            Zobacz swoje wiadomości w Gościnnie →
+          </a>
+        </p>
+        <div style="background: #F2E9E2; border-radius: 10px; padding: 16px; font-size: 14px; line-height: 1.6; color: #3E3344;">
+          Chcesz dostać wyceny także od innych wolnych sal w okolicy bez pisania do każdej z osobna?
+          <a href="${bezpiecznyHtml(dane.adresDodajZlecenie)}" style="color: #8A5405; font-weight: bold;">Wystaw bezpłatne zlecenie</a>.
+        </div>
+      `,
+    ),
+  };
+}
+
+export function odpowiedzNaZapytanieDlaKlienta(dane: {
+  do: string;
+  nazwaFirmy: string;
+  odpowiedz: string;
+  adresWiadomosci: string;
+}): Email {
+  return {
+    do: dane.do,
+    temat: `Odpowiedź od „${dane.nazwaFirmy}” — Gościnnie`,
+    html: ramkaWiadomosci(
+      `Nowa odpowiedź od ${dane.nazwaFirmy}`,
+      `
+        <div style="background: #FBF7F4; border: 1px solid #E2D5CA; border-radius: 10px; padding: 18px; margin-bottom: 22px; font-size: 15px; line-height: 1.6; white-space: pre-line;">${bezpiecznyHtml(dane.odpowiedz)}</div>
+        <p style="margin: 0;">
+          <a href="${bezpiecznyHtml(dane.adresWiadomosci)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
+            Zobacz rozmowę w Gościnnie
+          </a>
+        </p>
+      `,
+    ),
+  };
+}
+
+export function potwierdzenieZleceniaDlaKlienta(dane: {
+  do: string;
+  okazja: string;
+  liczbaOsob: number;
+  dataWydarzenia: string;
+  aktywneOdRazu: boolean;
+  adresMoje: string;
+}): Email {
+  return {
+    do: dane.do,
+    temat: dane.aktywneOdRazu
+      ? `Twoje zlecenie (${dane.okazja}, ${dane.liczbaOsob} os.) już zbiera oferty — Gościnnie`
+      : `Przyjęliśmy Twoje zlecenie (${dane.okazja}, ${dane.liczbaOsob} os.) — Gościnnie`,
+    html: ramkaWiadomosci(
+      dane.aktywneOdRazu ? "Zlecenie opublikowane" : "Zlecenie przyjęte do sprawdzenia",
+      `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
+          ${
+            dane.aktywneOdRazu
+              ? `Twoje zlecenie na <strong>${bezpiecznyHtml(dane.okazja)}</strong> (${dane.liczbaOsob} os., ${bezpiecznyHtml(dane.dataWydarzenia)}) jest już widoczne na giełdzie i powiadomiliśmy pasujące firmy z okolicy.`
+              : `Zapisaliśmy Twoje zlecenie na <strong>${bezpiecznyHtml(dane.okazja)}</strong> (${dane.liczbaOsob} os., ${bezpiecznyHtml(dane.dataWydarzenia)}). Po krótkim sprawdzeniu udostępnimy je firmom z okolicy.`
+          }
+        </p>
+        <p style="font-size: 15px; line-height: 1.6; color: #55485A; margin: 0 0 22px 0;">
+          Twoje dane kontaktowe pozostają ukryte — poznają je wyłącznie firmy, których ofertę sam dodasz do krótkiej listy.
+        </p>
+        <p style="margin: 0;">
+          <a href="${bezpiecznyHtml(dane.adresMoje)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
+            Przejdź do swoich zleceń
+          </a>
+        </p>
+      `,
+    ),
+  };
+}
+
+export function noweZlecenieDlaFirmy(dane: {
+  do: string;
+  okazja: string;
+  liczbaOsob: number;
+  dataWydarzenia: string;
+  okolica: string;
+  adresZlecenia: string;
+}): Email {
+  return {
+    do: dane.do,
+    temat: `Nowe zlecenie: ${dane.okazja}, ${dane.liczbaOsob} osób (${dane.okolica}) — Gościnnie`,
+    html: ramkaWiadomosci(
+      "Nowe zlecenie w Twojej okolicy",
+      `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 18px 0;">
+          Klient szuka miejsca lub wykonawcy na <strong>${bezpiecznyHtml(dane.okazja)}</strong>:
+          <strong>${dane.liczbaOsob} osób</strong>, termin <strong>${bezpiecznyHtml(dane.dataWydarzenia)}</strong>,
+          okolica: <strong>${bezpiecznyHtml(dane.okolica)}</strong>.
+        </p>
+        <p style="margin: 0;">
+          <a href="${bezpiecznyHtml(dane.adresZlecenia)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
+            Zobacz szczegóły i złóż ofertę
+          </a>
+        </p>
+      `,
+    ),
+  };
+}
+
+export function nowaOfertaDlaKlienta(dane: {
+  do: string;
+  nazwaFirmy: string;
+  okazja: string;
+  cenaZlote: string;
+  wiadomosc: string;
+  adresZlecenia: string;
+}): Email {
+  return {
+    do: dane.do,
+    temat: `Nowa oferta (${dane.cenaZlote}) od „${dane.nazwaFirmy}” — Gościnnie`,
+    html: ramkaWiadomosci(
+      `Masz nową ofertę na ${dane.okazja}`,
+      `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 14px 0;">
+          Firma <strong>${bezpiecznyHtml(dane.nazwaFirmy)}</strong> złożyła propozycję w cenie
+          <strong>${bezpiecznyHtml(dane.cenaZlote)}</strong>.
+        </p>
+        <div style="background: #FBF7F4; border: 1px solid #E2D5CA; border-radius: 10px; padding: 18px; margin-bottom: 22px; font-size: 15px; line-height: 1.6; white-space: pre-line;">${bezpiecznyHtml(dane.wiadomosc)}</div>
+        <p style="font-size: 14px; color: #55485A; line-height: 1.6; margin: 0 0 20px 0;">
+          Jeśli oferta Ci odpowiada, dodaj ją do krótkiej listy — dopiero wtedy firma pozna Twój numer telefonu i e-mail.
+        </p>
+        <p style="margin: 0;">
+          <a href="${bezpiecznyHtml(dane.adresZlecenia)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
+            Zobacz ofertę i krótką listę
+          </a>
+        </p>
+      `,
+    ),
+  };
+}
+
+export function odblokowanoKontaktDlaFirmy(dane: {
+  do: string;
+  nazwaFirmy: string;
+  okazja: string;
+  imieKlienta: string;
+  emailKlienta: string;
+  telefonKlienta: string | null;
+  adresZlecenia: string;
+}): Email {
+  return {
+    do: dane.do,
+    temat: `Klient wybrał Twoją ofertę na krótką listę (${dane.okazja}) — Gościnnie`,
+    html: ramkaWiadomosci(
+      "Klient odsłonił dla Ciebie dane kontaktowe",
+      `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
+          Autor zlecenia <strong>${bezpiecznyHtml(dane.okazja)}</strong> dodał ofertę firmy
+          <strong>${bezpiecznyHtml(dane.nazwaFirmy)}</strong> do swojej krótkiej listy. Możesz skontaktować się bezpośrednio:
+        </p>
+        <div style="background: #FBF7F4; border: 1px solid #E2D5CA; border-radius: 10px; padding: 18px; margin-bottom: 22px; font-size: 15px; line-height: 1.7;">
+          Imię: <strong>${bezpiecznyHtml(dane.imieKlienta)}</strong><br />
+          E-mail: <a href="mailto:${bezpiecznyHtml(dane.emailKlienta)}" style="color: #8A5405; font-weight: bold;">${bezpiecznyHtml(dane.emailKlienta)}</a><br />
+          ${dane.telefonKlienta ? `Telefon: <strong>${bezpiecznyHtml(dane.telefonKlienta)}</strong>` : "Telefon: nie podano w profilu"}
+        </div>
+        <p style="margin: 0;">
+          <a href="${bezpiecznyHtml(dane.adresZlecenia)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
+            Otwórz szczegóły zlecenia
+          </a>
+        </p>
+      `,
+    ),
+  };
+}
+
+export function przypomnienieOZapytaniuDlaFirmy(dane: {
+  do: string;
+  nazwaFirmy: string;
+  imieKlienta: string;
+  adresWiadomosci: string;
+}): Email {
+  return {
+    do: dane.do,
+    temat: `Przypomnienie: klient czeka na odpowiedź od „${dane.nazwaFirmy}” — Gościnnie`,
+    html: ramkaWiadomosci(
+      "Zapytanie od klienta wciąż czeka na odpowiedź",
+      `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
+          <strong>${bezpiecznyHtml(dane.imieKlienta)}</strong> wysłał zapytanie do
+          <strong>${bezpiecznyHtml(dane.nazwaFirmy)}</strong>. Szybka odpowiedź — nawet krótka informacja o dostępności terminu — znacząco zwiększa szansę na rezerwację.
+        </p>
+        <p style="margin: 0;">
+          <a href="${bezpiecznyHtml(dane.adresWiadomosci)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
+            Odpowiedz klientowi
+          </a>
+        </p>
+      `,
+    ),
+  };
+}
+
+export function eskalacjaZapytaniaNaGieldeDlaKlienta(dane: {
+  do: string;
+  nazwaFirmy: string;
+  adresDodajZlecenie: string;
+}): Email {
+  return {
+    do: dane.do,
+    temat: `Brak odpowiedzi od „${dane.nazwaFirmy}”? Zbierz oferty od innych sal — Gościnnie`,
+    html: ramkaWiadomosci(
+      "Możemy zebrać dla Ciebie oferty z całej okolicy",
+      `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 18px 0;">
+          Obiekt <strong>${bezpiecznyHtml(dane.nazwaFirmy)}</strong> nie odpowiedział jeszcze na Twoje zapytanie.
+          Zamiast czekać, możesz jednym kliknięciem przekazać te same kryteria na giełdę zleceń — wolne lokale z okolicy same przyślą Ci wyceny.
+        </p>
+        <p style="margin: 0;">
+          <a href="${bezpiecznyHtml(dane.adresDodajZlecenie)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
+            Wystaw gotowe zlecenie jednym kliknięciem
+          </a>
+        </p>
+      `,
+    ),
+  };
+}
+
+export function poszerzonoZasiegZleceniaDlaKlienta(dane: {
+  do: string;
+  okazja: string;
+  nowyPromienKm: number;
+  powiadomionychFirm: number;
+  adresMoje: string;
+}): Email {
+  return {
+    do: dane.do,
+    temat: `Poszerzyliśmy poszukiwania dla Twojego zlecenia (${dane.okazja}) — Gościnnie`,
+    html: ramkaWiadomosci(
+      "Szukamy dla Ciebie szerzej",
+      `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 18px 0;">
+          Aby zebrać więcej propozycji na <strong>${bezpiecznyHtml(dane.okazja)}</strong>, automatycznie poszerzyliśmy zasięg poszukiwań do <strong>${dane.nowyPromienKm} km</strong> i powiadomiliśmy kolejne obiekty w regionie (${dane.powiadomionychFirm}).
+        </p>
+        <p style="margin: 0;">
+          <a href="${bezpiecznyHtml(dane.adresMoje)}" style="color: #8A5405; font-weight: bold;">
+            Sprawdź status zlecenia →
+          </a>
+        </p>
+      `,
+    ),
+  };
+}
+
+export function przypomnienieOOfertachDlaKlienta(dane: {
+  do: string;
+  okazja: string;
+  liczbaOfert: number;
+  najnizszaCenaZlote: string;
+  adresZlecenia: string;
+}): Email {
+  return {
+    do: dane.do,
+    temat: `Czeka na Ciebie ${dane.liczbaOfert} ofert (${dane.okazja}) — Gościnnie`,
+    html: ramkaWiadomosci(
+      "Wykonawcy czekają na Twoją decyzję",
+      `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 18px 0;">
+          Na Twoim zleceniu <strong>${bezpiecznyHtml(dane.okazja)}</strong> zebraliśmy już
+          <strong>${dane.liczbaOfert}</strong> propozycji (ceny od <strong>${bezpiecznyHtml(dane.najnizszaCenaZlote)}</strong>).
+          Dodaj wybrane firmy do krótkiej listy, aby odsłonić kontakt i porozmawiać o szczegółach.
+        </p>
+        <p style="margin: 0;">
+          <a href="${bezpiecznyHtml(dane.adresZlecenia)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
+            Porównaj oferty
+          </a>
+        </p>
+      `,
+    ),
+  };
+}

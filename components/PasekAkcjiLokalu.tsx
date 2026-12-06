@@ -4,6 +4,7 @@ import { PasekAkcji } from "@/components/PasekAkcji";
 import { useKrotkaLista } from "@/hooks/use-krotka-lista";
 
 interface PasekAkcjiLokaluProps {
+  slug: string;
   nazwa: string;
   /** Cena już sformatowana, na przykład „od 650 zł". Bez ceny pasek jej nie pokazuje. */
   cena: string | null;
@@ -11,15 +12,10 @@ interface PasekAkcjiLokaluProps {
 
 /**
  * Pasek akcji karty lokalu: cena po lewej, zapytanie po prawej.
- *
- * Przed zmianą „Zapytaj o termin i wycenę" leżało na wysokości 1904 px,
- * czyli po 2,3 ekranu przewijania, a wyżej był numer telefonu lokalu.
- * Tutaj akcja jest widoczna od pierwszego ekranu i prowadzi do formularza
- * na tej samej stronie, bez przeładowania.
  */
-export function PasekAkcjiLokalu({ nazwa, cena }: PasekAkcjiLokaluProps) {
-  const { lista, przelacz } = useKrotkaLista();
-  const odlozony = lista.includes(nazwa);
+export function PasekAkcjiLokalu({ slug, nazwa, cena }: PasekAkcjiLokaluProps) {
+  const { czyNaLiscie, przelacz } = useKrotkaLista();
+  const odlozony = czyNaLiscie(slug);
 
   return (
     <PasekAkcji
@@ -36,7 +32,7 @@ export function PasekAkcjiLokalu({ nazwa, cena }: PasekAkcjiLokaluProps) {
       dodatkowa={
         <button
           type="button"
-          onClick={() => przelacz(nazwa)}
+          onClick={() => przelacz({ slug, nazwa })}
           aria-pressed={odlozony}
           className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[12px] border px-3 text-[14px] font-semibold transition-colors ${
             odlozony

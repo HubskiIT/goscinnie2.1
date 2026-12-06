@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { FormularzZapytania } from "@/components/FormularzZapytania";
+import {
+  type DomyslneWartosciZapytania,
+  FormularzZapytania,
+} from "@/components/FormularzZapytania";
 import { PasekAkcjiLokalu } from "@/components/PasekAkcjiLokalu";
 import { PodgladZdjec, ZdjecieDoPowiekszenia } from "@/components/PodgladZdjec";
 import { PrzejmijProfilBox } from "@/components/PrzejmijProfilBox";
@@ -29,6 +32,8 @@ interface ProfilFirmyScreenProps {
   imprezy?: readonly ImprezaPubliczna[];
   /** Czy ktoś jest zalogowany: formularz zapytania wymaga konta. */
   zalogowany?: boolean;
+  /** Domyślne wartości formularza zapytania z konta klienta i kontekstu adresu. */
+  domyslneZapytanie?: DomyslneWartosciZapytania;
 }
 
 /**
@@ -50,6 +55,7 @@ export function ProfilFirmyScreen({
   wezwanieDoPrzejecia = false,
   imprezy = [],
   zalogowany = false,
+  domyslneZapytanie,
 }: ProfilFirmyScreenProps) {
   const rodzajLokalu = pobierzRodzajLokalu(firma.kategoria);
   const kategoria = rodzajLokalu ?? pobierzKategorie_(firma.kategoria);
@@ -320,6 +326,7 @@ export function ProfilFirmyScreen({
               zalogowany={zalogowany}
               kompaktowy
               adresPowrotu={`/f/${firma.slug}#zapytanie`}
+              domyslneWartosci={domyslneZapytanie}
             />
             <div className="mt-4">
               <UdostepnijPrzycisk tytul={firma.nazwa} />
@@ -349,6 +356,7 @@ export function ProfilFirmyScreen({
         </aside>
       </div>
       <PasekAkcjiLokalu
+        slug={firma.slug}
         nazwa={firma.nazwa}
         cena={firma.cenaOd === null ? null : `od ${zlote(firma.cenaOd)}`}
       />

@@ -12,8 +12,11 @@ export function Footer({ dark }: FooterProps) {
   const sciezka = usePathname();
   const ciemna = dark ?? sciezka === "/";
   if (ciemna) {
+    const dolnyOdstep = sciezka === "/" ? "py-8" : "pt-8 pb-[88px]";
     return (
-      <footer className="grow shrink-0 box-border px-5 sm:px-8 md:px-[130px] pt-8 pb-[88px] sm:py-[62px] bg-[#241C2B] text-[#D5C7D0] flex flex-col md:flex-row gap-12 md:gap-[90px]">
+      <footer
+        className={`grow shrink-0 box-border px-5 sm:px-8 md:px-[130px] ${dolnyOdstep} sm:py-[62px] bg-[#241C2B] text-[#D5C7D0] flex flex-col md:flex-row gap-12 md:gap-[90px]`}
+      >
         <div className="w-full md:w-[300px] shrink-0">
           <div className="flex items-center gap-2.5 font-fraunces text-[26px] text-[#FBF7F4] mb-3.5 font-semibold">
             <Znak rozmiar={32} naCiemnym />

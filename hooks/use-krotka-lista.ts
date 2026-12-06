@@ -2,35 +2,55 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
-const KLUCZ = "goscinnie:krotka-lista";
-const PUSTA: readonly string[] = [];
+const KLUCZ = "goscinnie:krotka-lista:v2";
+const STARY_KLUCZ = "goscinnie:krotka-lista";
+
+export interface PozycjaKrotkiejListy {
+  slug: string;
+  nazwa: string;
+}
+
+const PUSTA: readonly PozycjaKrotkiejListy[] = [];
 
 /*
  * Jeden stan na całą stronę, nie jeden na komponent.
  *
- * Wcześniej każde wywołanie hooka trzymało własny `useState`, więc licznik
- * w pasku akcji nie wiedział o kliknięciu w karcie lokalu i odwrotnie.
  * `useSyncExternalStore` czyta ten sam magazyn we wszystkich miejscach
  * i obsługuje render po stronie serwera, gdzie `localStorage` nie istnieje.
+ * Przechowujemy zarówno `slug` jak i `nazwa`, żeby z krótkiej listy dało się
+ * wysłać jedno zbiorcze zapytanie bezpośrednio do wybranych obiektów.
  */
-let pamiec: readonly string[] = PUSTA;
+let pamiec: readonly PozycjaKrotkiejListy[] = PUSTA;
 let odczytana = false;
 const sluchacze = new Set<() => void>();
 
-function zPrzegladarki(): readonly string[] {
+function czyPoprawnaPozycja(wartosc: unknown): wartosc is PozycjaKrotkiejListy {
+  if (typeof wartosc !== "object" || wartosc === null) return false;
+  const rekord = wartosc as Record<string, unknown>;
+  return (
+    typeof rekord.slug === "string" &&
+    rekord.slug.trim() !== "" &&
+    typeof rekord.nazwa === "string" &&
+    rekord.nazwa.trim() !== ""
+  );
+}
+
+function zPrzegladarki(): readonly PozycjaKrotkiejListy[] {
   try {
     const zapisane = window.localStorage.getItem(KLUCZ);
-    if (!zapisane) return PUSTA;
+    if (!zapisane) {
+      window.localStorage.removeItem(STARY_KLUCZ);
+      return PUSTA;
+    }
     const dane: unknown = JSON.parse(zapisane);
     if (!Array.isArray(dane)) return PUSTA;
-    return dane.filter((pozycja): pozycja is string => typeof pozycja === "string");
+    return dane.filter(czyPoprawnaPozycja);
   } catch {
-    // Prywatne okno, zablokowane dane strony albo uszkodzony wpis.
     return PUSTA;
   }
 }
 
-function migawka(): readonly string[] {
+function migawka(): readonly PozycjaKrotkiejListy[] {
   if (!odczytana) {
     pamiec = zPrzegladarki();
     odczytana = true;
@@ -38,8 +58,7 @@ function migawka(): readonly string[] {
   return pamiec;
 }
 
-/** Na serwerze lista jest zawsze pusta: nie ma tam `localStorage`. */
-function migawkaSerwera(): readonly string[] {
+function migawkaSerwera(): readonly PozycjaKrotkiejListy[] {
   return PUSTA;
 }
 
@@ -50,7 +69,7 @@ function subskrybuj(sluchacz: () => void): () => void {
   };
 }
 
-function zapisz(nowa: readonly string[]): void {
+function zapisz(nowa: readonly PozycjaKrotkiejListy[]): void {
   pamiec = nowa;
   odczytana = true;
   try {
@@ -61,17 +80,28 @@ function zapisz(nowa: readonly string[]): void {
   for (const sluchacz of sluchacze) sluchacz();
 }
 
-/**
- * Krótka lista (ulubione) bez konta: trzymana w przeglądarce.
- * Po wejściu logowania przenosimy ją na konto, punkt 9.4 planu.
- */
 export function useKrotkaLista() {
   const lista = useSyncExternalStore(subskrybuj, migawka, migawkaSerwera);
 
-  const przelacz = useCallback((nazwa: string) => {
+  const czyNaLiscie = useCallback(
+    (slug: string) => lista.some((pozycja) => pozycja.slug === slug),
+    [lista],
+  );
+
+  const przelacz = useCallback((pozycja: PozycjaKrotkiejListy) => {
     const obecna = migawka();
-    zapisz(obecna.includes(nazwa) ? obecna.filter((n) => n !== nazwa) : [...obecna, nazwa]);
+    const istnieje = obecna.some((p) => p.slug === pozycja.slug);
+    zapisz(istnieje ? obecna.filter((p) => p.slug !== pozycja.slug) : [...obecna, pozycja]);
   }, []);
 
-  return { lista, przelacz };
+  const usun = useCallback((slug: string) => {
+    const obecna = migawka();
+    zapisz(obecna.filter((p) => p.slug !== slug));
+  }, []);
+
+  const wyczysc = useCallback(() => {
+    zapisz(PUSTA);
+  }, []);
+
+  return { lista, czyNaLiscie, przelacz, usun, wyczysc };
 }

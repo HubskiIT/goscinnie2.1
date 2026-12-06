@@ -7,6 +7,7 @@ import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { cenaNaKarcie, odmiana, zajawka } from "@/content/format";
 import type { Lokal } from "@/content/ogloszenia";
 import { useKrotkaLista } from "@/hooks/use-krotka-lista";
+import { adresDodajZlecenieZKontekstem, adresProfiluZKontekstem } from "@/lib/kontekst-klienta";
 import { adresZPrzelaczonym, czySaFiltry, type KryteriaLokali } from "@/lib/wyszukiwanie";
 
 /** Filtry dodatkowe. Okazja dołącza tu po zmianie kierunku z punktu 3 planu. */
@@ -22,6 +23,8 @@ interface LokaleScreenProps {
   /** Adres kolejnej porcji albo `null`, gdy pokazujemy już wszystko. */
   adresWiecej: string | null;
   kryteria: KryteriaLokali;
+  /** Promień automatycznie poszerzony, gdy w pierwotnym zasięgu było 0 obiektów. */
+  poszerzonyPromienKm?: number | null;
   /**
    * Nazwa wyszukiwanej miejscowości albo `null`, gdy nikt jej nie podał.
    *
@@ -36,9 +39,21 @@ export function LokaleScreen({
   wszystkich,
   adresWiecej,
   kryteria,
+  poszerzonyPromienKm = null,
   okolica,
 }: LokaleScreenProps) {
-  const { lista: shortlist, przelacz: toggleShortlist } = useKrotkaLista();
+  const { lista: shortlist, czyNaLiscie, przelacz: toggleShortlist } = useKrotkaLista();
+  const adresZleceniaZKontekstem = adresDodajZlecenieZKontekstem({
+    miejscowosc: kryteria.miejscowosc,
+    goscie: kryteria.goscie,
+    termin: kryteria.termin,
+  });
+  const parametryKrotkiejListy = new URLSearchParams();
+  if (kryteria.termin) parametryKrotkiejListy.set("termin", kryteria.termin);
+  if (kryteria.goscie !== null) parametryKrotkiejListy.set("goscie", String(kryteria.goscie));
+  const adresKrotkiejListy = parametryKrotkiejListy.toString()
+    ? `/krotka-lista?${parametryKrotkiejListy.toString()}`
+    : "/krotka-lista";
 
   const venues = lokale.map((lokal) => ({
     slug: lokal.slug,
@@ -96,9 +111,11 @@ export function LokaleScreen({
              */}
             {okolica === null ? null : (
               <div className="text-[14px] text-[#6A5C70]">
-                {kryteria.promienKm === 0
-                  ? "tylko ta miejscowość"
-                  : `w promieniu ${kryteria.promienKm} km`}
+                {poszerzonyPromienKm !== null
+                  ? `w promieniu ${poszerzonyPromienKm} km (poszerzono automatycznie)`
+                  : kryteria.promienKm === 0
+                    ? "tylko ta miejscowość"
+                    : `w promieniu ${kryteria.promienKm} km`}
               </div>
             )}
           </div>
@@ -133,6 +150,14 @@ export function LokaleScreen({
       {/* Main Listing + Aside */}
       <section className="grow px-6 sm:px-12 md:px-[130px] pt-[34px] pb-16 flex flex-col lg:flex-row gap-[34px] items-start">
         <div className="grow w-full flex flex-col gap-[18px]">
+          {poszerzonyPromienKm !== null && okolica !== null ? (
+            <div className="rounded-[14px] border border-[#E2D5CA] bg-[#FEF4E4] px-5 py-3.5 text-[14px] leading-[1.6] text-[#3E3344]">
+              W samym wybranym zasięgu wokół <strong>{okolica}</strong> nie mamy jeszcze obiektów —
+              automatycznie poszerzyliśmy wyszukiwanie do <strong>{poszerzonyPromienKm} km</strong>,
+              żeby pokazać najbliższe dostępne miejsca.
+            </div>
+          ) : null}
+
           {venues.length === 0 ? (
             <div className="m-0 rounded-[18px] border border-dashed border-[#D9CCC2] bg-white p-8 text-center text-[15px] leading-[1.7] text-[#6A5C70]">
               <p className="m-0 mb-2 text-[17px] font-semibold text-[#241C2B]">
@@ -149,7 +174,7 @@ export function LokaleScreen({
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <Link
-                  href="/dodaj-zlecenie"
+                  href={adresZleceniaZKontekstem}
                   className="inline-block text-[15px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors rounded-[12px] px-6 py-3"
                 >
                   Wystaw bezpłatne zlecenie
@@ -165,7 +190,11 @@ export function LokaleScreen({
           ) : null}
 
           {venues.map((venue) => {
-            const isShortlisted = shortlist.includes(venue.name);
+            const isShortlisted = czyNaLiscie(venue.slug);
+            const adresProfilu = adresProfiluZKontekstem(venue.slug, {
+              termin: kryteria.termin,
+              goscie: kryteria.goscie,
+            });
             return (
               <article
                 key={venue.slug}
@@ -190,7 +219,7 @@ export function LokaleScreen({
                     <div className="min-w-0">
                       <h3 className="m-0 mb-1.5 font-fraunces font-medium text-[23px]">
                         <Link
-                          href={`/f/${venue.slug}`}
+                          href={adresProfilu}
                           className="text-[#241C2B] hover:text-[#8A5405] text-left bg-transparent border-0 cursor-pointer p-0 font-inherit"
                         >
                           {venue.name}
@@ -233,14 +262,14 @@ export function LokaleScreen({
                   <div className="mt-auto pt-3 flex flex-wrap items-center gap-3.5 border-t border-[#EFE5DD]">
                     {venue.isImported ? (
                       <Link
-                        href={`/f/${venue.slug}`}
+                        href={adresProfilu}
                         className="text-[15px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-[10px] px-5 py-2.5 hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-transparent"
                       >
                         Zobacz wpis / Przejmij profil
                       </Link>
                     ) : (
                       <Link
-                        href={`/f/${venue.slug}`}
+                        href={adresProfilu}
                         className="text-[15px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-[10px] px-5 py-2.5 hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-transparent"
                       >
                         Zapytaj o ofertę
@@ -248,7 +277,7 @@ export function LokaleScreen({
                     )}
                     <button
                       type="button"
-                      onClick={() => toggleShortlist(venue.name)}
+                      onClick={() => toggleShortlist({ slug: venue.slug, nazwa: venue.name })}
                       className={`text-[15px] bg-transparent border-0 border-b pb-0.5 cursor-pointer transition-colors ${
                         isShortlisted
                           ? "text-[#3F5142] font-semibold border-[#3F5142]"
@@ -284,7 +313,7 @@ export function LokaleScreen({
               Nie widzisz tego, czego szukasz? Opisz swoją uroczystość, a firmy zgłoszą się same.
             </p>
             <Link
-              href="/dodaj-zlecenie"
+              href={adresZleceniaZKontekstem}
               className="inline-block text-[15px] font-semibold text-[#241C2B] bg-white border-[1.5px] border-[#241C2B] rounded-[10px] px-6 py-3"
             >
               Dodaj zlecenie
@@ -302,13 +331,13 @@ export function LokaleScreen({
               firma widzi Twoje dane kontaktowe.
             </p>
             <div className="flex gap-2 flex-wrap">
-              {shortlist.map((name) => (
+              {shortlist.map((pozycja) => (
                 <span
-                  key={name}
-                  title={name}
+                  key={pozycja.slug}
+                  title={pozycja.nazwa}
                   className="w-11 h-11 rounded-[10px] bg-[#E4D9CF] border border-[#241C2B]/20 flex items-center justify-center font-bold text-[12px] text-[#241C2B]"
                 >
-                  {name.charAt(0)}
+                  {pozycja.nazwa.charAt(0)}
                 </span>
               ))}
               {Array.from(
@@ -322,22 +351,9 @@ export function LokaleScreen({
               ))}
             </div>
             {shortlist.length > 0 && (
-              /*
-               * Prowadzi do zlecenia, nie do formularza jednego lokalu.
-               *
-               * Stał tu adres `/f/dwor-pod-lipami/zapytanie`, czyli zapytanie
-               * do wpisu przykładowego, wpisany na sztywno jeszcze w prototypie.
-               * Po usunięciu atrap ten adres oddaje 404, a przycisk pokazuje
-               * się dopiero wtedy, gdy ktoś odłożył lokal na bok, więc trafiłby
-               * w niego pierwszy prawdziwy zainteresowany klient.
-               *
-               * Zlecenie jest poprawnym celem także merytorycznie: krótka lista
-               * ma kilka obiektów, a zapytanie do jednego z nich nie jest
-               * zapytaniem do listy.
-               */
               <Link
-                href="/dodaj-zlecenie"
-                className="mt-3.5 w-full text-[14px] font-semibold text-[#241C2B] bg-white border border-[#241C2B] rounded-[8px] py-2 cursor-pointer hover:bg-[#241C2B] hover:text-white transition-colors"
+                href={adresKrotkiejListy}
+                className="mt-3.5 block text-center w-full text-[14px] font-semibold text-[#241C2B] bg-white border border-[#241C2B] rounded-[8px] py-2.5 cursor-pointer hover:bg-[#241C2B] hover:text-white transition-colors"
               >
                 Wyślij zapytanie do listy ({shortlist.length})
               </Link>
@@ -358,7 +374,7 @@ export function LokaleScreen({
           </p>
         </div>
         <Link
-          href="/dodaj-zlecenie"
+          href={adresZleceniaZKontekstem}
           className="shrink-0 text-[16px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors border-0 rounded-[12px] px-8 py-4 cursor-pointer"
         >
           Wystaw zlecenie

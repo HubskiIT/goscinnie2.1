@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { FormularzZapytania } from "@/components/FormularzZapytania";
+import {
+  type DomyslneWartosciZapytania,
+  FormularzZapytania,
+} from "@/components/FormularzZapytania";
 
 interface ZapytanieScreenProps {
   firma: {
@@ -11,9 +14,10 @@ interface ZapytanieScreenProps {
     powiat: string;
   };
   zalogowany: boolean;
+  domyslneZapytanie?: DomyslneWartosciZapytania;
 }
 
-export function ZapytanieScreen({ firma, zalogowany }: ZapytanieScreenProps) {
+export function ZapytanieScreen({ firma, zalogowany, domyslneZapytanie }: ZapytanieScreenProps) {
   return (
     <div className="w-full max-w-[1440px] mx-auto bg-[#FBF7F4] text-[#241C2B] flex flex-col min-h-screen">
       <section className="grow px-6 sm:px-12 md:px-[130px] pt-12 pb-16 max-w-[920px]">
@@ -41,6 +45,7 @@ export function ZapytanieScreen({ firma, zalogowany }: ZapytanieScreenProps) {
             firma={{ slug: firma.slug, nazwa: firma.nazwa }}
             zalogowany={zalogowany}
             adresPowrotu={`/f/${firma.slug}/zapytanie`}
+            domyslneWartosci={domyslneZapytanie}
           />
         </div>
       </section>

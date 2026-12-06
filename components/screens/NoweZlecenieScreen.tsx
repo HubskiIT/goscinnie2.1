@@ -5,10 +5,11 @@ import { useActionState, useEffect, useState } from "react";
 import { BladPola, idBledu, maBlad } from "@/components/BladPola";
 import { KomunikatFormularza } from "@/components/KomunikatFormularza";
 import { PoleMiejscowosci } from "@/components/PoleMiejscowosci";
-import { PytaniaPomocnicze, type PytaniePomocnicze } from "@/components/PytaniaPomocnicze";
+import { PytaniaPomocnicze } from "@/components/PytaniaPomocnicze";
 import { MAKS_ZNAKOW_INNEJ_OKAZJI, OKAZJA_INNA, OKAZJE } from "@/content/okazje";
 import { dodajZlecenie } from "@/lib/akcje/zlecenia";
 import { STAN_POCZATKOWY, wartoscPola } from "@/lib/formularze";
+import { pobierzPytaniaDlaOkazji } from "@/lib/pytania-okazji";
 import { TRASY } from "@/lib/trasy";
 
 /**
@@ -79,42 +80,22 @@ const KLASA_POLA =
   "text-[16px] text-[#241C2B] bg-white border-[1.5px] border-[#D9CCC2] rounded-[10px] p-3.5 w-full box-border";
 const KLASA_ETYKIETY = "text-[14px] font-semibold text-[#3E3344]";
 
-const PYTANIA_ZLECENIA: readonly PytaniePomocnicze[] = [
-  {
-    klucz: "kogo",
-    etykieta: "Kogo szukasz",
-    opcje: [
-      "Lokal / sala",
-      "DJ / zespół",
-      "Fotograf / wideo",
-      "Catering",
-      "Dekoracje",
-      "Kompleksowo",
-    ],
-  },
-  {
-    klucz: "nocleg",
-    etykieta: "Nocleg dla gości",
-    opcje: ["Niepotrzebny", "Dla części gości", "Dla wszystkich"],
-  },
-  {
-    klucz: "styl",
-    etykieta: "Charakter przyjęcia",
-    opcje: ["Klasyczne", "Boho / rustykalne", "Kameralne / rodzinne", "Firmowe / formalne"],
-  },
-  {
-    klucz: "alkohol",
-    etykieta: "Alkohol i tort",
-    opcje: ["Po stronie lokalu", "Własny alkohol", "Własny tort"],
-  },
-];
+export interface DomyslneWartosciZlecenia {
+  miejscowosc?: string;
+  cityId?: string;
+  liczbaOsob?: string;
+  dataWydarzenia?: string;
+  opis?: string;
+}
 
 export function NoweZlecenieScreen({
   zalogowany,
   domyslnaOkazja = "",
+  domyslneWartosci,
 }: {
   zalogowany: boolean;
   domyslnaOkazja?: string;
+  domyslneWartosci?: DomyslneWartosciZlecenia;
 }) {
   const [stan, akcja, czeka] = useActionState(dodajZlecenie, STAN_POCZATKOWY);
   const [szkic, setSzkic] = useState<Szkic>({});
@@ -126,9 +107,17 @@ export function NoweZlecenieScreen({
     setSzkicZaladowany(true);
   }, []);
 
-  /** Wartość pola: najpierw to, co odesłała nieudana walidacja, potem szkic. */
-  const wartosc = (pole: (typeof POLA_SZKICU)[number]): string =>
-    wartoscPola(stan, pole) || (szkic[pole] ?? "");
+  /** Wartość pola: najpierw nieudana walidacja, potem szkic, na końcu kontekst z adresu. */
+  const wartosc = (pole: (typeof POLA_SZKICU)[number]): string => {
+    const zWalidacjiLubSzkicu = wartoscPola(stan, pole) || (szkic[pole] ?? "");
+    if (zWalidacjiLubSzkicu) return zWalidacjiLubSzkicu;
+    if (pole === "miejscowosc") return domyslneWartosci?.miejscowosc ?? "";
+    if (pole === "cityId") return domyslneWartosci?.cityId ?? "";
+    if (pole === "liczbaOsob") return domyslneWartosci?.liczbaOsob ?? "";
+    if (pole === "dataWydarzenia") return domyslneWartosci?.dataWydarzenia ?? "";
+    if (pole === "opis") return domyslneWartosci?.opis ?? "";
+    return "";
+  };
 
   /*
    * Okazja wybrana ręcznie w tej sesji, albo `null`, dopóki człowiek nic
@@ -320,7 +309,7 @@ export function NoweZlecenieScreen({
               <PytaniaPomocnicze
                 tytul="Pytania pomocnicze dla wykonawców (opcjonalnie)"
                 opis="Zaznacz kilka opcji — dopiszą się do opisu i pomogą firmom lepiej dopasować ofertę."
-                pytania={PYTANIA_ZLECENIA}
+                pytania={pobierzPytaniaDlaOkazji(wybranaOkazja)}
                 onDopisz={dopiszDoOpisuZlecenia}
               />
 
