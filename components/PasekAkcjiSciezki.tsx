@@ -37,12 +37,7 @@ export function PasekAkcjiSciezki() {
 
   if (sciezka.startsWith("/lokale") || sciezka.startsWith("/okazje")) {
     if (lista.length === 0) {
-      return (
-        <PasekAkcji
-          fakt="Odkładaj obiekty na krótką listę i zapytaj wszystkie naraz."
-          glowna={{ etykieta: "Wystaw zlecenie", adres: "/dodaj-zlecenie" }}
-        />
-      );
+      return <PasekAkcji glowna={{ etykieta: "Wystaw zlecenie", adres: "/dodaj-zlecenie" }} />;
     }
     return (
       <PasekAkcji
@@ -50,7 +45,7 @@ export function PasekAkcjiSciezki() {
           <>
             <span className="font-bold text-[#241C2B]">Krótka lista: {lista.length}</span>
             <br />
-            Jedno zapytanie do wszystkich naraz.
+            Zapytaj wszystkie naraz.
           </>
         }
         glowna={{ etykieta: `Wyślij zapytanie (${lista.length})`, adres: "/dodaj-zlecenie" }}
@@ -59,12 +54,7 @@ export function PasekAkcjiSciezki() {
   }
 
   if (sciezka.startsWith("/uslugodawcy")) {
-    return (
-      <PasekAkcji
-        fakt="Nie chcesz obdzwaniać? Opisz wydarzenie raz."
-        glowna={{ etykieta: "Wystaw zlecenie", adres: "/dodaj-zlecenie" }}
-      />
-    );
+    return <PasekAkcji glowna={{ etykieta: "Wystaw zlecenie", adres: "/dodaj-zlecenie" }} />;
   }
 
   return null;

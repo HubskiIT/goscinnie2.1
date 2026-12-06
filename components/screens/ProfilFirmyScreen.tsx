@@ -288,15 +288,15 @@ export function ProfilFirmyScreen({
         </main>
 
         {/*
-         * Na telefonie kolumna boczna idzie od dolu: najpierw "Zapytaj
-         * o termin", potem kontakt. Wczesniej numer telefonu lokalu stal
-         * na ekranie 1,7, a formularz zapytania dopiero na 2,1, wiec
-         * oddawalismy ruch na zewnatrz, zanim pokazalismy wlasny kanal.
-         * Na szerokim ekranie obie karty widac naraz, wiec kolejnosc
-         * wraca do naturalnej.
+         * "Zapytaj o termin" stoi przed kontaktem, na kazdej szerokosci.
+         *
+         * Wczesniej numer telefonu lokalu byl na telefonie na ekranie 1,7,
+         * a formularz zapytania dopiero na 2,1: oddawalismy ruch na zewnatrz,
+         * zanim pokazalismy wlasny kanal. Kolejnosc jest zmieniona w DOM,
+         * nie klasa `flex-col-reverse`, zeby czytnik ekranu i klawisz Tab
+         * szly tak samo jak oko.
          */}
-        <aside className="w-full lg:w-[360px] shrink-0 flex flex-col-reverse lg:flex-col gap-5">
-          {firma.kontakt ? <PanelKontaktu kontakt={firma.kontakt} /> : null}
+        <aside className="w-full lg:w-[360px] shrink-0 flex flex-col gap-5">
           <div className="border border-[#E2D5CA] rounded-[20px] bg-white p-6">
             <h2 className="m-0 mb-2 font-fraunces font-medium text-[22px]">Zapytaj o termin</h2>
             <p className="m-0 mb-5 text-[15px] leading-[1.6] text-[#6A5C70]">
@@ -332,6 +332,7 @@ export function ProfilFirmyScreen({
           </div>
 
           {wezwanieDoPrzejecia && <PrzejmijProfilBox slug={firma.slug} nazwaFirmy={firma.nazwa} />}
+          {firma.kontakt ? <PanelKontaktu kontakt={firma.kontakt} /> : null}
         </aside>
       </div>
       <PasekAkcjiLokalu
