@@ -153,6 +153,22 @@ describe("tylko lokal dodaje imprezę", () => {
 
     expect(wynik.ok).toBe(false);
   });
+
+  it("odrzuca okazje prywatne takie jak stypa lub wesele w sekcji imprez", async () => {
+    const widz = await widzFirmy(await firmaORodzaju("venue"));
+    const przed = await db.select({ id: events.id }).from(events);
+
+    for (const zakazana of ["stypa", "wesele", "komunia", "chrzciny"]) {
+      const wynik = await utworzImpreze(widz, widz.companyId, {
+        ...nowaImpreza(`Test: ${zakazana}`),
+        okazja: zakazana,
+      });
+      expect(wynik).toEqual({ ok: false, powod: "nieznana-okazja" });
+    }
+
+    const po = await db.select({ id: events.id }).from(events);
+    expect(po).toHaveLength(przed.length);
+  });
 });
 
 describe("widoczność zapowiedzi", () => {

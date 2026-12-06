@@ -12,7 +12,12 @@
  * - **miejscowości**. Impreza odbywa się w lokalu i dziedziczy jego miejsce.
  */
 import { z } from "zod";
-import { MAKS_ZNAKOW_INNEJ_OKAZJI, MIN_ZNAKOW_INNEJ_OKAZJI, OKAZJA_INNA } from "@/content/okazje";
+import {
+  czyOkazjaImprezyOtwartej,
+  MAKS_ZNAKOW_INNEJ_OKAZJI,
+  MIN_ZNAKOW_INNEJ_OKAZJI,
+  OKAZJA_INNA,
+} from "@/content/okazje";
 import { kwotaZlotowkiOpcjonalna } from "@/lib/validators/kwoty";
 
 /** Jak daleko w przód wolno zapowiedzieć imprezę. */
@@ -32,7 +37,11 @@ export const daneNowejImprezy = z
       .trim()
       .min(1, "Wybierz okazję.")
       .max(64)
-      .regex(/^[a-z0-9-]+$/, "Nieprawidłowa okazja."),
+      .regex(/^[a-z0-9-]+$/, "Nieprawidłowa okazja.")
+      .refine(
+        czyOkazjaImprezyOtwartej,
+        "W sekcji Imprezy można publikować wyłącznie wydarzenia otwarte (np. sylwester, andrzejki, wigilia firmowa lub inna impreza z wejściówką).",
+      ),
 
     innaOkazja: z.preprocess((wartosc) => {
       if (typeof wartosc !== "string") return null;

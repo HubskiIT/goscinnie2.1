@@ -11,7 +11,7 @@
  * przeszłoby tam, utknęłoby w panelu ze zgodą, której nie da się użyć.
  */
 import { z } from "zod";
-import { OKAZJA_INNA } from "@/content/okazje";
+import { czyOkazjaImprezyOtwartej, OKAZJA_INNA } from "@/content/okazje";
 import { czyRodzajLokalu } from "@/content/rodzaje-lokali";
 import { MAKS_ZDJEC } from "@/lib/zdjecia/granice";
 
@@ -158,6 +158,11 @@ export const daneNowegoPozyskania = z
   // Pozyskanie nie ma pola na własną nazwę okazji, a „inna” jej wymaga.
   .refine((d) => d.okazja !== OKAZJA_INNA.slug, {
     message: "Wybierz konkretną okazję. „Inna” nie jest tu obsługiwana.",
+    path: ["okazja"],
+  })
+  .refine((d) => d.okazja === null || czyOkazjaImprezyOtwartej(d.okazja), {
+    message:
+      "Do imprez otwartych pasują wyłącznie okazje biletowane (np. sylwester, andrzejki, wigilia firmowa).",
     path: ["okazja"],
   })
   .refine(

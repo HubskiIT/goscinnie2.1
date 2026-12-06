@@ -8,7 +8,7 @@ import { KomunikatFormularza } from "@/components/KomunikatFormularza";
 import { PoleMiejscowosci } from "@/components/PoleMiejscowosci";
 import { dataDluga } from "@/content/format";
 import { pobierzKategorie } from "@/content/kategorie";
-import { OKAZJA_INNA, OKAZJE } from "@/content/okazje";
+import { OKAZJA_INNA, OKAZJE, OKAZJE_IMPREZ } from "@/content/okazje";
 import { pobierzRodzajeLokali } from "@/content/rodzaje-lokali";
 import {
   dodajImprezeModeratora,
@@ -108,7 +108,7 @@ export function ModeracjaScreen({ pozycje, statystyki, firmy, przejecia }: Moder
   const [edytowanaFirmaId, setEdytowanaFirmaId] = useState<string | null>(null);
   const [szukajFirmy, setSzukajFirmy] = useState("");
   const [filtrStatusu, setFiltrStatusu] = useState<string>("wszystkie");
-  const [okazjaImprezy, setOkazjaImprezy] = useState<string>(OKAZJE[0]?.slug ?? "sylwester");
+  const [okazjaImprezy, setOkazjaImprezy] = useState<string>(OKAZJE_IMPREZ[0]?.slug ?? "sylwester");
   const [wstepImprezy, setWstepImprezy] = useState("");
   /*
    * Wysyłka przez `onSubmit`, nie `action`: React po akcji czyści formularz
@@ -912,11 +912,12 @@ export function ModeracjaScreen({ pozycje, statystyki, firmy, przejecia }: Moder
                       onChange={(e) => setOkazjaImprezy(e.target.value)}
                       className={KLASA_POLA}
                     >
-                      {OKAZJE.map((o) => (
+                      {OKAZJE_IMPREZ.map((o) => (
                         <option key={o.slug} value={o.slug}>
                           {o.nazwa}
                         </option>
                       ))}
+                      <option value={OKAZJA_INNA.slug}>{OKAZJA_INNA.nazwa}</option>
                     </select>
                   </div>
 
