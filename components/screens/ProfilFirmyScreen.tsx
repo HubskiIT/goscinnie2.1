@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PasekAkcjiLokalu } from "@/components/PasekAkcjiLokalu";
 import { PodgladZdjec, ZdjecieDoPowiekszenia } from "@/components/PodgladZdjec";
 import { PrzejmijProfilBox } from "@/components/PrzejmijProfilBox";
 import { UdostepnijPrzycisk } from "@/components/UdostepnijPrzycisk";
@@ -325,6 +326,11 @@ export function ProfilFirmyScreen({
           {wezwanieDoPrzejecia && <PrzejmijProfilBox slug={firma.slug} nazwaFirmy={firma.nazwa} />}
         </aside>
       </div>
+      <PasekAkcjiLokalu
+        nazwa={firma.nazwa}
+        slug={firma.slug}
+        cena={firma.cenaOd === null ? null : `od ${zlote(firma.cenaOd)}`}
+      />
     </div>
   );
 }
