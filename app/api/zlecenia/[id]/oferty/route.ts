@@ -13,10 +13,18 @@
  *   429  wyczerpany limit ofert w planie
  */
 import { NextResponse } from "next/server";
+import { zlote } from "@/content/format";
+import { adresAplikacji } from "@/lib/adres";
 import { odpowiedzNaOdmowe } from "@/lib/api/odmowy";
 import { widzWKontekscieZlecenia, widzZZadania } from "@/lib/auth/widz";
-import { pobierzOfertyZlecenia, zlozOferte } from "@/lib/db/queries/bids";
+import {
+  pobierzOfertyZlecenia,
+  pobierzPowiadomienieONowejOfercie,
+  zlozOferte,
+} from "@/lib/db/queries/bids";
 import { autorZlecenia } from "@/lib/db/queries/requests";
+import { pobierzNadawce } from "@/lib/poczta";
+import { nowaOfertaDlaKlienta } from "@/lib/poczta/szablony";
 import { daneOferty, identyfikator } from "@/lib/validators/oferty";
 
 export async function POST(
@@ -54,6 +62,26 @@ export async function POST(
     });
 
     if (!wynik.ok) return odpowiedzNaOdmowe(wynik.powod);
+
+    try {
+      const powiadomienie = await pobierzPowiadomienieONowejOfercie(widz, wynik.dane.id);
+      if (powiadomienie) {
+        const nadawca = await pobierzNadawce();
+        await nadawca.wyslij(
+          nowaOfertaDlaKlienta({
+            do: powiadomienie.autorEmail,
+            nazwaFirmy: powiadomienie.nazwaFirmy,
+            okazja: powiadomienie.okazja,
+            cenaZlote: zlote(powiadomienie.cena),
+            wiadomosc: powiadomienie.wiadomosc,
+            adresZlecenia: `${adresAplikacji()}/zlecenia/${powiadomienie.requestId}`,
+          }),
+        );
+      }
+    } catch {
+      // Awaria poczty nie cofa przyjętej oferty.
+    }
+
     return NextResponse.json({ oferta: wynik.dane }, { status: 201 });
   } catch (blad) {
     console.error("POST /api/zlecenia/:id/oferty", blad);

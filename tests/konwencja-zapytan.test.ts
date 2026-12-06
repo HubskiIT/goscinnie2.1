@@ -16,6 +16,7 @@
  * poza wzorzec i powinien to omówić, a nie przemycić.
  */
 import { describe, expect, it } from "vitest";
+import * as zapytaniaAutomatyzacji from "@/lib/db/queries/automatyzacja";
 import * as zapytaniaOfert from "@/lib/db/queries/bids";
 import * as zapytaniaFirm from "@/lib/db/queries/firmy";
 import * as zapytaniaImprez from "@/lib/db/queries/imprezy";
@@ -92,6 +93,7 @@ const MODULY: Array<[string, Record<string, unknown>]> = [
   ["szczegoly", zapytaniaSzczegolow],
   ["imprezy", zapytaniaImprez],
   ["zapytania", zapytaniaZapytan],
+  ["automatyzacja", zapytaniaAutomatyzacji],
 ];
 
 function funkcyjneEksporty(): Array<[string, DowolneZapytanie]> {

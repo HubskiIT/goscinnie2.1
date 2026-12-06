@@ -9,6 +9,7 @@ export const TRASY = {
   uslugodawcy: "/uslugodawcy",
   zlecenia: "/zlecenia",
   dodajZlecenie: "/dodaj-zlecenie",
+  krotkaLista: "/krotka-lista",
   imprezy: "/imprezy",
   dlaFirm: "/dla-firm",
   cennik: "/cennik",

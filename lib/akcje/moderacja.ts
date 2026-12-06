@@ -28,10 +28,11 @@ import {
   utworzZlecenieModeratora,
   zmienStatusFirmyModerator,
 } from "@/lib/db/queries/moderacja";
+import { pobierzDopasowaneFirmyDoZlecenia } from "@/lib/db/queries/requests";
 import { dodajZdjecieModeratora } from "@/lib/db/queries/zdjecia";
 import { bledyZod, type StanFormularza } from "@/lib/formularze";
 import { pobierzNadawce } from "@/lib/poczta";
-import { decyzjaModeracjiWpisu } from "@/lib/poczta/szablony";
+import { decyzjaModeracjiWpisu, noweZlecenieDlaFirmy } from "@/lib/poczta/szablony";
 import { KONTAKT_EMAIL } from "@/lib/serwis";
 import {
   daneDecyzjiModeracji,
@@ -94,14 +95,32 @@ export async function rozstrzygnijZgloszenie(
 
   try {
     const nadawca = await pobierzNadawce();
+    const baza = adresAplikacji();
+    const docelowyPanel = wpis.subjectKind === "request" ? `${baza}/moje` : `${baza}/panel`;
     await nadawca.wyslij(
-      decyzjaModeracjiWpisu(
-        adresat.dane.email,
-        adresat.dane.nazwaFirmy,
-        decyzja,
-        `${adresAplikacji()}/panel`,
-      ),
+      decyzjaModeracjiWpisu(adresat.dane.email, adresat.dane.nazwaFirmy, decyzja, docelowyPanel),
     );
+
+    if (decyzja.rodzaj === "zgoda" && wpis.subjectKind === "request") {
+      const dopasowanie = await pobierzDopasowaneFirmyDoZlecenia(widz, wpis.subjectId, 35);
+      if (dopasowanie && dopasowanie.emails.length > 0) {
+        const adresZlecenia = `${baza}/zlecenia/${wpis.subjectId}`;
+        await Promise.allSettled(
+          dopasowanie.emails.map((email) =>
+            nadawca.wyslij(
+              noweZlecenieDlaFirmy({
+                do: email,
+                okazja: dopasowanie.okazja,
+                liczbaOsob: dopasowanie.liczbaOsob,
+                dataWydarzenia: dopasowanie.dataWydarzenia,
+                okolica: dopasowanie.okolica,
+                adresZlecenia,
+              }),
+            ),
+          ),
+        );
+      }
+    }
   } catch {
     /*
      * Awaria poczty nie cofa decyzji. Właściciel i tak zobaczy stan wpisu

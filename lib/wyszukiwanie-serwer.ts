@@ -92,3 +92,33 @@ export function wyszukajLokale(
     );
   });
 }
+
+const PROMIENIE_ZAPASOWE_KM = [25, 50, 100] as const;
+
+/**
+ * Wyszukiwanie z automatycznym poszerzeniem promienia, gdy w wybranym
+ * zasięgu wokół miejscowości nie ma jeszcze żadnego obiektu.
+ *
+ * Klient szukający w małej gminie z promieniem „tylko tu” albo „10 km”
+ * dostaje od razu najbliższe dostępne obiekty wraz z informacją o poszerzeniu,
+ * zamiast pustej strony.
+ */
+export function wyszukajLokaleZPoszerzeniem(
+  kryteria: KryteriaLokali,
+  zBazy: readonly Lokal[] = [],
+): { lokale: readonly Lokal[]; poszerzonyPromienKm: number | null } {
+  const dokladne = wyszukajLokale(kryteria, zBazy);
+  if (dokladne.length > 0 || kryteria.miejscowosc === null) {
+    return { lokale: dokladne, poszerzonyPromienKm: null };
+  }
+
+  for (const zapasowyKm of PROMIENIE_ZAPASOWE_KM) {
+    if (zapasowyKm <= kryteria.promienKm) continue;
+    const szersze = wyszukajLokale({ ...kryteria, promienKm: zapasowyKm }, zBazy);
+    if (szersze.length > 0) {
+      return { lokale: szersze, poszerzonyPromienKm: zapasowyKm };
+    }
+  }
+
+  return { lokale: dokladne, poszerzonyPromienKm: null };
+}

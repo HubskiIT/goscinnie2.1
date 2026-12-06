@@ -9,10 +9,17 @@
  * nadal nie mają kontaktu i nie dostaną go w przyszłości.
  */
 import { NextResponse } from "next/server";
+import { adresAplikacji } from "@/lib/adres";
 import { odpowiedzNaOdmowe } from "@/lib/api/odmowy";
 import { widzWKontekscieZlecenia, widzZZadania } from "@/lib/auth/widz";
-import { dodajDoKrotkiejListy, zlecenieOferty } from "@/lib/db/queries/bids";
+import {
+  dodajDoKrotkiejListy,
+  pobierzPowiadomienieOKrotkiejLiscie,
+  zlecenieOferty,
+} from "@/lib/db/queries/bids";
 import { autorZlecenia } from "@/lib/db/queries/requests";
+import { pobierzNadawce } from "@/lib/poczta";
+import { odblokowanoKontaktDlaFirmy } from "@/lib/poczta/szablony";
 import { identyfikator } from "@/lib/validators/oferty";
 
 export async function POST(
@@ -37,6 +44,28 @@ export async function POST(
 
     const wynik = await dodajDoKrotkiejListy(widz, idOferty.data);
     if (!wynik.ok) return odpowiedzNaOdmowe(wynik.powod);
+
+    if (wynik.dane.nowoDodana) {
+      try {
+        const powiadomienie = await pobierzPowiadomienieOKrotkiejLiscie(widz, idOferty.data);
+        if (powiadomienie) {
+          const nadawca = await pobierzNadawce();
+          await nadawca.wyslij(
+            odblokowanoKontaktDlaFirmy({
+              do: powiadomienie.wlascicielFirmyEmail,
+              nazwaFirmy: powiadomienie.nazwaFirmy,
+              okazja: powiadomienie.okazja,
+              imieKlienta: powiadomienie.imieKlienta,
+              emailKlienta: powiadomienie.emailKlienta,
+              telefonKlienta: powiadomienie.telefonKlienta,
+              adresZlecenia: `${adresAplikacji()}/zlecenia/${powiadomienie.requestId}`,
+            }),
+          );
+        }
+      } catch {
+        // Awaria poczty nie cofa dodania oferty do krótkiej listy.
+      }
+    }
 
     return NextResponse.json({ naKrotkiejLiscie: true });
   } catch (blad) {

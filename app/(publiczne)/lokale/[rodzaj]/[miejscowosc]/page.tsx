@@ -9,7 +9,7 @@ import { metadaneStrony } from "@/lib/metadane";
 import { listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
 import { lokaleWg, TRASY, firma as trasaFirmy } from "@/lib/trasy";
 import type { KryteriaLokali } from "@/lib/wyszukiwanie";
-import { wyszukajLokale } from "@/lib/wyszukiwanie-serwer";
+import { wyszukajLokaleZPoszerzeniem } from "@/lib/wyszukiwanie-serwer";
 
 interface Props {
   params: Promise<{ rodzaj: string; miejscowosc: string }>;
@@ -41,7 +41,7 @@ export default async function Strona({ params }: Props) {
   };
   // Katalog z pamięci podręcznej, jak na /lokale: jest jednakowy dla każdego widza.
   const zBazy = await pobierzPubliczneLokale();
-  const znalezione = wyszukajLokale(kryteria, zBazy);
+  const { lokale: znalezione, poszerzonyPromienKm } = wyszukajLokaleZPoszerzeniem(kryteria, zBazy);
   const nazwaListy = `${rodzaj.nazwaMnoga}: ${kryteria.miejscowosc}`;
   const jsonLd = [
     okruszkiJsonLd([
@@ -71,6 +71,7 @@ export default async function Strona({ params }: Props) {
         wszystkich={znalezione.length}
         adresWiecej={null}
         kryteria={kryteria}
+        poszerzonyPromienKm={poszerzonyPromienKm}
         okolica={kryteria.miejscowosc}
       />
     </>
