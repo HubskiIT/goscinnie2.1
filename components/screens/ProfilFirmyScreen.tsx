@@ -287,7 +287,15 @@ export function ProfilFirmyScreen({
           </PodgladZdjec>
         </main>
 
-        <aside className="w-full lg:w-[360px] shrink-0 flex flex-col gap-5">
+        {/*
+         * Na telefonie kolumna boczna idzie od dolu: najpierw "Zapytaj
+         * o termin", potem kontakt. Wczesniej numer telefonu lokalu stal
+         * na ekranie 1,7, a formularz zapytania dopiero na 2,1, wiec
+         * oddawalismy ruch na zewnatrz, zanim pokazalismy wlasny kanal.
+         * Na szerokim ekranie obie karty widac naraz, wiec kolejnosc
+         * wraca do naturalnej.
+         */}
+        <aside className="w-full lg:w-[360px] shrink-0 flex flex-col-reverse lg:flex-col gap-5">
           {firma.kontakt ? <PanelKontaktu kontakt={firma.kontakt} /> : null}
           <div className="border border-[#E2D5CA] rounded-[20px] bg-white p-6">
             <h2 className="m-0 mb-2 font-fraunces font-medium text-[22px]">Zapytaj o termin</h2>
