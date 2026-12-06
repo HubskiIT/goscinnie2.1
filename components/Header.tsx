@@ -77,17 +77,6 @@ export function Header({
           </div>
         </header>
 
-        {/* Floating mobile drawer button for quick access on small screens */}
-        <button
-          type="button"
-          onClick={() => setIsMobileMenuOpen(true)}
-          className="lg:hidden fixed bottom-20 right-4 z-40 bg-[#241C2B] hover:bg-[#3E3344] text-white shadow-xl rounded-full pl-3.5 pr-4 py-2.5 flex items-center gap-2 border border-[#4A3D50] cursor-pointer transition-transform active:scale-95"
-          aria-label="Wysuń pasek boczny"
-        >
-          <Menu className="w-4 h-4 text-[#F0A62E]" />
-          <span className="text-[13px] font-bold">Menu</span>
-        </button>
-
         <MobileSidebar
           isOpen={isMobileMenuOpen}
           onClose={() => setIsMobileMenuOpen(false)}
@@ -189,17 +178,6 @@ export function Header({
           </div>
         </header>
 
-        {/* Floating mobile drawer button for quick access on small screens */}
-        <button
-          type="button"
-          onClick={() => setIsMobileMenuOpen(true)}
-          className="lg:hidden fixed bottom-20 right-4 z-40 bg-[#241C2B] hover:bg-[#3E3344] text-white shadow-xl rounded-full pl-3.5 pr-4 py-2.5 flex items-center gap-2 border border-[#4A3D50] cursor-pointer transition-transform active:scale-95"
-          aria-label="Wysuń pasek boczny"
-        >
-          <Menu className="w-4 h-4 text-[#F0A62E]" />
-          <span className="text-[13px] font-bold">Menu</span>
-        </button>
-
         <MobileSidebar
           isOpen={isMobileMenuOpen}
           onClose={() => setIsMobileMenuOpen(false)}
@@ -288,17 +266,6 @@ export function Header({
             </button>
           </div>
         </header>
-
-        {/* Floating mobile drawer button for quick access on small screens */}
-        <button
-          type="button"
-          onClick={() => setIsMobileMenuOpen(true)}
-          className="lg:hidden fixed bottom-20 right-4 z-40 bg-[#241C2B] hover:bg-[#3E3344] text-white shadow-xl rounded-full pl-3.5 pr-4 py-2.5 flex items-center gap-2 border border-[#4A3D50] cursor-pointer transition-transform active:scale-95"
-          aria-label="Wysuń pasek boczny"
-        >
-          <Menu className="w-4 h-4 text-[#F0A62E]" />
-          <span className="text-[13px] font-bold">Menu</span>
-        </button>
 
         <MobileSidebar
           isOpen={isMobileMenuOpen}
@@ -464,17 +431,6 @@ export function Header({
           </button>
         </div>
       </header>
-
-      {/* Floating mobile drawer button for quick access on small screens */}
-      <button
-        type="button"
-        onClick={() => setIsMobileMenuOpen(true)}
-        className="lg:hidden fixed bottom-20 right-4 z-40 bg-[#241C2B] hover:bg-[#3E3344] text-white shadow-xl rounded-full pl-3.5 pr-4 py-2.5 flex items-center gap-2 border border-[#4A3D50] cursor-pointer transition-transform active:scale-95"
-        aria-label="Wysuń pasek boczny"
-      >
-        <Menu className="w-4 h-4 text-[#F0A62E]" />
-        <span className="text-[13px] font-bold">Menu</span>
-      </button>
 
       <MobileSidebar
         isOpen={isMobileMenuOpen}

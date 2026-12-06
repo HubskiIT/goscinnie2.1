@@ -13,7 +13,7 @@ export function Footer({ dark }: FooterProps) {
   const ciemna = dark ?? sciezka === "/";
   if (ciemna) {
     return (
-      <footer className="grow shrink-0 box-border px-8 md:px-[130px] py-[62px] bg-[#241C2B] text-[#D5C7D0] flex flex-col md:flex-row gap-12 md:gap-[90px]">
+      <footer className="grow shrink-0 box-border px-5 sm:px-8 md:px-[130px] pt-8 pb-[88px] sm:py-[62px] bg-[#241C2B] text-[#D5C7D0] flex flex-col md:flex-row gap-12 md:gap-[90px]">
         <div className="w-full md:w-[300px] shrink-0">
           <div className="flex items-center gap-2.5 font-fraunces text-[26px] text-[#FBF7F4] mb-3.5 font-semibold">
             <Znak rozmiar={32} naCiemnym />
@@ -24,7 +24,33 @@ export function Footer({ dark }: FooterProps) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-10 grow">
+        {/*
+         * Na telefonie pelna stopka miala 832 px, czyli jeden ekran. Kolumny
+         * nawigacyjne powielaja menu i pasek dolny, wiec od breakpointu sm
+         * w gore pokazujemy je w calosci, a nizej tylko odnosniki prawne.
+         */}
+        <nav aria-label="Informacje prawne" className="sm:hidden flex flex-wrap gap-x-5">
+          <Link
+            href="/regulamin"
+            className="flex items-center min-h-[44px] text-[14px] text-[#D5C7D0] hover:text-white"
+          >
+            Regulamin
+          </Link>
+          <Link
+            href="/polityka-prywatnosci"
+            className="flex items-center min-h-[44px] text-[14px] text-[#D5C7D0] hover:text-white"
+          >
+            Polityka prywatności
+          </Link>
+          <Link
+            href="/kontakt"
+            className="flex items-center min-h-[44px] text-[14px] text-[#D5C7D0] hover:text-white"
+          >
+            Kontakt
+          </Link>
+        </nav>
+
+        <div className="hidden sm:grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-10 grow">
           <div className="flex flex-col gap-2.5">
             <span className="text-[15px] font-bold text-[#FBF7F4]">Szukam</span>
             <Link
@@ -109,7 +135,7 @@ export function Footer({ dark }: FooterProps) {
 
   // Light beige footer
   return (
-    <footer className="shrink-0 box-border px-8 md:px-[130px] pt-[54px] pb-[34px] bg-[#F2E9E2] border-t border-[#E2D5CA]">
+    <footer className="shrink-0 box-border px-5 sm:px-8 md:px-[130px] pt-8 sm:pt-[54px] pb-[88px] sm:pb-[34px] bg-[#F2E9E2] border-t border-[#E2D5CA]">
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 md:gap-10">
         <div>
           <div className="flex items-center gap-2.5 font-fraunces text-[24px] font-semibold text-[#241C2B]">
@@ -122,7 +148,7 @@ export function Footer({ dark }: FooterProps) {
           </p>
         </div>
 
-        <div>
+        <div className="hidden sm:block">
           <div className="text-[13px] font-bold tracking-wider uppercase text-[#55485A] mb-4">
             Dla klientów
           </div>
@@ -152,7 +178,7 @@ export function Footer({ dark }: FooterProps) {
           </Link>
         </div>
 
-        <div>
+        <div className="hidden sm:block">
           <div className="text-[13px] font-bold tracking-wider uppercase text-[#55485A] mb-4">
             Dla firm
           </div>
@@ -190,7 +216,7 @@ export function Footer({ dark }: FooterProps) {
          * miasta, a trasy /lokale/[rodzaj]/[miejscowosc] czekają na wpisy.
          */}
 
-        <div>
+        <div className="hidden sm:block">
           <div className="text-[13px] font-bold tracking-wider uppercase text-[#55485A] mb-4">
             Serwis
           </div>
@@ -215,7 +241,33 @@ export function Footer({ dark }: FooterProps) {
         </div>
       </div>
 
-      <div className="mt-[38px] pt-[22px] border-t border-[#E2D5CA] flex flex-col sm:flex-row justify-between gap-2 text-[13px] text-[#6A5C70]">
+      {/*
+       * Na telefonie pelna stopka miala 832 px, czyli jeden ekran. Kolumny
+       * nawigacyjne powielaja menu i pasek dolny, wiec od breakpointu sm
+       * w gore pokazujemy je w calosci, a nizej tylko odnosniki prawne.
+       */}
+      <nav aria-label="Informacje prawne" className="sm:hidden flex flex-wrap gap-x-5">
+        <Link
+          href="/regulamin"
+          className="flex items-center min-h-[44px] text-[14px] text-[#3E3344] hover:text-[#241C2B]"
+        >
+          Regulamin
+        </Link>
+        <Link
+          href="/polityka-prywatnosci"
+          className="flex items-center min-h-[44px] text-[14px] text-[#3E3344] hover:text-[#241C2B]"
+        >
+          Polityka prywatności
+        </Link>
+        <Link
+          href="/kontakt"
+          className="flex items-center min-h-[44px] text-[14px] text-[#3E3344] hover:text-[#241C2B]"
+        >
+          Kontakt
+        </Link>
+      </nav>
+
+      <div className="mt-6 sm:mt-[38px] pt-[22px] border-t border-[#E2D5CA] flex flex-col sm:flex-row justify-between gap-2 text-[13px] text-[#6A5C70]">
         {/*
          * Obok daty stała notatka „Dwie pozycje bez odnośnika czekają na
          * dokumenty prawne”. To była wiadomość do siebie samego, wystawiona
