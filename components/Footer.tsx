@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-
 import { usePathname } from "next/navigation";
+import { Znak } from "./Znak";
 
 interface FooterProps {
   dark?: boolean;
@@ -15,7 +15,8 @@ export function Footer({ dark }: FooterProps) {
     return (
       <footer className="grow shrink-0 box-border px-8 md:px-[130px] py-[62px] bg-[#241C2B] text-[#D5C7D0] flex flex-col md:flex-row gap-12 md:gap-[90px]">
         <div className="w-full md:w-[300px] shrink-0">
-          <div className="font-fraunces text-[26px] text-[#FBF7F4] mb-3.5 font-semibold">
+          <div className="flex items-center gap-2.5 font-fraunces text-[26px] text-[#FBF7F4] mb-3.5 font-semibold">
+            <Znak rozmiar={32} naCiemnym />
             Gościnnie
           </div>
           <p className="m-0 text-[14px] leading-[1.7]">
@@ -111,7 +112,10 @@ export function Footer({ dark }: FooterProps) {
     <footer className="shrink-0 box-border px-8 md:px-[130px] pt-[54px] pb-[34px] bg-[#F2E9E2] border-t border-[#E2D5CA]">
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 md:gap-10">
         <div>
-          <div className="font-fraunces text-[24px] font-semibold text-[#241C2B]">Gościnnie</div>
+          <div className="flex items-center gap-2.5 font-fraunces text-[24px] font-semibold text-[#241C2B]">
+            <Znak rozmiar={30} />
+            Gościnnie
+          </div>
           <p className="mt-3 mb-0 text-[14px] leading-[1.7] text-[#55485A] max-w-[30ch]">
             Katalog miejsc i usługodawców na każdą okazję oraz giełda zleceń. Klient nie płaci
             nigdy.
