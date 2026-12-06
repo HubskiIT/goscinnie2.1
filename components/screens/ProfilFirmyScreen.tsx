@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FormularzZapytania } from "@/components/FormularzZapytania";
 import { PasekAkcjiLokalu } from "@/components/PasekAkcjiLokalu";
 import { PodgladZdjec, ZdjecieDoPowiekszenia } from "@/components/PodgladZdjec";
 import { PrzejmijProfilBox } from "@/components/PrzejmijProfilBox";
@@ -26,6 +27,8 @@ interface ProfilFirmyScreenProps {
   wezwanieDoPrzejecia?: boolean;
   /** Zapowiedziane imprezy tego lokalu, od najbliższej. */
   imprezy?: readonly ImprezaPubliczna[];
+  /** Czy ktoś jest zalogowany: formularz zapytania wymaga konta. */
+  zalogowany?: boolean;
 }
 
 /**
@@ -46,6 +49,7 @@ export function ProfilFirmyScreen({
   wolneTerminy = [],
   wezwanieDoPrzejecia = false,
   imprezy = [],
+  zalogowany = false,
 }: ProfilFirmyScreenProps) {
   const rodzajLokalu = pobierzRodzajLokalu(firma.kategoria);
   const kategoria = rodzajLokalu ?? pobierzKategorie_(firma.kategoria);
@@ -297,18 +301,27 @@ export function ProfilFirmyScreen({
          * szly tak samo jak oko.
          */}
         <aside className="w-full lg:w-[360px] shrink-0 flex flex-col gap-5">
-          <div className="border border-[#E2D5CA] rounded-[20px] bg-white p-6">
+          <div
+            id="zapytanie"
+            className="border border-[#E2D5CA] rounded-[20px] bg-white p-6 scroll-mt-4"
+          >
             <h2 className="m-0 mb-2 font-fraunces font-medium text-[22px]">Zapytaj o termin</h2>
             <p className="m-0 mb-5 text-[15px] leading-[1.6] text-[#6A5C70]">
               Wyślij bezpłatne zapytanie bezpośrednio do {firma.nazwa}. Zero prowizji.
             </p>
-            <div className="flex flex-col gap-3">
-              <Link
-                href={`/f/${firma.slug}/zapytanie`}
-                className="block text-center text-[15px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors rounded-[12px] px-5 py-3.5"
-              >
-                Zapytaj o termin i wycenę
-              </Link>
+            {/*
+             * Formularz stoi tutaj, a nie za odnośnikiem do /f/slug/zapytanie.
+             * Przekierowanie w środku ścieżki konwersyjnej to przeładowanie
+             * i kolejna okazja do porzucenia. Osobna strona zostaje: trafiają
+             * na nią linki z zewnątrz i wyniki wyszukiwania.
+             */}
+            <FormularzZapytania
+              firma={{ slug: firma.slug, nazwa: firma.nazwa }}
+              zalogowany={zalogowany}
+              kompaktowy
+              adresPowrotu={`/f/${firma.slug}#zapytanie`}
+            />
+            <div className="mt-4">
               <UdostepnijPrzycisk tytul={firma.nazwa} />
             </div>
 
@@ -337,7 +350,6 @@ export function ProfilFirmyScreen({
       </div>
       <PasekAkcjiLokalu
         nazwa={firma.nazwa}
-        slug={firma.slug}
         cena={firma.cenaOd === null ? null : `od ${zlote(firma.cenaOd)}`}
       />
     </div>

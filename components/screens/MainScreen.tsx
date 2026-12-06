@@ -216,12 +216,17 @@ export function MainScreen({
             miejsce i przychodzisz.
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[26px]">
+          {/*
+           * Na telefonie karty ida w bok, nie w dol: szesc kart jedna pod
+           * druga to okolo trzech ekranow przewijania na jednej sekcji.
+           * Nic nie znika, od md w gore wraca siatka.
+           */}
+          <div className="-mx-6 flex snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto px-6 pb-2 sm:scroll-px-12 sm:px-12 md:mx-0 md:grid md:gap-[26px] md:overflow-visible md:px-0 md:pb-0 md:grid-cols-2 lg:grid-cols-3">
             {imprezy.map((impreza) => (
               <Link
                 key={impreza.slug}
                 href={`/imprezy/${impreza.slug}`}
-                className="group border border-[#E2D5CA] rounded-[18px] bg-white overflow-hidden hover:shadow-lg transition-all flex flex-col"
+                className="w-[280px] shrink-0 snap-start md:w-auto md:shrink group border border-[#E2D5CA] rounded-[18px] bg-white overflow-hidden hover:shadow-lg transition-all flex flex-col"
               >
                 <div className="relative h-[190px] overflow-hidden">
                   <ZdjecieFirmy
@@ -309,12 +314,12 @@ export function MainScreen({
         </div>
 
         {lokale.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-[26px]">
+          <div className="-mx-6 flex snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto px-6 pb-2 sm:scroll-px-12 sm:px-12 md:mx-0 md:grid md:gap-[26px] md:overflow-visible md:px-0 md:pb-0 md:grid-cols-3">
             {lokale.map((lokal) => (
               <Link
                 key={lokal.slug}
                 href={`/f/${lokal.slug}`}
-                className="text-left border border-[#E2D5CA] rounded-[16px] overflow-hidden bg-white flex flex-col hover:shadow-lg transition-all"
+                className="w-[280px] shrink-0 snap-start md:w-auto md:shrink text-left border border-[#E2D5CA] rounded-[16px] overflow-hidden bg-white flex flex-col hover:shadow-lg transition-all"
               >
                 <ZdjecieFirmy
                   adres={lokal.zdjecie ?? null}

@@ -5,7 +5,6 @@ import { useKrotkaLista } from "@/hooks/use-krotka-lista";
 
 interface PasekAkcjiLokaluProps {
   nazwa: string;
-  slug: string;
   /** Cena już sformatowana, na przykład „od 650 zł". Bez ceny pasek jej nie pokazuje. */
   cena: string | null;
 }
@@ -15,9 +14,10 @@ interface PasekAkcjiLokaluProps {
  *
  * Przed zmianą „Zapytaj o termin i wycenę" leżało na wysokości 1904 px,
  * czyli po 2,3 ekranu przewijania, a wyżej był numer telefonu lokalu.
- * Tutaj akcja jest widoczna od pierwszego ekranu.
+ * Tutaj akcja jest widoczna od pierwszego ekranu i prowadzi do formularza
+ * na tej samej stronie, bez przeładowania.
  */
-export function PasekAkcjiLokalu({ nazwa, slug, cena }: PasekAkcjiLokaluProps) {
+export function PasekAkcjiLokalu({ nazwa, cena }: PasekAkcjiLokaluProps) {
   const { lista, przelacz } = useKrotkaLista();
   const odlozony = lista.includes(nazwa);
 
@@ -32,7 +32,7 @@ export function PasekAkcjiLokalu({ nazwa, slug, cena }: PasekAkcjiLokaluProps) {
           </>
         ) : null
       }
-      glowna={{ etykieta: "Zapytaj o termin", adres: `/f/${slug}/zapytanie` }}
+      glowna={{ etykieta: "Zapytaj o termin", adres: "#zapytanie" }}
       dodatkowa={
         <button
           type="button"

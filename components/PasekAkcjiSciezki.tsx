@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PasekAkcji } from "@/components/PasekAkcji";
 import { useKrotkaLista } from "@/hooks/use-krotka-lista";
@@ -19,20 +18,13 @@ export function PasekAkcjiSciezki() {
   // Karta lokalu i formularze mają własną akcję główną w treści strony.
   if (sciezka.startsWith("/f/") || sciezka === "/dodaj-zlecenie") return null;
 
+  /*
+   * Na stronie glownej pasek nie powtarza wyszukiwarki, ktora stoi tuz
+   * nad nim w hero. Niesie druga droge, ktorej hero nie pokazuje: zamiast
+   * szukac samemu, opisac wydarzenie i poczekac na oferty.
+   */
   if (sciezka === "/") {
-    return (
-      <PasekAkcji
-        glowna={{ etykieta: "Znajdź lokal", adres: "/lokale" }}
-        dodatkowa={
-          <Link
-            href="/dodaj-zlecenie"
-            className="flex min-h-[44px] items-center rounded-[12px] border border-[#D9CCC2] bg-white px-4 text-[14px] font-semibold text-[#241C2B]"
-          >
-            Wystaw zlecenie
-          </Link>
-        }
-      />
-    );
+    return <PasekAkcji glowna={{ etykieta: "Wystaw zlecenie", adres: "/dodaj-zlecenie" }} />;
   }
 
   if (sciezka.startsWith("/lokale") || sciezka.startsWith("/okazje")) {

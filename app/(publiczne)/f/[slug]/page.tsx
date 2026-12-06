@@ -184,6 +184,7 @@ export default async function Strona({ params }: Props) {
           wolneTerminy={profil?.wolneTerminy ?? []}
           wezwanieDoPrzejecia={profil?.widocznosc.wezwanieDoPrzejecia ?? false}
           imprezy={imprezy}
+          zalogowany={widz.rodzaj !== "anonim"}
         />
       </>
     );
