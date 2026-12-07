@@ -26,6 +26,15 @@ const nextConfig: NextConfig = {
    */
   async redirects() {
     return [
+      // Kanoniczny adres to domena bez www. Przekierowanie hosta robil wczesniej Vercel,
+      // Railway go nie robi, wiec regula musi zyc w aplikacji.
+      // permanent: true (308), bo kanoniczny host sie nie zmienia.
+      {
+        source: "/:sciezka*",
+        has: [{ type: "host", value: "www.goscinnie.pl" }],
+        destination: "https://goscinnie.pl/:sciezka*",
+        permanent: true,
+      },
       // Profil edytuje się tym samym kreatorem, którym się go dodaje.
       { source: "/panel/profil", destination: "/rejestracja-firmy", permanent: false },
       // Płatności wyłączone: zamawiania abonamentu nie pokazujemy.
