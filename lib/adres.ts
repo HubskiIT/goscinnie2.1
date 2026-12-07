@@ -31,7 +31,11 @@ const LOKALNY = "http://localhost:3000";
 export type SrodowiskoAdresu = Readonly<Record<string, string | undefined>>;
 
 export function adresAplikacji(srodowisko: SrodowiskoAdresu = process.env): string {
-  const zmienna = srodowisko.APP_URL?.trim() || srodowisko.VERCEL_URL?.trim() || LOKALNY;
+  // Coolify przy podpięciu kilku domen (np. z www i bez www) przekazuje
+  // listę rozdzieloną przecinkami w COOLIFY_URL — bierzemy pierwszy wpis.
+  const zCoolify = srodowisko.COOLIFY_URL?.split(",")[0]?.trim();
+  const zmienna =
+    srodowisko.APP_URL?.trim() || zCoolify || srodowisko.VERCEL_URL?.trim() || LOKALNY;
 
   const zProtokolem = zProtokolemNaPoczatku(zmienna);
 

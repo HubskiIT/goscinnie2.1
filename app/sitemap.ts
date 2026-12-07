@@ -26,6 +26,8 @@ import { firma, impreza, okazja, okazjaWg, TRASY } from "@/lib/trasy";
  */
 const ANONIM: Widz = { rodzaj: "anonim" };
 
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Liczone przy wywołaniu, nie przy wczytaniu modułu: stała na górze pliku
   // zamarzała na wartości z momentu budowania.

@@ -15,6 +15,8 @@ import { indeksowanieWlaczone } from "@/lib/indeksowanie";
  * nagłówek, a robots.txt dalej odsyłał roboty z niczym. Blokada zdjęta
  * w połowie jest gorsza od blokady pełnej, bo wygląda na zdjętą.
  */
+export const dynamic = "force-dynamic";
+
 export default function robots(): MetadataRoute.Robots {
   if (!indeksowanieWlaczone()) {
     return { rules: { userAgent: "*", disallow: "/" } };

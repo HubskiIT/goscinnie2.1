@@ -85,16 +85,33 @@ export function kluczKoduIp(cel: "weryfikacja" | "reset", ip: string): string {
 }
 
 /**
- * Nagłówek, któremu ufamy na produkcji.
+ * Nagłówek z adresem IP, któremu ufamy na produkcji.
  *
- * Vercel nadpisuje `x-vercel-forwarded-for` na swoim brzegu, więc klient nie
- * jest w stanie go podrobić. Surowy `x-forwarded-for` klient dopisuje sam
- * i przy zaufaniu mu limit po adresie IP staje się ozdobą: atakujący podaje
- * nowy adres przy każdej próbie, każda zakłada nowy licznik i nic nie blokuje.
+ * Każdy dostawca nadpisuje na brzegu własny nagłówek:
+ *   - Traefik (Coolify / Hetzner VPS): `x-real-ip` z gniazda TCP klienta
+ *   - Vercel: `x-vercel-forwarded-for`
+ *   - Własne nadpisanie (np. za Cloudflare): `ZAUFANY_NAGLOWEK_IP=cf-connecting-ip`
  *
+ * W danym środowisku ufamy **wyłącznie jednemu** nagłówkowi aktywnego brzegu.
+ * Gdyby serwer na Hetznerze ufał jednocześnie `x-vercel-forwarded-for`,
+ * atakujący mógłby wysłać ten nagłówek ręcznie (Traefik go nie wycina)
+ * i resetować swój licznik przy każdej próbie.
+ *
+ * Surowego `x-forwarded-for` na produkcji nie czytamy nigdy.
  * Patrz docs/decyzje/003.
  */
-const NAGLOWEK_ZAUFANY = "x-vercel-forwarded-for";
+export type SrodowiskoIp = Readonly<Record<string, string | undefined>>;
+
+export function zaufanyNaglowekIp(srodowisko: SrodowiskoIp = process.env): string {
+  const jawny = srodowisko.ZAUFANY_NAGLOWEK_IP?.trim().toLowerCase();
+  if (jawny) return jawny;
+
+  if (srodowisko.VERCEL === "1") {
+    return "x-vercel-forwarded-for";
+  }
+
+  return "x-real-ip";
+}
 
 /**
  * Adres IP żądania. Za odwrotnym proxy prawdziwy adres jest w nagłówku,
@@ -102,7 +119,7 @@ const NAGLOWEK_ZAUFANY = "x-vercel-forwarded-for";
  *
  * Kolejność ma znaczenie i nie jest kwestią gustu:
  *
- *   1. nagłówek dostawcy, jedyny niepodrabialny z zewnątrz
+ *   1. nagłówek aktywnego brzegu, jedyny niepodrabialny z zewnątrz
  *   2. `x-forwarded-for` WYŁĄCZNIE poza produkcją, do pracy lokalnej i testów
  *   3. wartość zastępcza, gdy nie ma żadnego
  *
@@ -110,14 +127,15 @@ const NAGLOWEK_ZAUFANY = "x-vercel-forwarded-for";
  * wspólny licznik dla żądań bez nagłówka dostawcy niż licznik, który atakujący
  * resetuje sobie sam.
  */
-export function adresIp(naglowki: Headers): string {
-  const odDostawcy = naglowki.get(NAGLOWEK_ZAUFANY);
+export function adresIp(naglowki: Headers, srodowisko: SrodowiskoIp = process.env): string {
+  const naglowekDostawcy = zaufanyNaglowekIp(srodowisko);
+  const odDostawcy = naglowki.get(naglowekDostawcy);
   if (odDostawcy) {
     const pierwszy = odDostawcy.split(",")[0]?.trim();
     if (pierwszy) return pierwszy;
   }
 
-  if (process.env.NODE_ENV !== "production") {
+  if (srodowisko.NODE_ENV !== "production") {
     const lokalny = naglowki.get("x-forwarded-for");
     const pierwszy = lokalny?.split(",")[0]?.trim();
     if (pierwszy) return pierwszy;

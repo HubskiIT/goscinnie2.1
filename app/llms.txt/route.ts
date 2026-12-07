@@ -10,6 +10,8 @@ import { lokaleWg, okazja, okazjaWg, TRASY, uslugodawcyWg } from "@/lib/trasy";
 
 const ANONIM: Widz = { rodzaj: "anonim" };
 
+export const dynamic = "force-dynamic";
+
 /**
  * Plik `llms.txt` dla wyszukiwarek AI (ChatGPT, Perplexity, Claude, Gemini).
  *
