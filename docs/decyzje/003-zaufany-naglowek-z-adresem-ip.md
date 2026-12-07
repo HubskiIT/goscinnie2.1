@@ -25,14 +25,21 @@ się podjąć przed wyborem dostawcy.
 
 ## Rozstrzygnięcie
 
-Hostingiem jest Vercel, więc zaufanym nagłówkiem jest **`x-vercel-forwarded-for`**.
-Vercel nadpisuje go na swoim brzegu, więc klient nie jest w stanie go podrobić.
+1. **Hetzner VPS + Coolify (Traefik na brzegu, domyślne środowisko produkcyjne):**
+   Traefik przyjmuje ruch TCP bezpośrednio na portach 80/443 i nadpisuje nagłówek
+   **`x-real-ip`** adresem z gniazda połączenia. Gdy aplikacja nie działa na Vercelu
+   (`VERCEL !== "1"`), `zaufanyNaglowekIp` zwraca `x-real-ip` i **ignoruje**
+   `x-vercel-forwarded-for` (którego Traefik nie wycina, więc klient mógłby go podrobić).
+2. **Vercel (`VERCEL=1`):**
+   Zaufanym nagłówkiem pozostaje **`x-vercel-forwarded-for`**, nadpisywany na brzegu Vercela.
+3. **Jawne nadpisanie (`ZAUFANY_NAGLOWEK_IP`):**
+   Gdy przed serwerem stanie dodatkowe proxy brzegowe (np. Cloudflare), zmienna
+   `ZAUFANY_NAGLOWEK_IP=cf-connecting-ip` przełącza zaufany nagłówek bez zmiany kodu.
 
-`adresIp` w `lib/auth/limity.ts` czyta wyłącznie jego. Surowy `x-forwarded-for`
-jest czytany **tylko poza produkcją**, do pracy lokalnej i testów, gdzie i tak
-nie ma czego chronić.
+Surowy `x-forwarded-for` jest czytany **tylko poza produkcją**, do pracy lokalnej
+i testów, gdzie i tak nie ma czego chronić.
 
-Żądanie bez nagłówka dostawcy dostaje wspólny licznik pod kluczem `nieznany`.
+Żądanie bez nagłówka aktywnego dostawcy dostaje wspólny licznik pod kluczem `nieznany`.
 Jest to celowo gorsze dla takiego żądania niż osobny licznik: lepszy jeden
 wspólny licznik niż licznik, który atakujący resetuje sobie sam.
 
