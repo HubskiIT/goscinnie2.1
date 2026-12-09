@@ -1,4 +1,4 @@
-import { date, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { companies } from "./katalog";
 import { users } from "./tozsamosc";
 import { znacznikiCzasu } from "./typy";
@@ -30,3 +30,28 @@ export const inquiries = pgTable(
 );
 
 export type Inquiry = typeof inquiries.$inferSelect;
+
+/**
+ * Wiadomości w wątku czatu pod zapytaniem do firmy.
+ *
+ * Osobna tabela, żeby klient i firma mogli prowadzić pełną, wielokrotną
+ * rozmowę zapisywaną w bazie, zamiast jednej odpowiedzi w kolumnie `reply_text`.
+ */
+export const inquiryMessages = pgTable(
+  "inquiry_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    inquiryId: uuid("inquiry_id")
+      .notNull()
+      .references(() => inquiries.id, { onDelete: "cascade" }),
+    senderUserId: uuid("sender_user_id")
+      .notNull()
+      .references(() => users.id),
+    fromCompany: boolean("from_company").notNull(),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("inquiry_messages_inquiry_created_idx").on(t.inquiryId, t.createdAt)],
+);
+
+export type InquiryMessage = typeof inquiryMessages.$inferSelect;

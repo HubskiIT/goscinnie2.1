@@ -1,11 +1,13 @@
 "use client";
 
-import { Menu } from "lucide-react";
+import { ChevronDown, Menu } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { wylogujSie } from "@/lib/akcje/logowanie";
 import { MobileSidebar } from "./MobileSidebar";
+import { PasekKategoriiUslugodawcow } from "./PasekKategoriiUslugodawcow";
 
 interface HeaderProps {
   variant?: "public" | "dashboard-firm" | "dashboard-client" | "simple";
@@ -45,6 +47,52 @@ export function Header({
   const sciezka = usePathname();
   const uzytyWariant = variant ?? wariantZeSciezki(sciezka);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [pasekUslugodawcow, setPasekUslugodawcow] = useState(false);
+  const [aktywnaKategoria, setAktywnaKategoria] = useState<string | undefined>(undefined);
+  const naglowekRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    setPasekUslugodawcow(false);
+    if (sciezka.startsWith("/uslugodawcy/")) {
+      const segment = sciezka.split("/")[2];
+      setAktywnaKategoria(segment || undefined);
+      return;
+    }
+    if (sciezka === "/uslugodawcy") {
+      const kategoria = new URLSearchParams(window.location.search).get("kategoria");
+      setAktywnaKategoria(kategoria || undefined);
+      return;
+    }
+    setAktywnaKategoria(undefined);
+  }, [sciezka]);
+
+  useEffect(() => {
+    if (!pasekUslugodawcow) return;
+
+    if (sciezka === "/uslugodawcy") {
+      const kategoria = new URLSearchParams(window.location.search).get("kategoria");
+      setAktywnaKategoria(kategoria || undefined);
+    }
+
+    const zamknijPoKliknieciu = (zdarzenie: MouseEvent) => {
+      if (naglowekRef.current && !naglowekRef.current.contains(zdarzenie.target as Node)) {
+        setPasekUslugodawcow(false);
+      }
+    };
+
+    const zamknijPoEscape = (zdarzenie: KeyboardEvent) => {
+      if (zdarzenie.key === "Escape") {
+        setPasekUslugodawcow(false);
+      }
+    };
+
+    document.addEventListener("mousedown", zamknijPoKliknieciu);
+    window.addEventListener("keydown", zamknijPoEscape);
+    return () => {
+      document.removeEventListener("mousedown", zamknijPoKliknieciu);
+      window.removeEventListener("keydown", zamknijPoEscape);
+    };
+  }, [pasekUslugodawcow, sciezka]);
 
   if (uzytyWariant === "simple") {
     return (
@@ -277,10 +325,14 @@ export function Header({
   // Public header
   return (
     <>
-      <header className="shrink-0 border-b border-[#EADFD6] bg-[#FBF7F4]">
+      <header
+        ref={naglowekRef}
+        className="relative z-30 shrink-0 border-b border-[#EADFD6] bg-[#FBF7F4]"
+      >
         <div className="w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-[110px] xl:px-[130px] h-[84px] box-border flex items-center justify-between gap-4 md:gap-10">
           <Link
             href="/"
+            onClick={() => setPasekUslugodawcow(false)}
             className="font-fraunces text-[25px] sm:text-[27px] font-semibold text-[#241C2B] tracking-tight bg-transparent border-0 cursor-pointer p-0"
           >
             Gościnnie
@@ -289,6 +341,7 @@ export function Header({
           <nav className="hidden lg:flex gap-[30px] grow items-center">
             <Link
               href="/lokale"
+              onClick={() => setPasekUslugodawcow(false)}
               className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 ${
                 sciezka.startsWith("/lokale")
                   ? "text-[#241C2B] font-bold border-b-2 border-[#241C2B]"
@@ -297,34 +350,28 @@ export function Header({
             >
               Lokale
             </Link>
-            <Link
-              href="/uslugodawcy"
-              className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 flex items-center gap-1 ${
-                sciezka.startsWith("/uslugodawcy")
+            <button
+              type="button"
+              onClick={() => setPasekUslugodawcow((otwarty) => !otwarty)}
+              aria-expanded={pasekUslugodawcow}
+              aria-controls="pasek-uslugodawcy"
+              className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 flex items-center gap-1 transition-colors ${
+                sciezka.startsWith("/uslugodawcy") || pasekUslugodawcow
                   ? "text-[#241C2B] font-bold border-b-2 border-[#241C2B]"
                   : "text-[#4A3D50] hover:text-[#241C2B]"
               }`}
             >
               <span>Usługodawcy</span>
-              <svg
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  pasekUslugodawcow ? "rotate-180" : ""
+                }`}
                 aria-hidden="true"
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={
-                  sciezka.startsWith("/uslugodawcy") ? "rotate-180 transition-transform" : ""
-                }
-              >
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </Link>
+              />
+            </button>
             <Link
               href="/zlecenia"
+              onClick={() => setPasekUslugodawcow(false)}
               className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 ${
                 sciezka.startsWith("/zlecenia")
                   ? "text-[#241C2B] font-bold border-b-2 border-[#241C2B]"
@@ -335,6 +382,7 @@ export function Header({
             </Link>
             <Link
               href="/imprezy"
+              onClick={() => setPasekUslugodawcow(false)}
               className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 ${
                 sciezka.startsWith("/imprezy")
                   ? "text-[#241C2B] font-bold border-b-2 border-[#241C2B]"
@@ -345,6 +393,7 @@ export function Header({
             </Link>
             <Link
               href="/dla-firm"
+              onClick={() => setPasekUslugodawcow(false)}
               className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 ${
                 sciezka === "/dla-firm"
                   ? "text-[#241C2B] font-bold border-b-2 border-[#241C2B]"
@@ -427,6 +476,27 @@ export function Header({
             </button>
           </div>
         </div>
+
+        <AnimatePresence>
+          {pasekUslugodawcow && (
+            <motion.div
+              id="pasek-uslugodawcy"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.18, ease: "easeOut" }}
+              className="hidden lg:block absolute left-0 right-0 top-full z-30 border-b border-[#E2D5CA] bg-[#FBF7F4] shadow-[0_22px_48px_-22px_rgba(36,28,43,0.22)]"
+            >
+              <div className="w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-[110px] xl:px-[130px] py-6">
+                <PasekKategoriiUslugodawcow
+                  aktywnaKategoria={aktywnaKategoria}
+                  poWyborze={() => setPasekUslugodawcow(false)}
+                  wariant="dropdown"
+                />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       <MobileSidebar

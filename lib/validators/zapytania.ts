@@ -44,6 +44,18 @@ export const daneOdpowiedziNaZapytanie = z.object({
 
 export type DaneOdpowiedziNaZapytanie = z.infer<typeof daneOdpowiedziNaZapytanie>;
 
+export const daneWiadomosciCzatu = z.object({
+  zapytanieId: z.uuid({ message: "Nieprawidłowy wątek rozmowy." }),
+  tresc: z
+    .string()
+    .trim()
+    .min(1, "Napisz wiadomość przed wysłaniem.")
+    .max(2000, "Wiadomość jest za długa."),
+  rola: z.enum(["klient", "firma"]).optional(),
+});
+
+export type DaneWiadomosciCzatu = z.infer<typeof daneWiadomosciCzatu>;
+
 export const daneZapytaniaZbiorczego = z.object({
   companySlugs: z.preprocess(
     (w) => {
