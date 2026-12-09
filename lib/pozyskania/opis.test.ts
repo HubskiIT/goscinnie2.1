@@ -47,4 +47,15 @@ describe("opis z pozyskania", () => {
     const wlasny = "Sala na 120 osób, parking pod budynkiem.";
     expect(opisBezDopisku(wlasny, PONTI)).toBe(wlasny);
   });
+
+  it("oficjalna strona firmy dostaje dopisek o stronie firmy zamiast serwisu", () => {
+    const firma = {
+      ...PONTI,
+      www: "https://artlove.pl",
+      zrodloUrl: "https://artlove.pl/oferta-fotografii-slubnej-mazowsze/",
+    };
+    const wynik = opisDoKatalogu(firma);
+    expect(wynik).toContain("Informacje na podstawie oficjalnej strony firmy (artlove.pl).");
+    expect(opisBezDopisku(wynik, firma)).toBe(firma.opisFirmy);
+  });
 });

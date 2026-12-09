@@ -34,7 +34,10 @@
  *     "zdjecia": ["https://...lokal"], "imprezaZdjecia": ["https://...plakat"]
  *   }]
  *
- * `imprezaCena` w złotych, jak w formularzu.
+ * `imprezaCena`, `cenaOd`, `stawkaZaKm` i `cenaNadgodziny` podaje się w złotych.
+ * Dla usługodawców można opcjonalnie podać również `cenaOd`, `zasiegKm`, `dojazd`
+ * (`w-cenie` | `w-cenie-do-limitu` | `platny`), `stawkaZaKm` (tylko przy `platny`),
+ * `godzinWPakiecie`, `cenaNadgodziny`, `materialPoTygodniach`, `fakturaVat` oraz `wCenie`.
  *
  * Użycie (skrypt sam nie czyta .env):
  *   pnpm exec tsx --env-file=.env scripts/import-pozyskan.ts <plik.json> --moderator <email> [--na-sucho] [--bez-publikacji]
