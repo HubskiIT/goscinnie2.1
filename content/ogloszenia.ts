@@ -1,3 +1,5 @@
+import type { Sala } from "@/lib/db/queries/sale";
+
 /**
  * Typy ogłoszeń i puste tablice atrap.
  *
@@ -57,6 +59,11 @@ export interface Lokal {
    * pod nie. Patrz lib/wyszukiwanie-serwer.ts.
    */
   szczegolyZnane: boolean;
+  /**
+   * Sale obiektu. Pusta lista znaczy, że lokal nie opisał sal, i wtedy
+   * o pojemności rozstrzyga `pojemnoscMin`/`pojemnoscMax` z karty firmy.
+   */
+  sale: readonly Sala[];
   /** Okazje, które lokal przyjmuje. Firma zaznacza je sama w kreatorze. */
   okazje: readonly string[];
   /**

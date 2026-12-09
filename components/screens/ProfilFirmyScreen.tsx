@@ -6,6 +6,7 @@ import {
 import { PasekAkcjiLokalu } from "@/components/PasekAkcjiLokalu";
 import { PodgladZdjec, ZdjecieDoPowiekszenia } from "@/components/PodgladZdjec";
 import { PrzejmijProfilBox } from "@/components/PrzejmijProfilBox";
+import { SaleLokalu } from "@/components/SaleLokalu";
 import { UdostepnijPrzycisk } from "@/components/UdostepnijPrzycisk";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { dataDluga, dzienTygodnia, zlote } from "@/content/format";
@@ -199,6 +200,15 @@ export function ProfilFirmyScreen({
             <p className="m-0 text-[16px] leading-[1.75] text-[#3E3344] whitespace-pre-line">
               {firma.opis}
             </p>
+
+            {/*
+             * Sale zaraz pod opisem, przed imprezami i przed szczegółami.
+             *
+             * Bo to jest odpowiedź na pytanie, z którym człowiek tu przyszedł:
+             * „czy zmieścimy się na tej sali”. Dotąd ta odpowiedź leżała
+             * w opisie, jeśli w ogóle, i nie dało się jej z niego wyjąć.
+             */}
+            <SaleLokalu sale={firma.sale} />
 
             {/*
             Imprezy zaraz pod opisem, przed szczegółami. Ktoś, kto trafił

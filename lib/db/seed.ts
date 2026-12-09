@@ -849,6 +849,112 @@ export async function zasiej(): Promise<void> {
   ]);
 
   /*
+   * Hotel z trzema salami, czyli przypadek, dla którego powstała tabela
+   * `venue_spaces`.
+   *
+   * Dotąd taki obiekt miał w katalogu jedną liczbę: pojemność największej
+   * sali. Organizator konferencji na czterdzieści osób go nie znajdował,
+   * bo filtr celował w tę jedną liczbę. Tutaj sala duża, średnia i mała
+   * stoją obok siebie, więc filtr „sala na 40 osób” ma co znaleźć,
+   * a „sala na 400 osób” ma czego nie znaleźć w dwóch z trzech.
+   *
+   * Sala konferencyjna celowo NIE MA miejsc przy stołach, za to ma
+   * ustawienie teatralne i szkolne. Bez tego wariantu test „pojemność liczy
+   * się po wszystkich ustawieniach, nie tylko przy stołach” przechodziłby
+   * także wtedy, gdyby kod patrzył wyłącznie na stoły.
+   */
+  const [hotelZSalami] = await db
+    .insert(schema.companies)
+    .values({
+      ownerUserId: wlascicielFiltrow.id,
+      name: "Hotel Trzy Sale",
+      slug: "hotel-trzy-sale",
+      cityId: miastoFiltrow.id,
+      point: { lon: miastoFiltrow.lon + 0.004, lat: miastoFiltrow.lat },
+      description: "Hotel z salą bankietową, salą konferencyjną i kameralnym salonem.",
+      priceFrom: 30000,
+      /*
+       * Minimum sto osób, i to jest prawdziwy wpis, nie przypadek brzegowy:
+       * właściciel wpisał tu minimum dla wesela, bo o wesela był pytany.
+       * Przez to filtr liczony po obiekcie wycinał ten hotel ze wszystkich
+       * zapytań o konferencję na trzydzieści osób, choć sala konferencyjna
+       * stoi pusta i czeka. Filtr liczony po salach go znajduje.
+       */
+      capacityMin: 100,
+      // Pojemność obiektu to największa sala. Zostaje dla kart i dla wpisów
+      // bez opisanych sal, ale od teraz nie rozstrzyga o filtrze.
+      capacityMax: 450,
+      status: "active" as const,
+      kind: "venue" as const,
+    })
+    .returning();
+  if (!hotelZSalami) throw new Error("Zasiew: nie powstał hotel z salami.");
+
+  await db
+    .insert(schema.companyCategories)
+    .values({ companyId: hotelZSalami.id, categoryId: kategoriaSal.id });
+  await db.insert(schema.moderationSubmissions).values({
+    subjectKind: "company" as const,
+    subjectId: hotelZSalami.id,
+    status: "approved" as const,
+    decidedAt: new Date(),
+  });
+  await db.insert(schema.subscriptions).values({
+    companyId: hotelZSalami.id,
+    planId: planSal,
+    status: "active" as const,
+    expiresAt: zaRok,
+  });
+
+  await db.insert(schema.venueSpaces).values([
+    {
+      companyId: hotelZSalami.id,
+      pozycja: 0,
+      nazwa: "Sala Wielka",
+      metraz: 490,
+      miejscPrzyStolach: 450,
+      miejscNaStojaco: 600,
+      miejscTeatralnie: 500,
+      dzieliSieNa: 3,
+      swiatloDzienne: true,
+      klimatyzacja: true,
+      parkiet: true,
+      scena: true,
+      osobneWejscie: true,
+      wysokoscCm: 520,
+    },
+    {
+      companyId: hotelZSalami.id,
+      pozycja: 1,
+      nazwa: "Sala Konferencyjna",
+      metraz: 70,
+      // Bez stołów bankietowych: to jest sala do pracy, nie do jedzenia.
+      miejscTeatralnie: 60,
+      miejscSzkolnie: 30,
+      miejscPodkowa: 24,
+      swiatloDzienne: true,
+      klimatyzacja: true,
+      parkiet: false,
+      scena: false,
+      osobneWejscie: false,
+      wysokoscCm: 280,
+    },
+    {
+      companyId: hotelZSalami.id,
+      pozycja: 2,
+      nazwa: "Salon Kameralny",
+      metraz: 45,
+      miejscPrzyStolach: 24,
+      miejscNaStojaco: 40,
+      swiatloDzienne: false,
+      klimatyzacja: true,
+      parkiet: false,
+      scena: false,
+      osobneWejscie: false,
+    },
+  ]);
+
+  /*
    * Dwa zgłoszenia zmian, żeby kolejka moderacji miała na czym stanąć.
    *
    * Oba dotyczą firm **już przyjętych i widocznych w katalogu**, i to jest
@@ -1345,6 +1451,10 @@ export async function zasiej(): Promise<void> {
   console.log(
     "Wnioski o przejęcie: firma-8 oczekujący, firma-11 zatwierdzony, " +
       "firma-12 odrzucony, firma-13 dwa oczekujące od różnych osób.",
+  );
+  console.log(
+    "Sale: /f/hotel-trzy-sale ma trzy przestrzenie (450, 60 teatralnie, 24), " +
+      "więc filtr liczby gości ma co znaleźć w każdym przedziale.",
   );
   console.log(
     "Przejścia: /f/lokal-z-noclegiem ma adres strony z pozyskania i imprezę " +

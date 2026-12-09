@@ -382,6 +382,41 @@ typ, rozmiar, wymiary, WebP bez metadanych). Adres, którego nie da się pobrać
 albo który nie jest zdjęciem, jest pomijany i wypisany moderatorowi; reszta
 wpisu publikuje się normalnie.
 
+## Obszar: sale obiektu
+
+### `venue_spaces`
+
+Sale i przestrzenie, które obiekt wynajmuje. Jeden wiersz na salę, w kolejności
+`pozycja`. Kolumny: `nazwa`, `metraz`, pojemności w pięciu ustawieniach
+(`miejsc_przy_stolach`, `miejsc_na_stojaco`, `miejsc_teatralnie`,
+`miejsc_szkolnie`, `miejsc_podkowa`), `dzieli_sie_na`, `swiatlo_dzienne`,
+`klimatyzacja`, `parkiet`, `scena`, `osobne_wejscie`, `wysokosc_cm`,
+`archived_at`.
+
+**Problem, który to rozwiązuje.** Do tej pory jeden wiersz w `companies`
+opisywał naraz miejsce i to, co się w nim wynajmuje. Przy sali weselnej to się
+zgadza. Przy hotelu nie: sala na 450 osób, sala konferencyjna na 60 i salon na
+24 sprowadzały się do jednej liczby 450, a zdanie o podzielności sali leżało
+w opisie, czyli tam, gdzie nie da się szukać ani porównywać.
+
+**Osobne kolumny na ustawienia, nie jedna „pojemność”.** Ta sama sala mieści
+120 osób przy stołach i 200 w ustawieniu teatralnym. To nie jest ta sama liczba
+podana inaczej, tylko odpowiedź na inne pytanie, i każdy z dwóch klientów
+(wesele, konferencja) zadaje wyłącznie swoje.
+
+**Filtr liczby gości pyta o sale, nie o obiekt.** Od migracji 0025 obiekt pasuje,
+gdy którakolwiek jego sala przyjmie tylu gości w którymkolwiek ustawieniu.
+`companies.capacity_min` i `capacity_max` zostają: opisują obiekt na karcie
+i obsługują wpisy bez opisanych sal, czyli dziś większość katalogu. Hotel
+z zasiewu pokazuje, dlaczego to jest różnica, a nie kosmetyka: ma
+`capacity_min` sto, bo właściciel wpisał minimum dla wesela, więc filtr liczony
+po obiekcie wycinał go ze wszystkich zapytań o konferencję na trzydzieści osób.
+
+**Czego tu jeszcze nie ma.** Wyposażenia technicznego (rzutnik, nagłośnienie,
+mikrofony, wi-fi, zaciemnienie) jako listy pozycji przy przestrzeni. Bez niego
+segment konferencyjny nadal jest nieobsłużony, choć pojemności w ustawieniach
+już są.
+
 ## Obszar: przejścia na stronę lokalu
 
 ### `przejscia`

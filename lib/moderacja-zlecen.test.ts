@@ -93,6 +93,7 @@ describe("pobierzPytaniaDlaOkazji i wyszukajLokaleZPoszerzeniem", () => {
       opis: "Przestronna stodoła pod uroczystości rodzinne.",
       udogodnienia: [],
       szczegolyZnane: true,
+      sale: [],
       okazje: ["wesele"],
       zdjecie: null,
     };

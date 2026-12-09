@@ -20,6 +20,7 @@ import { z } from "zod";
 import { udogodnieniaLokalu } from "@/content/udogodnienia";
 import { db } from "@/lib/db";
 import type { StanWpisu } from "@/lib/db/queries/moderacja";
+import { pobierzSaleLokali, pobierzSaleLokalu, type Sala } from "@/lib/db/queries/sale";
 import { pobierzZdjeciaFirmy } from "@/lib/db/queries/zdjecia";
 import { subscriptions } from "@/lib/db/schema/abonament";
 import { cities } from "@/lib/db/schema/geografia";
@@ -91,6 +92,11 @@ export type FirmaWKatalogu = {
    * wyciąłby wszystkie wpisy z pozyskań naraz, bo żaden nic nie wypełnił.
    */
   szczegolyZnane: boolean;
+  /**
+   * Sale obiektu, w kolejności ustawionej przez firmę. Pusta lista znaczy,
+   * że lokal nie opisał sal, i to jest dziś stan większości wpisów.
+   */
+  sale: Sala[];
 };
 
 export type NajblizszaImpreza = {
@@ -270,6 +276,7 @@ function doFirmy(
   w: Wiersz,
   galeria: string[] = [],
   kontakt: KontaktFirmy | null = null,
+  sale: Sala[] = [],
 ): FirmaWKatalogu {
   return {
     slug: w.slug,
@@ -308,6 +315,7 @@ function doFirmy(
       stepFreeEntrance: w.wejscieBezSchodow,
     }),
     szczegolyZnane: w.szczegolyId !== null,
+    sale,
   };
 }
 
@@ -326,7 +334,7 @@ export async function pobierzFirmyKatalogu(
   if (slugiKategorii.length === 0) return [];
 
   const wiersze = await db
-    .select(KOLUMNY)
+    .select({ ...KOLUMNY, id: companies.id })
     .from(companies)
     .innerJoin(cities, eq(cities.id, companies.cityId))
     .innerJoin(
@@ -359,9 +367,19 @@ export async function pobierzFirmyKatalogu(
 
   // Firma z dwiema kategoriami z tej samej listy wychodzi z zapytania dwa razy.
   const widziane = new Set<string>();
-  return wiersze
-    .filter((w) => !widziane.has(w.slug) && widziane.add(w.slug))
-    .map((w) => doFirmy(w));
+  const unikalne = wiersze.filter((w) => !widziane.has(w.slug) && widziane.add(w.slug));
+
+  /*
+   * Sale jednym zapytaniem po wszystkie firmy z tej strony wyników, a nie
+   * pytaniem na firmę. Identyfikatory zostają w tej funkcji: katalog jest
+   * publiczny, a identyfikator wewnętrzny nie ma po co jechać do przeglądarki.
+   */
+  const sale = await pobierzSaleLokali(
+    widz,
+    unikalne.map((w) => w.id),
+  );
+
+  return unikalne.map(({ id, ...w }) => doFirmy(w, [], null, sale.get(id) ?? []));
 }
 
 /**
@@ -474,6 +492,7 @@ export async function pobierzFirmeKatalogu(
    * funkcji: profil jest publiczny, a identyfikator wewnętrzny nie ma po co
    * jechać do przeglądarki.
    */
+  const sale = await pobierzSaleLokalu(widz, wiersz.id);
   const wszystkie = await pobierzZdjeciaFirmy(widz, wiersz.id);
   const galeria = wszystkie.slice(1).flatMap((z) => {
     const adres = adresZdjecia(z.sciezka);
@@ -499,7 +518,7 @@ export async function pobierzFirmeKatalogu(
     .orderBy(desc(pozyskania.opublikowanoO))
     .limit(1);
 
-  if (!zrodlo) return doFirmy(wiersz, galeria);
+  if (!zrodlo) return doFirmy(wiersz, galeria, null, sale);
 
   const kontakt: KontaktFirmy | null =
     zrodlo.adres || zrodlo.telefon || zrodlo.www
@@ -512,7 +531,7 @@ export async function pobierzFirmeKatalogu(
       : null;
 
   return {
-    ...doFirmy(wiersz, galeria, kontakt),
+    ...doFirmy(wiersz, galeria, kontakt, sale),
     // Kontakt stoi w bocznym panelu, więc z opisu znika jego kopia.
     opis: opisBezDopisku(wiersz.opis, zrodlo),
   };

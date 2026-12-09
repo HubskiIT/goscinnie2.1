@@ -6,6 +6,7 @@ import {
 } from "@/content/miejscowosci";
 import { type Lokal, pobierzLokale } from "@/content/ogloszenia";
 import { UDOGODNIENIA } from "@/content/udogodnienia";
+import { salaDlaIluGosci } from "@/lib/sale";
 import type { KryteriaLokali } from "@/lib/wyszukiwanie";
 
 /**
@@ -48,6 +49,24 @@ export function dopasujMiejscowosc(wartosc: string | null): Miejscowosc | null {
   return dokladne ?? podpowiedzMiejscowosci(wartosc, 1)[0] ?? null;
 }
 
+/**
+ * Czy obiekt przyjmie tylu gości.
+ *
+ * Pyta o SALE, a nie o obiekt, i to jest sedno zmiany. Hotel z salami na 40,
+ * 120 i 450 osób ma w `companies` pojemność 450. Szukający sali na pięćdziesiąt
+ * osób dostawał odpowiedź „nie”, bo 450 to nie 50, choć sala na 120 jest
+ * dokładnie tym, czego szukał. Wystarczy, że **którakolwiek** sala się nadaje.
+ *
+ * Gdy lokal nie opisał sal, zostaje stara ścieżka: pojemność z karty firmy.
+ * Tak ma dziś każdy wpis z pozyskań i nie wolno ich przez to wyciąć.
+ */
+function przyjmieGosci(lokal: Lokal, goscie: number): boolean {
+  if (lokal.sale.length > 0) return salaDlaIluGosci(lokal.sale, goscie) !== null;
+  if (lokal.pojemnoscMax !== null && lokal.pojemnoscMax < goscie) return false;
+  if (lokal.pojemnoscMin !== null && lokal.pojemnoscMin > goscie) return false;
+  return true;
+}
+
 /** Kryteria bez udogodnień: rodzaj, pojemność i okolica. */
 function pasujePoza(
   lokal: Lokal,
@@ -57,10 +76,7 @@ function pasujePoza(
 ): boolean {
   if (kryteria.rodzaj !== null && lokal.rodzaj !== kryteria.rodzaj) return false;
 
-  if (kryteria.goscie !== null) {
-    if (lokal.pojemnoscMax !== null && lokal.pojemnoscMax < kryteria.goscie) return false;
-    if (lokal.pojemnoscMin !== null && lokal.pojemnoscMin > kryteria.goscie) return false;
-  }
+  if (kryteria.goscie !== null && !przyjmieGosci(lokal, kryteria.goscie)) return false;
 
   if (szukana === null) return true;
   if (promienKm === 0) return lokal.miejscowosc.slug === szukana.slug;
