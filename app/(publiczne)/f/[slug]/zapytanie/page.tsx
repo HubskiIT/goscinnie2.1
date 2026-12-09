@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ZapytanieScreen } from "@/components/screens/ZapytanieScreen";
+import { czyRodzajLokalu } from "@/content/rodzaje-lokali";
 import { widzZZadania } from "@/lib/auth/widz";
 import { pobierzProfilFirmy } from "@/lib/db/queries/firmy";
 import { pobierzProfilKlienta } from "@/lib/db/queries/konto";
@@ -41,6 +42,10 @@ export default async function Strona({
         miasto: profil.miasto,
         powiat: profil.powiat,
       }}
+      czyUslugodawca={
+        profil.kategorie.length > 0 && profil.kategorie.every((k) => !czyRodzajLokalu(k))
+      }
+      wolneTerminy={profil.wolneTerminy}
       zalogowany={widz.rodzaj !== "anonim"}
       domyslneZapytanie={{
         imie: profilKlienta?.imie ?? "",

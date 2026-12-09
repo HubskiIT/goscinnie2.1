@@ -103,6 +103,7 @@ describe("zapisywany czat zapytań do firm", () => {
       start.dane.id,
       "Świetnie, czy w cenie jest nagłośnienie?",
       "klient",
+      "2027-06-14",
     );
     expect(odp2.ok).toBe(true);
 
@@ -138,11 +139,16 @@ describe("zapisywany czat zapytań do firm", () => {
     expect(watekFirmy?.wiadomosciCzatu).toHaveLength(4);
 
     const [zBazy] = await db
-      .select({ replyText: inquiries.replyText, repliedAt: inquiries.repliedAt })
+      .select({
+        replyText: inquiries.replyText,
+        repliedAt: inquiries.repliedAt,
+        eventDate: inquiries.eventDate,
+      })
       .from(inquiries)
       .where(eq(inquiries.id, start.dane.id))
       .limit(1);
     expect(zBazy?.replyText).toBe("Tak, 14 czerwca jest jeszcze wolny.");
     expect(zBazy?.repliedAt).not.toBeNull();
+    expect(zBazy?.eventDate).toBe("2027-06-14");
   });
 });

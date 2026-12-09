@@ -326,6 +326,7 @@ export async function wyslijWiadomoscCzatu(
   zapytanieId: string,
   tresc: string,
   nadawcaRola?: "klient" | "firma",
+  nowaDataWydarzenia?: string | null,
 ): Promise<
   Wynik<{
     wiadomoscId: string;
@@ -396,10 +397,21 @@ export async function wyslijWiadomoscCzatu(
     if (odFirmy && wiersz.repliedAt === null) {
       await tx
         .update(inquiries)
-        .set({ replyText: tresc, repliedAt: teraz, updatedAt: teraz })
+        .set({
+          replyText: tresc,
+          repliedAt: teraz,
+          updatedAt: teraz,
+          ...(nowaDataWydarzenia ? { eventDate: nowaDataWydarzenia } : {}),
+        })
         .where(eq(inquiries.id, zapytanieId));
     } else {
-      await tx.update(inquiries).set({ updatedAt: teraz }).where(eq(inquiries.id, zapytanieId));
+      await tx
+        .update(inquiries)
+        .set({
+          updatedAt: teraz,
+          ...(nowaDataWydarzenia ? { eventDate: nowaDataWydarzenia } : {}),
+        })
+        .where(eq(inquiries.id, zapytanieId));
     }
 
     return nowa;

@@ -327,6 +327,8 @@ export function ProfilFirmyScreen({
               kompaktowy
               adresPowrotu={`/f/${firma.slug}#zapytanie`}
               domyslneWartosci={domyslneZapytanie}
+              czyUslugodawca={Boolean(kategoria)}
+              wolneTerminy={wolneTerminy}
             />
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <PrzyciskKrotkiejListy
@@ -338,24 +340,6 @@ export function ProfilFirmyScreen({
               />
               <UdostepnijPrzycisk tytul={firma.nazwa} />
             </div>
-
-            {wolneTerminy.length > 0 && (
-              <div className="mt-6 pt-5 border-t border-[#EFE5DD]">
-                <div className="text-[13px] font-bold uppercase tracking-wider text-[#6A5C70] mb-2.5">
-                  Najbliższe wolne terminy
-                </div>
-                <ul className="m-0 p-0 list-none flex flex-wrap gap-2">
-                  {wolneTerminy.map((termin) => (
-                    <li
-                      key={termin}
-                      className="text-[13px] font-semibold text-[#3F5142] bg-[#E7EDE7] rounded-[8px] px-3 py-1"
-                    >
-                      {dataDluga(termin)}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
 
           {wezwanieDoPrzejecia && <PrzejmijProfilBox slug={firma.slug} nazwaFirmy={firma.nazwa} />}

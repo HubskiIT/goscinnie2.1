@@ -52,6 +52,15 @@ export const daneWiadomosciCzatu = z.object({
     .min(1, "Napisz wiadomość przed wysłaniem.")
     .max(2000, "Wiadomość jest za długa."),
   rola: z.enum(["klient", "firma"]).optional(),
+  dataWydarzenia: z.preprocess(
+    (w) => (typeof w === "string" && w.trim() === "" ? null : w),
+    z
+      .string()
+      .trim()
+      .refine((w) => !Number.isNaN(Date.parse(w)), "Podaj poprawną datę.")
+      .nullable()
+      .optional(),
+  ),
 });
 
 export type DaneWiadomosciCzatu = z.infer<typeof daneWiadomosciCzatu>;

@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { KomunikatFormularza } from "@/components/KomunikatFormularza";
+import { WybierakDaty } from "@/components/WybierakDaty";
 import { dataDluga } from "@/content/format";
 import { wyslijWiadomoscWCzacie } from "@/lib/akcje/zapytania";
 import type {
@@ -88,6 +89,7 @@ export function WiadomosciScreen({
   const [wybranyKlucz, setWybranyKlucz] = useState<string | null>(poczatkowyKlucz);
   const [pokazListeNaMobile, setPokazListeNaMobile] = useState(!domyslnyWatekId);
   const [tresc, setTresc] = useState("");
+  const [dataWiadomosci, setDataWiadomosci] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   const koniecCzatuRef = useRef<HTMLDivElement>(null);
 
@@ -114,15 +116,18 @@ export function WiadomosciScreen({
 
   const obsluzWyslanie = (formData: FormData) => {
     const tekst = String(formData.get("tresc") ?? "").trim();
+    const wybranaData = String(formData.get("dataWydarzenia") ?? "").trim();
     if (!tekst || !aktywnyWatek) return;
 
+    const dopisek = wybranaData ? `\n[Interesujący termin: ${wybranaData}]` : "";
     dodajOptymistyczna({
       id: `tymczasowa-${Date.now()}`,
       odFirmy: aktywnyWatek.rola === "firma",
-      tresc: tekst,
+      tresc: `${tekst}${dopisek}`,
       utworzono: new Date(),
     });
     setTresc("");
+    setDataWiadomosci("");
     akcja(formData);
   };
 
@@ -270,6 +275,19 @@ export function WiadomosciScreen({
                             Bez odpowiedzi
                           </span>
                         )}
+
+                        {w.dataWydarzenia && (
+                          <span
+                            className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                              aktywna
+                                ? "bg-white/10 text-[#E6DFE9]"
+                                : "bg-[#FBF7F4] text-[#3E3344] border border-[#E2D5CA]"
+                            }`}
+                          >
+                            <Calendar className="w-3 h-3" aria-hidden="true" />
+                            {dataDluga(w.dataWydarzenia)}
+                          </span>
+                        )}
                       </div>
 
                       <p
@@ -400,6 +418,22 @@ export function WiadomosciScreen({
               >
                 <input type="hidden" name="zapytanieId" value={aktywnyWatek.id} />
                 <input type="hidden" name="rola" value={aktywnyWatek.rola} />
+
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="w-full sm:w-[270px]">
+                    <WybierakDaty
+                      nazwaPola="dataWydarzenia"
+                      wartoscKontrolowana={dataWiadomosci}
+                      onChange={setDataWiadomosci}
+                      placeholder={
+                        aktywnyWatek.dataWydarzenia
+                          ? `Zmień termin (${dataDluga(aktywnyWatek.dataWydarzenia)})`
+                          : "Zaznacz termin wydarzenia..."
+                      }
+                      kompaktowyTrigger
+                    />
+                  </div>
+                </div>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2.5">
                   <textarea
