@@ -1,3 +1,4 @@
+import { cechySali, nazwaCechySali } from "@/content/wyposazenie-sal";
 import type { Sala } from "@/lib/db/queries/sale";
 
 /**
@@ -81,15 +82,22 @@ function Pojemnosci({ sala }: { sala: Sala }) {
   );
 }
 
-/** Cechy sali jako plakietki. Pokazujemy wyłącznie te, które sala ma. */
+/** Cechy i wyposażenie sali jako plakietki. Pokazujemy wyłącznie to, co ma. */
 function Cechy({ sala }: { sala: Sala }) {
+  /*
+   * Lista bierze się ze słownika content/wyposazenie-sal.ts, czyli z tego
+   * samego miejsca co filtry. Plakietka „rzutnik” na profilu i pigułka
+   * „Rzutnik” w pasku muszą znaczyć dokładnie to samo, inaczej wynik
+   * wyszukiwania kłóci się z profilem, na który prowadzi.
+   *
+   * Dwie pozycje dopisane osobno, bo nie są cechami logicznymi: liczba
+   * części przy podziale i wysokość sufitu.
+   */
   const cechy = [
     sala.dzieliSieNa !== null ? `dzieli się na ${sala.dzieliSieNa} części` : null,
-    sala.swiatloDzienne === true ? "światło dzienne" : null,
-    sala.klimatyzacja === true ? "klimatyzacja" : null,
-    sala.parkiet === true ? "parkiet" : null,
-    sala.scena === true ? "scena" : null,
-    sala.osobneWejscie === true ? "osobne wejście" : null,
+    ...cechySali(sala)
+      .filter((slug) => slug !== "dzielona")
+      .map((slug) => nazwaCechySali(slug).toLowerCase()),
     sala.wysokoscCm !== null
       ? `sufit ${(sala.wysokoscCm / 100).toFixed(1).replace(".", ",")} m`
       : null,

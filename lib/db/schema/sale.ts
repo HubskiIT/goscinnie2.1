@@ -59,6 +59,21 @@ export const venueSpaces = pgTable(
     /** W centymetrach, żeby nie zaokrąglać: 3,2 m to 320. */
     wysokoscCm: integer("wysokosc_cm"),
 
+    /*
+     * Wyposażenie techniczne. Kolumny, nie tabela pozycji: lista jest
+     * zamknięta i zatwierdzona, a wyposażenie wpisywane własnymi słowami
+     * („nagłośnienie Bose”) nie jest kryterium wyszukiwania, tylko zdaniem
+     * do opisu sali. Uzasadnienie w całości w migracji 0027.
+     */
+    rzutnik: boolean("rzutnik"),
+    ekran: boolean("ekran"),
+    naglosnienie: boolean("naglosnienie"),
+    mikrofonBezprzewodowy: boolean("mikrofon_bezprzewodowy"),
+    flipchart: boolean("flipchart"),
+    wifi: boolean("wifi"),
+    zaciemnienie: boolean("zaciemnienie"),
+    oswietlenieSceniczne: boolean("oswietlenie_sceniczne"),
+
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     ...znacznikiCzasu,
   },
@@ -73,6 +88,13 @@ export const venueSpaces = pgTable(
     index("venue_spaces_miejsc_teatralnie_idx")
       .on(t.miejscTeatralnie)
       .where(sql`${t.archivedAt} is null and ${t.miejscTeatralnie} is not null`),
+    // Tylko dwa zatwierdzone filtry wyposażenia. Reszta jest do czytania.
+    index("venue_spaces_rzutnik_idx")
+      .on(t.rzutnik)
+      .where(sql`${t.archivedAt} is null and ${t.rzutnik} is true`),
+    index("venue_spaces_wifi_idx")
+      .on(t.wifi)
+      .where(sql`${t.archivedAt} is null and ${t.wifi} is true`),
   ],
 );
 

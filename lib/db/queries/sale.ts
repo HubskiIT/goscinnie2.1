@@ -24,6 +24,14 @@ export type Sala = {
   scena: boolean | null;
   osobneWejscie: boolean | null;
   wysokoscCm: number | null;
+  rzutnik: boolean | null;
+  ekran: boolean | null;
+  naglosnienie: boolean | null;
+  mikrofonBezprzewodowy: boolean | null;
+  flipchart: boolean | null;
+  wifi: boolean | null;
+  zaciemnienie: boolean | null;
+  oswietlenieSceniczne: boolean | null;
 };
 
 const KOLUMNY = {
@@ -41,6 +49,14 @@ const KOLUMNY = {
   scena: venueSpaces.scena,
   osobneWejscie: venueSpaces.osobneWejscie,
   wysokoscCm: venueSpaces.wysokoscCm,
+  rzutnik: venueSpaces.rzutnik,
+  ekran: venueSpaces.ekran,
+  naglosnienie: venueSpaces.naglosnienie,
+  mikrofonBezprzewodowy: venueSpaces.mikrofonBezprzewodowy,
+  flipchart: venueSpaces.flipchart,
+  wifi: venueSpaces.wifi,
+  zaciemnienie: venueSpaces.zaciemnienie,
+  oswietlenieSceniczne: venueSpaces.oswietlenieSceniczne,
 };
 
 /**

@@ -39,6 +39,7 @@ export default async function Strona({ params }: Props) {
     goscie: null,
     termin: null,
     udogodnienia: [],
+    cechySal: [],
   };
   // Katalog z pamięci podręcznej, jak na /lokale: jest jednakowy dla każdego widza.
   const zBazy = await pobierzPubliczneLokale();

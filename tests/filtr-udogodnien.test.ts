@@ -54,6 +54,7 @@ function kryteria(udogodnienia: readonly string[]): KryteriaLokali {
     goscie: null,
     termin: null,
     udogodnienia,
+    cechySal: [],
   };
 }
 

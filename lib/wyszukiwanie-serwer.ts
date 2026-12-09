@@ -6,6 +6,7 @@ import {
 } from "@/content/miejscowosci";
 import { type Lokal, pobierzLokale } from "@/content/ogloszenia";
 import { UDOGODNIENIA } from "@/content/udogodnienia";
+import { pobierzCecheSali } from "@/content/wyposazenie-sal";
 import { salaDlaIluGosci } from "@/lib/sale";
 import type { KryteriaLokali } from "@/lib/wyszukiwanie";
 
@@ -47,6 +48,36 @@ export function dopasujMiejscowosc(wartosc: string | null): Miejscowosc | null {
     (m) => bezZnakow(m.nazwa) === bezZnakow(wartosc),
   );
   return dokladne ?? podpowiedzMiejscowosci(wartosc, 1)[0] ?? null;
+}
+
+/**
+ * Czy obiekt ma salę ze wszystkimi żądanymi cechami.
+ *
+ * JEDNA SALA MUSI MIEĆ WSZYSTKO. Hotel z salą konferencyjną z rzutnikiem
+ * i osobną salą balową z nagłośnieniem nie spełnia warunku „rzutnik
+ * i nagłośnienie”: organizator wynajmuje jedną salę, a nie obiekt. Suma po
+ * salach odpowiadałaby na pytanie, którego nikt nie zadał.
+ */
+function maSaleZCechami(lokal: Lokal, cechy: readonly string[]): boolean {
+  if (cechy.length === 0) return true;
+  return lokal.sale.some((sala) =>
+    cechy.every((slug) => pobierzCecheSali(slug)?.czyMa(sala) === true),
+  );
+}
+
+/**
+ * Czy o tych cechach w ogóle wiadomo cokolwiek przy tym lokalu.
+ *
+ * Lokal bez opisanych sal nie wie nic. Lokal, którego sale są opisane,
+ * ale żadna nie odpowiedziała na to konkretne pytanie, też nie wie.
+ * W obu przypadkach nie wypada z wyników, tylko schodzi pod nie.
+ */
+function cechySalZnane(lokal: Lokal, cechy: readonly string[]): boolean {
+  if (lokal.sale.length === 0) return false;
+  return cechy.every((slug) => {
+    const cecha = pobierzCecheSali(slug);
+    return cecha !== undefined && lokal.sale.some((sala) => cecha.czyOdpowiedziala(sala));
+  });
 }
 
 /**
@@ -131,7 +162,11 @@ export function wyszukajLokale(
     pasujePoza(lokal, kryteria, szukana, promienKm),
   );
 
-  if (kryteria.udogodnienia.length === 0 && kryteria.okazja === null) {
+  if (
+    kryteria.udogodnienia.length === 0 &&
+    kryteria.okazja === null &&
+    kryteria.cechySal.length === 0
+  ) {
     return { lokale: kandydaci, bezDanych: [] };
   }
 
@@ -140,8 +175,9 @@ export function wyszukajLokale(
   for (const lokal of kandydaci) {
     const maUdogodnienia = kryteria.udogodnienia.every((u) => lokal.udogodnienia.includes(u));
     const przyjmujeOkazje = kryteria.okazja === null || lokal.okazje.includes(kryteria.okazja);
+    const maSale = maSaleZCechami(lokal, kryteria.cechySal);
 
-    if (maUdogodnienia && przyjmujeOkazje) {
+    if (maUdogodnienia && przyjmujeOkazje && maSale) {
       lokale.push(lokal);
       continue;
     }
@@ -154,8 +190,11 @@ export function wyszukajLokale(
      */
     const niewiadomeUdogodnienia = !maUdogodnienia && !lokal.szczegolyZnane;
     const niewiadomaOkazja = !przyjmujeOkazje && !lokal.okazjeZnane;
+    const niewiadomeSale = !maSale && !cechySalZnane(lokal, kryteria.cechySal);
     const odpadlZPowodu =
-      (!maUdogodnienia && !niewiadomeUdogodnienia) || (!przyjmujeOkazje && !niewiadomaOkazja);
+      (!maUdogodnienia && !niewiadomeUdogodnienia) ||
+      (!przyjmujeOkazje && !niewiadomaOkazja) ||
+      (!maSale && !niewiadomeSale);
 
     if (!odpadlZPowodu) bezDanych.push(lokal);
   }

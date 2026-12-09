@@ -1003,6 +1003,21 @@ export async function zasiej(): Promise<void> {
       scena: true,
       osobneWejscie: true,
       wysokoscCm: 520,
+      /*
+       * Sala balowa ma nagłośnienie i oświetlenie sceniczne, ale NIE MA
+       * rzutnika. To jest odpowiedź przecząca, nie brak odpowiedzi, i na niej
+       * stoi test „obiekt z rzutnikiem w jednej sali i nagłośnieniem w drugiej
+       * nie spełnia warunku rzutnik plus nagłośnienie”: wynajmuje się jedną
+       * salę, a nie obiekt.
+       */
+      rzutnik: false,
+      ekran: false,
+      naglosnienie: true,
+      mikrofonBezprzewodowy: true,
+      flipchart: false,
+      wifi: true,
+      zaciemnienie: false,
+      oswietlenieSceniczne: true,
     },
     {
       companyId: hotelZSalami.id,
@@ -1019,6 +1034,15 @@ export async function zasiej(): Promise<void> {
       scena: false,
       osobneWejscie: false,
       wysokoscCm: 280,
+      // Komplet konferencyjny. To jedyna sala w zasiewie, która go ma.
+      rzutnik: true,
+      ekran: true,
+      naglosnienie: true,
+      mikrofonBezprzewodowy: true,
+      flipchart: true,
+      wifi: true,
+      zaciemnienie: true,
+      oswietlenieSceniczne: false,
     },
     {
       companyId: hotelZSalami.id,
@@ -1032,6 +1056,10 @@ export async function zasiej(): Promise<void> {
       parkiet: false,
       scena: false,
       osobneWejscie: false,
+      /*
+       * O wyposażeniu tej sali nie wiadomo nic: wszystkie kolumny puste.
+       * To jest trzeci stan i nie wolno go „uzupełnić dla porządku”.
+       */
     },
   ]);
 
@@ -1532,6 +1560,10 @@ export async function zasiej(): Promise<void> {
   console.log(
     "Wnioski o przejęcie: firma-8 oczekujący, firma-11 zatwierdzony, " +
       "firma-12 odrzucony, firma-13 dwa oczekujące od różnych osób.",
+  );
+  console.log(
+    "Wyposażenie sal: Sala Konferencyjna ma komplet (rzutnik, wi-fi, zaciemnienie), " +
+      "Sala Wielka jawnie nie ma rzutnika, Salon Kameralny nie odpowiedział.",
   );
   console.log(
     "Okazje: /f/lokal-z-noclegiem przyjmuje wesela, /f/lokal-bez-noclegu jawnie nie " +

@@ -40,6 +40,7 @@ function kryteria(okazja: string | null, udogodnienia: readonly string[] = []): 
     goscie: null,
     termin: null,
     udogodnienia,
+    cechySal: [],
   };
 }
 

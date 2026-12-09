@@ -13,6 +13,12 @@ export interface KryteriaLokali {
   termin: string | null;
   /** Filtry dodatkowe: ogród, nocleg, parking. Też w adresie. */
   udogodnienia: readonly string[];
+  /**
+   * Cechy sali ze słownika content/wyposazenie-sal.ts: rzutnik, wi-fi,
+   * światło dzienne. Dotyczą sali, nie obiektu, i pokazują się w pasku
+   * dopiero przy okazji konferencyjnej.
+   */
+  cechySal: readonly string[];
 }
 
 export const PROMIENIE_KM = [0, 10, 25, 50] as const;
@@ -27,6 +33,7 @@ export const PARAMETRY = {
   goscie: "goscie",
   termin: "termin",
   udogodnienie: "u",
+  cechaSali: "s",
 } as const;
 
 type Wejscie = Record<string, string | string[] | undefined>;
@@ -65,6 +72,7 @@ export function odczytajKryteria(parametry: Wejscie): KryteriaLokali {
     goscie: liczba(parametry[PARAMETRY.goscie]),
     termin: jeden(parametry[PARAMETRY.termin]),
     udogodnienia: wiele(parametry[PARAMETRY.udogodnienie]),
+    cechySal: wiele(parametry[PARAMETRY.cechaSali]),
   };
 }
 
@@ -89,7 +97,8 @@ export function czySaFiltry(kryteria: KryteriaLokali): boolean {
     kryteria.miejscowosc !== null ||
     kryteria.goscie !== null ||
     kryteria.termin !== null ||
-    kryteria.udogodnienia.length > 0
+    kryteria.udogodnienia.length > 0 ||
+    kryteria.cechySal.length > 0
   );
 }
 
@@ -106,5 +115,23 @@ export function adresZPrzelaczonym(kryteria: KryteriaLokali, udogodnienie: strin
     ? kryteria.udogodnienia.filter((u) => u !== udogodnienie)
     : [...kryteria.udogodnienia, udogodnienie];
   for (const u of wybrane) parametry.append(PARAMETRY.udogodnienie, u);
+  for (const c of kryteria.cechySal) parametry.append(PARAMETRY.cechaSali, c);
+  return `/lokale?${parametry.toString()}`;
+}
+
+/** Buduje adres listy z przełączoną jedną cechą sali. */
+export function adresZPrzelaczonaCechaSali(kryteria: KryteriaLokali, cecha: string): string {
+  const parametry = new URLSearchParams();
+  if (kryteria.rodzaj !== null) parametry.set(PARAMETRY.rodzaj, kryteria.rodzaj);
+  if (kryteria.okazja !== null) parametry.set(PARAMETRY.okazja, kryteria.okazja);
+  if (kryteria.miejscowosc !== null) parametry.set(PARAMETRY.miejscowosc, kryteria.miejscowosc);
+  parametry.set(PARAMETRY.promien, String(kryteria.promienKm));
+  if (kryteria.goscie !== null) parametry.set(PARAMETRY.goscie, String(kryteria.goscie));
+  if (kryteria.termin !== null) parametry.set(PARAMETRY.termin, kryteria.termin);
+  for (const u of kryteria.udogodnienia) parametry.append(PARAMETRY.udogodnienie, u);
+  const wybrane = kryteria.cechySal.includes(cecha)
+    ? kryteria.cechySal.filter((c) => c !== cecha)
+    : [...kryteria.cechySal, cecha];
+  for (const c of wybrane) parametry.append(PARAMETRY.cechaSali, c);
   return `/lokale?${parametry.toString()}`;
 }

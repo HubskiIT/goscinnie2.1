@@ -36,6 +36,7 @@ function kryteria(goscie: number | null): KryteriaLokali {
     goscie,
     termin: null,
     udogodnienia: [],
+    cechySal: [],
   };
 }
 
@@ -126,6 +127,14 @@ describe("rachunki na salach", () => {
     scena: null,
     osobneWejscie: null,
     wysokoscCm: null,
+    rzutnik: null,
+    ekran: null,
+    naglosnienie: null,
+    mikrofonBezprzewodowy: null,
+    flipchart: null,
+    wifi: null,
+    zaciemnienie: null,
+    oswietlenieSceniczne: null,
     ...nadpisz,
   });
 

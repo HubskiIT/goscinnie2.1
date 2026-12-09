@@ -17,6 +17,7 @@ const BEZ_FILTROW: KryteriaLokali = {
   goscie: null,
   termin: null,
   udogodnienia: [],
+  cechySal: [],
 };
 
 describe("czySaFiltry", () => {

@@ -7,9 +7,15 @@ import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { cenaNaKarcie, odmiana, zajawka } from "@/content/format";
 import type { Lokal } from "@/content/ogloszenia";
 import { nazwaUdogodnienia, UDOGODNIENIA } from "@/content/udogodnienia";
+import { CECHY_SAL, nazwaCechySali, OKAZJE_KONFERENCYJNE } from "@/content/wyposazenie-sal";
 import { useKrotkaLista } from "@/hooks/use-krotka-lista";
 import { adresDodajZlecenieZKontekstem, adresProfiluZKontekstem } from "@/lib/kontekst-klienta";
-import { adresZPrzelaczonym, czySaFiltry, type KryteriaLokali } from "@/lib/wyszukiwanie";
+import {
+  adresZPrzelaczonaCechaSali,
+  adresZPrzelaczonym,
+  czySaFiltry,
+  type KryteriaLokali,
+} from "@/lib/wyszukiwanie";
 
 interface LokaleScreenProps {
   lokale: readonly Lokal[];
@@ -275,6 +281,52 @@ export function LokaleScreen({
             );
           })}
         </div>
+
+        {/*
+          Filtry sal pokazują się dopiero przy okazji konferencyjnej.
+
+          To są pytania organizatora konferencji: rzutnik, wi-fi, zaciemnienie,
+          światło dzienne. Para szukająca sali weselnej nie pyta o flipchart,
+          więc stały w pasku zawsze rozpraszałyby wszystkich pozostałych.
+          Zaznaczona cecha zostaje widoczna także po zmianie okazji, bo
+          inaczej nie dałoby się jej odkliknąć.
+        */}
+        {kryteria.okazja !== null && OKAZJE_KONFERENCYJNE.includes(kryteria.okazja) ? (
+          <div className="mt-3 flex items-center gap-2.5 flex-wrap">
+            <span className="text-[13px] text-[#6A5C70]">Sala:</span>
+            {CECHY_SAL.map((cecha) => {
+              const zaznaczone = kryteria.cechySal.includes(cecha.slug);
+              return (
+                <Link
+                  key={cecha.slug}
+                  href={adresZPrzelaczonaCechaSali(kryteria, cecha.slug)}
+                  aria-pressed={zaznaczone}
+                  className={`text-[14px] rounded-full px-4 py-2 cursor-pointer transition-all ${
+                    zaznaczone
+                      ? "font-semibold text-[#241C2B] bg-white border-[1.5px] border-[#241C2B] shadow-sm"
+                      : "text-[#3E3344] bg-white border border-[#D9CCC2] hover:border-[#241C2B]"
+                  }`}
+                >
+                  {cecha.nazwa}
+                </Link>
+              );
+            })}
+          </div>
+        ) : kryteria.cechySal.length > 0 ? (
+          <div className="mt-3 flex items-center gap-2.5 flex-wrap">
+            <span className="text-[13px] text-[#6A5C70]">Sala:</span>
+            {kryteria.cechySal.map((slug) => (
+              <Link
+                key={slug}
+                href={adresZPrzelaczonaCechaSali(kryteria, slug)}
+                aria-pressed="true"
+                className="text-[14px] rounded-full px-4 py-2 cursor-pointer font-semibold text-[#241C2B] bg-white border-[1.5px] border-[#241C2B] shadow-sm"
+              >
+                {nazwaCechySali(slug)}
+              </Link>
+            ))}
+          </div>
+        ) : null}
       </section>
 
       {/* Main Listing + Aside */}

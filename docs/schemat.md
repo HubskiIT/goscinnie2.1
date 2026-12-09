@@ -435,10 +435,19 @@ z zasiewu pokazuje, dlaczego to jest różnica, a nie kosmetyka: ma
 `capacity_min` sto, bo właściciel wpisał minimum dla wesela, więc filtr liczony
 po obiekcie wycinał go ze wszystkich zapytań o konferencję na trzydzieści osób.
 
-**Czego tu jeszcze nie ma.** Wyposażenia technicznego (rzutnik, nagłośnienie,
-mikrofony, wi-fi, zaciemnienie) jako listy pozycji przy przestrzeni. Bez niego
-segment konferencyjny nadal jest nieobsłużony, choć pojemności w ustawieniach
-już są.
+**Wyposażenie techniczne** doszło w migracji 0027 jako kolumny logiczne
+na tej samej tabeli: `rzutnik`, `ekran`, `naglosnienie`,
+`mikrofon_bezprzewodowy`, `flipchart`, `wifi`, `zaciemnienie`,
+`oswietlenie_sceniczne`. Kolumny, nie tabela pozycji, z tego samego powodu co
+w `venue_details`: lista jest zamknięta i zatwierdzona, a wyposażenie wpisywane
+własnymi słowami („nagłośnienie Bose”) nie jest kryterium wyszukiwania, tylko
+zdaniem do opisu sali. Indeksy tylko pod dwa zatwierdzone filtry: rzutnik
+i wi-fi.
+
+**Filtr cech sali pyta o JEDNĄ salę.** Hotel z rzutnikiem w sali konferencyjnej
+i nagłośnieniem w balowej nie spełnia warunku „rzutnik i nagłośnienie”, bo
+organizator wynajmuje salę, a nie obiekt. Suma po salach odpowiadałaby na
+pytanie, którego nikt nie zadał, i wysyłałaby ludzi na oględziny po nic.
 
 ## Obszar: przejścia na stronę lokalu
 

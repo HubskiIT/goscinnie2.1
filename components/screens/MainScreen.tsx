@@ -111,6 +111,7 @@ export function MainScreen({
               goscie: null,
               termin: null,
               udogodnienia: [],
+              cechySal: [],
             }}
           />
 

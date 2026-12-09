@@ -110,6 +110,7 @@ describe("pobierzPytaniaDlaOkazji i wyszukajLokaleZPoszerzeniem", () => {
         goscie: 80,
         termin: null,
         udogodnienia: [],
+        cechySal: [],
       },
       [lokalPodWroclawiem],
     );
