@@ -1,11 +1,13 @@
 "use client";
 
-import { ChevronDown, Menu } from "lucide-react";
+import { Bookmark, ChevronDown, Menu } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useKrotkaLista } from "@/hooks/use-krotka-lista";
 import { wylogujSie } from "@/lib/akcje/logowanie";
+import { TRASY } from "@/lib/trasy";
 import { MobileSidebar } from "./MobileSidebar";
 import { PasekKategoriiUslugodawcow } from "./PasekKategoriiUslugodawcow";
 
@@ -46,6 +48,7 @@ export function Header({
 }: HeaderProps) {
   const sciezka = usePathname();
   const uzytyWariant = variant ?? wariantZeSciezki(sciezka);
+  const { lista: krotkaLista } = useKrotkaLista();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [pasekUslugodawcow, setPasekUslugodawcow] = useState(false);
   const [aktywnaKategoria, setAktywnaKategoria] = useState<string | undefined>(undefined);
@@ -404,7 +407,25 @@ export function Header({
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
+            {krotkaLista.length > 0 && (
+              <Link
+                href={TRASY.krotkaLista}
+                onClick={() => setPasekUslugodawcow(false)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13.5px] font-semibold transition-colors ${
+                  sciezka === TRASY.krotkaLista
+                    ? "bg-[#241C2B] text-white border-[#241C2B]"
+                    : "bg-[#F2E9E2] text-[#241C2B] border-[#E2D5CA] hover:border-[#241C2B]"
+                }`}
+                title="Otwórz wybrane obiekty na krótkiej liście"
+              >
+                <Bookmark className="w-3.5 h-3.5 text-[#8A5405]" aria-hidden="true" />
+                <span className="hidden sm:inline">Krótka lista</span>
+                <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[#241C2B] text-white text-[11.5px] font-bold">
+                  {krotkaLista.length}
+                </span>
+              </Link>
+            )}
             {zalogowany ? (
               <>
                 {moderator && (

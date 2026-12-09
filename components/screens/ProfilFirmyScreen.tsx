@@ -3,7 +3,7 @@ import {
   type DomyslneWartosciZapytania,
   FormularzZapytania,
 } from "@/components/FormularzZapytania";
-import { PasekAkcjiLokalu } from "@/components/PasekAkcjiLokalu";
+import { PasekAkcjiLokalu, PrzyciskKrotkiejListy } from "@/components/PasekAkcjiLokalu";
 import { PodgladZdjec, ZdjecieDoPowiekszenia } from "@/components/PodgladZdjec";
 import { PrzejmijProfilBox } from "@/components/PrzejmijProfilBox";
 import { UdostepnijPrzycisk } from "@/components/UdostepnijPrzycisk";
@@ -328,7 +328,14 @@ export function ProfilFirmyScreen({
               adresPowrotu={`/f/${firma.slug}#zapytanie`}
               domyslneWartosci={domyslneZapytanie}
             />
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <PrzyciskKrotkiejListy
+                slug={firma.slug}
+                nazwa={firma.nazwa}
+                cena={firma.cenaOd === null ? null : `od ${zlote(firma.cenaOd)}`}
+                zdjecie={firma.glowneZdjecie}
+                lokalizacja={firma.miejscowosc.nazwa}
+              />
               <UdostepnijPrzycisk tytul={firma.nazwa} />
             </div>
 
@@ -359,6 +366,8 @@ export function ProfilFirmyScreen({
         slug={firma.slug}
         nazwa={firma.nazwa}
         cena={firma.cenaOd === null ? null : `od ${zlote(firma.cenaOd)}`}
+        zdjecie={firma.glowneZdjecie}
+        lokalizacja={firma.miejscowosc.nazwa}
       />
     </div>
   );

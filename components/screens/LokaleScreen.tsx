@@ -1,17 +1,16 @@
 "use client";
 
+import { ArrowRight, Bookmark, Check, ExternalLink, X } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useMemo } from "react";
 import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
 import { WyszukiwarkaLokali } from "@/components/WyszukiwarkaLokali";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { cenaNaKarcie, odmiana, zajawka } from "@/content/format";
 import type { Lokal } from "@/content/ogloszenia";
-import { useKrotkaLista } from "@/hooks/use-krotka-lista";
+import { MAKS_KROTKA_LISTA, useKrotkaLista } from "@/hooks/use-krotka-lista";
 import { adresDodajZlecenieZKontekstem, adresProfiluZKontekstem } from "@/lib/kontekst-klienta";
-import { adresZPrzelaczonym, czySaFiltry, type KryteriaLokali } from "@/lib/wyszukiwanie";
-
-/** Filtry dodatkowe. Okazja dołącza tu po zmianie kierunku z punktu 3 planu. */
-const UDOGODNIENIA = ["ogród", "nocleg dla 40 osób", "sala na wyłączność", "parking"] as const;
+import { czySaFiltry, type KryteriaLokali } from "@/lib/wyszukiwanie";
 
 interface LokaleScreenProps {
   lokale: readonly Lokal[];
@@ -42,7 +41,15 @@ export function LokaleScreen({
   poszerzonyPromienKm = null,
   okolica,
 }: LokaleScreenProps) {
-  const { lista: shortlist, czyNaLiscie, przelacz: toggleShortlist } = useKrotkaLista();
+  const {
+    lista: shortlist,
+    pelna: shortlistPelna,
+    czyNaLiscie,
+    przelacz: toggleShortlist,
+    uzupelnijDane,
+    usun: usunZKrotkiejListy,
+    wyczysc: wyczyscKrotkaListe,
+  } = useKrotkaLista();
   const adresZleceniaZKontekstem = adresDodajZlecenieZKontekstem({
     miejscowosc: kryteria.miejscowosc,
     goscie: kryteria.goscie,
@@ -55,25 +62,42 @@ export function LokaleScreen({
     ? `/krotka-lista?${parametryKrotkiejListy.toString()}`
     : "/krotka-lista";
 
-  const venues = lokale.map((lokal) => ({
-    slug: lokal.slug,
-    name: lokal.nazwa,
-    location:
-      lokal.miejscowosc.odlegloscOdCentrumKm === null
-        ? `${lokal.miejscowosc.nazwa} · powiat ${lokal.miejscowosc.powiat}`
-        : `${lokal.miejscowosc.nazwa} · ${lokal.miejscowosc.odlegloscOdCentrumKm} km od centrum`,
-    /*
-     * Cena własna, a bez niej cena najbliższej imprezy. Gdy nie ma żadnej,
-     * karta nie pokazuje ceny wcale (zasady w `cenaNaKarcie`).
-     */
-    cena: cenaNaKarcie(lokal),
-    zajawka: zajawka(lokal.opis),
-    tags: lokal.udogodnienia,
-    details: lokal.pojemnoscMax === null ? "" : `do ${lokal.pojemnoscMax} osób`,
-    isImported: lokal.status === "visitcard",
-    przykladowe: lokal.przykladowe,
-    zdjecie: lokal.zdjecie ?? null,
-  }));
+  const venues = useMemo(
+    () =>
+      lokale.map((lokal) => ({
+        slug: lokal.slug,
+        name: lokal.nazwa,
+        city: lokal.miejscowosc.nazwa,
+        location:
+          lokal.miejscowosc.odlegloscOdCentrumKm === null
+            ? `${lokal.miejscowosc.nazwa} · powiat ${lokal.miejscowosc.powiat}`
+            : `${lokal.miejscowosc.nazwa} · ${lokal.miejscowosc.odlegloscOdCentrumKm} km od centrum`,
+        /*
+         * Cena własna, a bez niej cena najbliższej imprezy. Gdy nie ma żadnej,
+         * karta nie pokazuje ceny wcale (zasady w `cenaNaKarcie`).
+         */
+        cena: cenaNaKarcie(lokal),
+        zajawka: zajawka(lokal.opis),
+        tags: lokal.udogodnienia,
+        details: lokal.pojemnoscMax === null ? "" : `do ${lokal.pojemnoscMax} osób`,
+        isImported: lokal.status === "visitcard",
+        przykladowe: lokal.przykladowe,
+        zdjecie: lokal.zdjecie ?? null,
+      })),
+    [lokale],
+  );
+
+  useEffect(() => {
+    uzupelnijDane(
+      venues.map((v) => ({
+        slug: v.slug,
+        nazwa: v.name,
+        zdjecie: v.zdjecie,
+        lokalizacja: v.city,
+        cena: v.cena?.glowna ?? null,
+      })),
+    );
+  }, [uzupelnijDane, venues]);
 
   return (
     <div className="w-full max-w-[1440px] mx-auto bg-[#FBF7F4] text-[#241C2B] flex flex-col min-h-screen">
@@ -90,15 +114,11 @@ export function LokaleScreen({
           {okolica === null ? null : <>&nbsp;›&nbsp; {okolica} i okolice</>}
         </p>
 
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-10">
           <div>
-            <h1 className="m-0 mb-3 font-fraunces font-normal text-[36px] sm:text-[44px] md:text-[48px] tracking-tight">
+            <h1 className="m-0 font-fraunces font-normal text-[36px] sm:text-[44px] md:text-[48px] tracking-tight">
               {okolica === null ? "Sale i lokale" : `Sale i lokale: ${okolica}`}
             </h1>
-            <p className="m-0 text-[17px] leading-[1.6] text-[#3E3344] max-w-[62ch]">
-              Obiekty, które przyjmują wesela, komunie, chrzciny, osiemnastki, przyjęcia firmowe i
-              stypy. Każdy wpis prowadzi właściciel, ceny są podane od, bez prowizji dla serwisu.
-            </p>
           </div>
           <div className="shrink-0 text-left md:text-right">
             <div className="font-fraunces text-[34px] font-medium">
@@ -123,28 +143,8 @@ export function LokaleScreen({
       </section>
 
       {/* Filter Bar */}
-      <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pt-[30px]">
+      <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pt-6">
         <WyszukiwarkaLokali kryteria={kryteria} />
-
-        {/* Filters pills */}
-        <div className="mt-[18px] flex items-center gap-2.5 flex-wrap">
-          {UDOGODNIENIA.map((f) => {
-            const isSelected = kryteria.udogodnienia.includes(f);
-            return (
-              <Link
-                key={f}
-                href={adresZPrzelaczonym(kryteria, f)}
-                className={`text-[14px] rounded-full px-4 py-2 cursor-pointer transition-all ${
-                  isSelected
-                    ? "font-semibold text-[#241C2B] bg-white border-[1.5px] border-[#241C2B] shadow-sm"
-                    : "text-[#3E3344] bg-white border border-[#D9CCC2] hover:border-[#241C2B]"
-                }`}
-              >
-                {f}
-              </Link>
-            );
-          })}
-        </div>
       </section>
 
       {/* Main Listing + Aside */}
@@ -277,14 +277,38 @@ export function LokaleScreen({
                     )}
                     <button
                       type="button"
-                      onClick={() => toggleShortlist({ slug: venue.slug, nazwa: venue.name })}
-                      className={`text-[15px] bg-transparent border-0 border-b pb-0.5 cursor-pointer transition-colors ${
+                      onClick={() =>
+                        toggleShortlist({
+                          slug: venue.slug,
+                          nazwa: venue.name,
+                          zdjecie: venue.zdjecie,
+                          lokalizacja: venue.city,
+                          cena: venue.cena?.glowna ?? null,
+                        })
+                      }
+                      disabled={!isShortlisted && shortlistPelna}
+                      className={`inline-flex items-center gap-1.5 text-[14px] rounded-[10px] px-3.5 py-2 border cursor-pointer transition-colors disabled:opacity-50 ${
                         isShortlisted
-                          ? "text-[#3F5142] font-semibold border-[#3F5142]"
-                          : "text-[#3E3344] border-[#D9CCC2] hover:text-[#241C2B]"
+                          ? "bg-[#E7EDE7] text-[#3F5142] font-semibold border-[#5E7360]/40"
+                          : "bg-[#FBF7F4] text-[#3E3344] border-[#E2D5CA] hover:border-[#241C2B] hover:text-[#241C2B]"
                       }`}
                     >
-                      {isShortlisted ? "✓ Na krótkiej liście" : "Dodaj do krótkiej listy"}
+                      {isShortlisted ? (
+                        <>
+                          <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span>Na krótkiej liście</span>
+                        </>
+                      ) : shortlistPelna ? (
+                        <span>Lista pełna ({MAKS_KROTKA_LISTA})</span>
+                      ) : (
+                        <>
+                          <Bookmark
+                            className="w-4 h-4 shrink-0 text-[#6A5C70]"
+                            aria-hidden="true"
+                          />
+                          <span>Dodaj do krótkiej listy</span>
+                        </>
+                      )}
                     </button>
                     <span className="ml-auto text-[13px] text-[#6A5C70]">{venue.details}</span>
                   </div>
@@ -321,42 +345,106 @@ export function LokaleScreen({
           </div>
         </div>
 
-        {/* Aside: krótka lista */}
-        <aside className="w-full lg:w-[422px] shrink-0 lg:sticky lg:top-6">
-          {/* Shortlist widget */}
-          <div className="mt-[18px] border border-[#E2D5CA] rounded-[18px] bg-[#F2E9E2] p-[22px]">
-            <div className="text-[16px] font-bold mb-2">Krótka lista ({shortlist.length})</div>
-            <p className="m-0 mb-3.5 text-[14px] leading-[1.65] text-[#55485A]">
-              Odkładaj obiekty na boku i wyślij jedno zapytanie do wszystkich naraz. Dopiero wtedy
-              firma widzi Twoje dane kontaktowe.
-            </p>
-            <div className="flex gap-2 flex-wrap">
-              {shortlist.map((pozycja) => (
-                <span
-                  key={pozycja.slug}
-                  title={pozycja.nazwa}
-                  className="w-11 h-11 rounded-[10px] bg-[#E4D9CF] border border-[#241C2B]/20 flex items-center justify-center font-bold text-[12px] text-[#241C2B]"
-                >
-                  {pozycja.nazwa.charAt(0)}
+        {/* Aside: koszyk krótkiej listy */}
+        <aside className="w-full lg:w-[390px] xl:w-[410px] shrink-0 lg:sticky lg:top-6">
+          <div className="border border-[#E2D5CA] rounded-[20px] bg-white shadow-xs overflow-hidden">
+            <div className="bg-[#F2E9E2] px-5 py-4 border-b border-[#E2D5CA] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Bookmark className="w-4 h-4 text-[#8A5405] shrink-0" aria-hidden="true" />
+                <h2 className="m-0 font-fraunces font-medium text-[19px] text-[#241C2B]">
+                  Krótka lista
+                </h2>
+                <span className="inline-flex items-center justify-center rounded-full bg-[#241C2B] text-white text-[12px] font-bold px-2.5 py-0.5">
+                  {shortlist.length} / {MAKS_KROTKA_LISTA}
                 </span>
-              ))}
-              {Array.from(
-                { length: Math.max(0, 4 - shortlist.length) },
-                (_, i) => `miejsce-${i}`,
-              ).map((klucz) => (
-                <span
-                  key={klucz}
-                  className="w-11 h-11 rounded-[10px] border border-dashed border-[#D9CCC2]"
-                />
-              ))}
+              </div>
+              {shortlist.length > 0 && (
+                <button
+                  type="button"
+                  onClick={wyczyscKrotkaListe}
+                  className="text-[12.5px] font-semibold text-[#6A5C70] hover:text-[#241C2B] underline bg-transparent border-0 cursor-pointer p-0"
+                >
+                  Wyczyść
+                </button>
+              )}
             </div>
-            {shortlist.length > 0 && (
-              <Link
-                href={adresKrotkiejListy}
-                className="mt-3.5 block text-center w-full text-[14px] font-semibold text-[#241C2B] bg-white border border-[#241C2B] rounded-[8px] py-2.5 cursor-pointer hover:bg-[#241C2B] hover:text-white transition-colors"
-              >
-                Wyślij zapytanie do listy ({shortlist.length})
-              </Link>
+
+            {shortlist.length === 0 ? (
+              <div className="p-5">
+                <p className="m-0 text-[14px] leading-[1.6] text-[#6A5C70]">
+                  Odkładaj interesujące Cię miejsca jak do koszyka (do {MAKS_KROTKA_LISTA} naraz) i
+                  wyślij im wszystkim jedno wspólne zapytanie. Dopiero wybrane obiekty zobaczą Twój
+                  kontakt.
+                </p>
+              </div>
+            ) : (
+              <>
+                <ul className="m-0 p-2 list-none max-h-[380px] overflow-y-auto divide-y divide-[#EFE5DD]">
+                  {shortlist.map((pozycja) => (
+                    <li
+                      key={pozycja.slug}
+                      className="flex items-center gap-3 p-2.5 rounded-[12px] hover:bg-[#FBF7F4] transition-colors"
+                    >
+                      <Link
+                        href={`/f/${pozycja.slug}`}
+                        className="shrink-0 block rounded-[10px] overflow-hidden border border-[#E2D5CA]"
+                        title={`Zobacz profil: ${pozycja.nazwa}`}
+                      >
+                        <ZdjecieFirmy
+                          adres={pozycja.zdjecie ?? null}
+                          nazwaFirmy={pozycja.nazwa}
+                          className="w-14 h-14"
+                        />
+                      </Link>
+
+                      <div className="min-w-0 grow">
+                        <Link
+                          href={`/f/${pozycja.slug}`}
+                          className="group inline-flex items-center gap-1 max-w-full text-[14px] font-semibold text-[#241C2B] hover:text-[#8A5405] transition-colors"
+                        >
+                          <span className="truncate">{pozycja.nazwa}</span>
+                          <ExternalLink
+                            className="w-3 h-3 shrink-0 opacity-0 group-hover:opacity-75 text-[#8A5405] transition-opacity"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                        <div className="text-[12px] text-[#6A5C70] truncate mt-0.5">
+                          {[pozycja.lokalizacja, pozycja.cena].filter(Boolean).join(" · ") ||
+                            "Zobacz szczegóły na profilu"}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => usunZKrotkiejListy(pozycja.slug)}
+                        aria-label={`Usuń ${pozycja.nazwa} z krótkiej listy`}
+                        title="Usuń z krótkiej listy"
+                        className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[#6A5C70] hover:text-[#241C2B] hover:bg-[#F2E9E2] bg-transparent border-0 cursor-pointer transition-colors"
+                      >
+                        <X className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="p-4 bg-[#FBF7F4] border-t border-[#E2D5CA] flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between text-[12px] text-[#6A5C70]">
+                    <span>
+                      Wybrano {shortlist.length} z {MAKS_KROTKA_LISTA} miejsc
+                    </span>
+                    {shortlistPelna && (
+                      <span className="font-semibold text-[#8A5405]">Osiągnięto limit 10</span>
+                    )}
+                  </div>
+                  <Link
+                    href={adresKrotkiejListy}
+                    className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-[12px] bg-[#F0A62E] hover:bg-[#e29922] text-[#241C2B] text-[14.5px] font-bold transition-colors shadow-xs"
+                  >
+                    <span>Zapytaj wszystkie naraz ({shortlist.length})</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                </div>
+              </>
             )}
           </div>
         </aside>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, LayoutGrid, X } from "lucide-react";
+import { Bookmark, Check, ChevronDown, LayoutGrid, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -11,6 +11,7 @@ import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { zlote } from "@/content/format";
 import { pobierzKategorie, pobierzKategorie_ } from "@/content/kategorie";
 import type { Uslugodawca } from "@/content/ogloszenia";
+import { MAKS_KROTKA_LISTA, useKrotkaLista } from "@/hooks/use-krotka-lista";
 import { TRASY } from "@/lib/trasy";
 
 const SZYBKIE_KATEGORIE = ["catering", "fotograf", "zespol-muzyczny", "dj", "dekoracje"] as const;
@@ -32,6 +33,7 @@ export function UslugodawcyScreen({
   const [searchInput, setSearchInput] = useState("");
   const [locationInput, setLocationInput] = useState("");
   const [kategorieOtwarte, setKategorieOtwarte] = useState(false);
+  const { czyNaLiscie, pelna: listaPelna, przelacz: przelaczKrotkaListe } = useKrotkaLista();
 
   const kategorie = pobierzKategorie();
   const aktywnaKategoria = slugKategorii ? pobierzKategorie_(slugKategorii) : undefined;
@@ -353,12 +355,50 @@ export function UslugodawcyScreen({
                    * firmy z bazy mają `przykladowe: false` (lib/katalog.ts),
                    * a tablice atrap są puste i pilnuje tego tests/bez-atrap.
                    */}
-                  <Link
-                    href={`/f/${p.slug}`}
-                    className="text-[14px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-[10px] px-4 py-2 hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-transparent"
-                  >
-                    Zobacz profil
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        przelaczKrotkaListe({
+                          slug: p.slug,
+                          nazwa: p.name,
+                          zdjecie: p.zdjecie,
+                          lokalizacja: p.city,
+                          cena: p.price === "Cena niepodana" ? null : p.price,
+                        })
+                      }
+                      disabled={!czyNaLiscie(p.slug) && listaPelna}
+                      aria-label={
+                        czyNaLiscie(p.slug)
+                          ? `Usuń ${p.name} z krótkiej listy`
+                          : `Dodaj ${p.name} do krótkiej listy`
+                      }
+                      title={
+                        czyNaLiscie(p.slug)
+                          ? "Na krótkiej liście"
+                          : listaPelna
+                            ? `Lista pełna (${MAKS_KROTKA_LISTA})`
+                            : "Dodaj do krótkiej listy"
+                      }
+                      className={`w-9 h-9 rounded-[10px] border flex items-center justify-center cursor-pointer transition-colors disabled:opacity-50 ${
+                        czyNaLiscie(p.slug)
+                          ? "bg-[#E7EDE7] border-[#5E7360]/40 text-[#3F5142]"
+                          : "bg-[#FBF7F4] border-[#E2D5CA] text-[#6A5C70] hover:border-[#241C2B] hover:text-[#241C2B]"
+                      }`}
+                    >
+                      {czyNaLiscie(p.slug) ? (
+                        <Check className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <Bookmark className="w-4 h-4" aria-hidden="true" />
+                      )}
+                    </button>
+                    <Link
+                      href={`/f/${p.slug}`}
+                      className="text-[14px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-[10px] px-4 py-2 hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-transparent"
+                    >
+                      Zobacz profil
+                    </Link>
+                  </div>
                 </div>
               </div>
             </article>
