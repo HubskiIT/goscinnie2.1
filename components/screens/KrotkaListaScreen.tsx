@@ -262,8 +262,8 @@ export function KrotkaListaScreen({
             {!zalogowany ? (
               <div className="mb-6 rounded-[14px] border border-[#E2D5CA] bg-[#FEF4E4] p-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="m-0 text-[14px] leading-[1.55] text-[#241C2B]">
-                  Wypełnij zapytanie spokojnie — po kliknięciu „Wyślij” założysz konto lub
-                  zalogujesz się, a cała treść i wybrana lista poczekają na Ciebie.
+                  Wypełnij zapytanie spokojnie. Po kliknięciu „Wyślij” założysz konto lub zalogujesz
+                  się, a cała treść i wybrana lista poczekają na Ciebie.
                 </p>
                 <Link
                   href={`${TRASY.rejestracjaKlienta}?powrot=${encodeURIComponent(TRASY.krotkaLista)}`}

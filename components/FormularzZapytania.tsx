@@ -119,7 +119,7 @@ export function FormularzZapytania({
       {!zalogowany && (
         <div className="mb-5 rounded-[14px] border border-[#E2D5CA] bg-[#FEF4E4] p-4 flex flex-wrap items-center justify-between gap-3">
           <p className="m-0 text-[14px] leading-[1.55] text-[#241C2B]">
-            Wypełnij formularz — wpisana treść zapisze się automatycznie na czas logowania lub
+            Wypełnij formularz. Wpisana treść zapisze się automatycznie na czas logowania lub
             rejestracji.
           </p>
           <Link

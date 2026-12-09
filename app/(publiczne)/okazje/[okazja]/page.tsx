@@ -103,8 +103,8 @@ export default async function Strona({ params }: Props) {
     `Określ orientacyjną liczbę gości i 2–3 preferowane terminy na ${okazja.naCo}.`,
     "Sprawdź w katalogu Gościnnie rodzaje obiektów pasujące do charakteru przyjęcia oraz ich ceny „od”.",
     "Porównaj udogodnienia kluczowe dla gości: wyłączność sali, parking, ogród, noclegi lub zaplecze dla dzieci.",
-    "Wystaw jedno bezpłatne zlecenie w Gościnnie — wolne lokale i usługodawcy prześlą wyceny bezpośrednio do Ciebie.",
-    "Ustal menu, zaliczkę i umowę bezpośrednio z wybraną firmą — Gościnnie nie pobiera prowizji od umów.",
+    "Wystaw jedno bezpłatne zlecenie w Gościnnie, a wolne lokale i usługodawcy prześlą wyceny bezpośrednio do Ciebie.",
+    "Ustal menu, zaliczkę i umowę bezpośrednio z wybraną firmą. Gościnnie nie pobiera prowizji od umów.",
   ];
 
   const pytania = [
@@ -112,7 +112,7 @@ export default async function Strona({ params }: Props) {
       pytanie: `Ile kosztuje lokal na ${okazja.naCo} w Polsce?`,
       odpowiedz:
         najtansza !== null
-          ? `W katalogu Gościnnie oferty lokali pasujących na ${okazja.naCo} zaczynają się od ${zlote(najtansza)}. Ostateczny koszt zależy od miejscowości, terminu, liczby gości i wybranego menu — po wystawieniu bezpłatnego zlecenia otrzymasz konkretne wyceny od wolnych obiektów.`
+          ? `W katalogu Gościnnie oferty lokali pasujących na ${okazja.naCo} zaczynają się od ${zlote(najtansza)}. Ostateczny koszt zależy od miejscowości, terminu, liczby gości i wybranego menu. Po wystawieniu bezpłatnego zlecenia otrzymasz konkretne wyceny od wolnych obiektów.`
           : `Koszt zależy od miejscowości, liczby gości i wariantu menu. W Gościnnie możesz wystawić jedno bezpłatne zlecenie i porównać konkretne wyceny bezpośrednio od właścicieli lokali.`,
     },
     {
@@ -129,7 +129,7 @@ export default async function Strona({ params }: Props) {
       odpowiedz:
         kategorie.length > 0
           ? `Na ${okazja.naCo} najczęściej dobiera się takie usługi jak: ${kategorie.map((k) => k.nazwa.toLowerCase()).join(", ")}.`
-          : `Zakres usług zależy od charakteru przyjęcia — w katalogu znajdziesz m.in. catering, oprawę muzyczną, fotografa i atrakcje dodatkowe.`,
+          : `Zakres usług zależy od charakteru przyjęcia. W katalogu znajdziesz m.in. catering, oprawę muzyczną, fotografa i atrakcje dodatkowe.`,
     },
   ];
 
@@ -141,7 +141,7 @@ export default async function Strona({ params }: Props) {
     ...(imprezyOkazji.length > 0
       ? [
           listaPozycjiJsonLd(
-            `Imprezy i bale — ${okazja.nazwa}`,
+            `Imprezy i bale: ${okazja.nazwa}`,
             imprezyOkazji.slice(0, 50).map((i) => ({
               nazwa: i.nazwa,
               sciezka: trasaImprezy(i.slug),
@@ -205,7 +205,7 @@ export default async function Strona({ params }: Props) {
           <section className="mb-14">
             <div className="flex flex-wrap items-baseline justify-between gap-4 mb-5">
               <h2 className="m-0 font-fraunces font-medium text-[26px]">
-                Zapowiedziane imprezy i bale — {okazja.nazwa} ({imprezyOkazji.length})
+                Zapowiedziane imprezy i bale: {okazja.nazwa} ({imprezyOkazji.length})
               </h2>
               <Link
                 href={`${TRASY.imprezy}?okazja=${okazja.slug}`}
@@ -254,7 +254,7 @@ export default async function Strona({ params }: Props) {
         {aktywneMiasta.length > 0 ? (
           <section className="mb-12">
             <h2 className="m-0 mb-4 font-fraunces font-medium text-[26px]">
-              Lokal na {okazja.naCo} — wybierz miasto
+              Lokal na {okazja.naCo}: wybierz miasto
             </h2>
             <div className="flex flex-wrap gap-2.5">
               {aktywneMiasta.map((miastoSlug) => (
@@ -363,7 +363,7 @@ export default async function Strona({ params }: Props) {
 
         <section className="mb-12 max-w-[74ch]">
           <h2 className="m-0 mb-4 font-fraunces font-medium text-[26px]">
-            Jak zarezerwować lokal na {okazja.naCo} — 5 kroków
+            Jak zarezerwować lokal na {okazja.naCo} w 5 krokach
           </h2>
           <ol className="m-0 pl-5 flex flex-col gap-2.5 text-[15px] leading-[1.65] text-[#3E3344]">
             {checklista.map((krok) => (

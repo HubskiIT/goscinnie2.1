@@ -309,7 +309,7 @@ describe("zapisywany czat zapytań do firm", () => {
       zapytanieId: pojedyncze.dane.id,
       idZdarzeniaPoczty: idZdarzenia,
       nadawcaEmail: prawdziwyEmailFirmy,
-      tresc: "Tak, mamy wolny ten termin — pakiet od 3500 zł.",
+      tresc: "Tak, mamy wolny ten termin. Pakiet od 3500 zł.",
     });
     expect(zapisZMaila.ok).toBe(true);
     if (zapisZMaila.ok) {
@@ -321,7 +321,7 @@ describe("zapisywany czat zapytań do firm", () => {
       zapytanieId: pojedyncze.dane.id,
       idZdarzeniaPoczty: idZdarzenia,
       nadawcaEmail: prawdziwyEmailFirmy,
-      tresc: "Tak, mamy wolny ten termin — pakiet od 3500 zł.",
+      tresc: "Tak, mamy wolny ten termin. Pakiet od 3500 zł.",
     });
     expect(duplikat).toEqual({
       ok: true,
@@ -338,7 +338,7 @@ describe("zapisywany czat zapytań do firm", () => {
     const watek = skrzynka.wyslane.find((w) => w.id === pojedyncze.dane.id);
     expect(watek?.wiadomosciCzatu.at(-1)).toMatchObject({
       odFirmy: true,
-      tresc: "Tak, mamy wolny ten termin — pakiet od 3500 zł.",
+      tresc: "Tak, mamy wolny ten termin. Pakiet od 3500 zł.",
     });
 
     await db.insert(companyMembers).values({

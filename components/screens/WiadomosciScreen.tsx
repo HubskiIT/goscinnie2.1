@@ -144,7 +144,7 @@ export function WiadomosciScreen({
             Wiadomości
           </h1>
           <p className="m-0 text-[15px] text-[#6A5C70]">
-            Stałe wątki rozmów z lokalami, usługodawcami i klientami — cała historia zapisuje się na
+            Stałe wątki rozmów z lokalami, usługodawcami i klientami. Cała historia zapisuje się na
             Twoim koncie.
           </p>
         </div>

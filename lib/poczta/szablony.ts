@@ -67,7 +67,7 @@ export function resetHaslaKodem(adres: string, kod: string): Email {
 
         <p style="color: #999; font-size: 14px; line-height: 1.6;">
           Kod jest ważny przez 15 minut. Jeśli poprosisz o kolejny, ten przestanie działać.
-          Jeśli to nie Ty prosiłeś o zmianę hasła, zignoruj tę wiadomość — hasło zostaje
+          Jeśli to nie Ty prosiłeś o zmianę hasła, zignoruj tę wiadomość. Hasło zostaje
           takie, jakie było.
         </p>
       </div>
@@ -173,7 +173,7 @@ function ramkaWiadomosci(tytul: string, wnetrze: string, stopka?: string): strin
       </h1>
       ${wnetrze}
       <p style="color: #6A5C70; font-size: 13px; line-height: 1.6; margin-top: 28px; border-top: 1px solid #EFE5DD; padding-top: 16px;">
-        ${stopka ?? "Gościnnie — miejsca i ludzie na każdą okazję. Klient nie płaci nigdy."}
+        ${stopka ?? "Gościnnie: miejsca i ludzie na każdą okazję. Klient nie płaci nigdy."}
       </p>
     </div>
   `;
@@ -201,7 +201,7 @@ export function noweZapytanieDlaFirmy(dane: {
 
   return {
     do: dane.do,
-    temat: `Nowe zapytanie o „${dane.nazwaFirmy}” — Gościnnie`,
+    temat: `Nowe zapytanie o „${dane.nazwaFirmy}” | Gościnnie`,
     html: ramkaWiadomosci(
       `Nowe zapytanie od ${dane.imieKlienta}`,
       `
@@ -264,7 +264,7 @@ export function noweZapytanieDlaNieprzejetejFirmy(dane: {
         ${szczegoly ? `<p style="font-size: 14px; color: #55485A; margin: 0 0 14px 0;">${szczegoly}</p>` : ""}
         <div style="background: #FBF7F4; border: 1px solid #E2D5CA; border-radius: 10px; padding: 18px; margin-bottom: 18px; font-size: 15px; line-height: 1.6; white-space: pre-line;">${bezpiecznyHtml(dane.wiadomosc)}</div>
         <p style="font-size: 15px; line-height: 1.6; margin: 0 0 22px 0; color: #241C2B;">
-          <strong>Jak odpowiedzieć?</strong> Po prostu odpowiedz na ten e-mail — przekażemy Twoją wiadomość bezpośrednio do klienta w serwisie (bez konieczności zakładania konta na start).
+          <strong>Jak odpowiedzieć?</strong> Po prostu odpowiedz na ten e-mail, a przekażemy Twoją wiadomość bezpośrednio do klienta w serwisie (bez konieczności zakładania konta na start).
         </p>
         <div style="background: #FEF4E4; border: 1px solid #E2D5CA; border-radius: 14px; padding: 18px;">
           <p style="font-size: 16px; font-weight: bold; margin: 0 0 8px 0; color: #241C2B;">
@@ -298,8 +298,8 @@ export function potwierdzenieZapytaniaDlaKlienta(dane: {
   return {
     do: dane.do,
     temat: wiele
-      ? `Wysłaliśmy Twoje zapytanie do ${dane.nazwyFirm.length} obiektów — Gościnnie`
-      : `Twoje zapytanie do „${dane.nazwyFirm[0] ?? "firmy"}” zostało wysłane — Gościnnie`,
+      ? `Wysłaliśmy Twoje zapytanie do ${dane.nazwyFirm.length} obiektów | Gościnnie`
+      : `Twoje zapytanie do „${dane.nazwyFirm[0] ?? "firmy"}” zostało wysłane | Gościnnie`,
     html: ramkaWiadomosci(
       wiele ? "Zapytania wysłane" : "Zapytanie wysłane",
       `
@@ -329,7 +329,7 @@ export function odpowiedzNaZapytanieDlaKlienta(dane: {
 }): Email {
   return {
     do: dane.do,
-    temat: `Odpowiedź od „${dane.nazwaFirmy}” — Gościnnie`,
+    temat: `Odpowiedź od „${dane.nazwaFirmy}” | Gościnnie`,
     html: ramkaWiadomosci(
       `Nowa odpowiedź od ${dane.nazwaFirmy}`,
       `
@@ -352,7 +352,7 @@ export function nowaWiadomoscWCzacie(dane: {
 }): Email {
   return {
     do: dane.do,
-    temat: `Nowa wiadomość od „${dane.nadawcaNazwa}” — Gościnnie`,
+    temat: `Nowa wiadomość od „${dane.nadawcaNazwa}” | Gościnnie`,
     html: ramkaWiadomosci(
       `Nowa wiadomość od ${dane.nadawcaNazwa}`,
       `
@@ -378,8 +378,8 @@ export function potwierdzenieZleceniaDlaKlienta(dane: {
   return {
     do: dane.do,
     temat: dane.aktywneOdRazu
-      ? `Twoje zlecenie (${dane.okazja}, ${dane.liczbaOsob} os.) już zbiera oferty — Gościnnie`
-      : `Przyjęliśmy Twoje zlecenie (${dane.okazja}, ${dane.liczbaOsob} os.) — Gościnnie`,
+      ? `Twoje zlecenie (${dane.okazja}, ${dane.liczbaOsob} os.) już zbiera oferty | Gościnnie`
+      : `Przyjęliśmy Twoje zlecenie (${dane.okazja}, ${dane.liczbaOsob} os.) | Gościnnie`,
     html: ramkaWiadomosci(
       dane.aktywneOdRazu ? "Zlecenie opublikowane" : "Zlecenie przyjęte do sprawdzenia",
       `
@@ -391,7 +391,7 @@ export function potwierdzenieZleceniaDlaKlienta(dane: {
           }
         </p>
         <p style="font-size: 15px; line-height: 1.6; color: #55485A; margin: 0 0 22px 0;">
-          Twoje dane kontaktowe pozostają ukryte — poznają je wyłącznie firmy, których ofertę sam dodasz do krótkiej listy.
+          Twoje dane kontaktowe pozostają ukryte. Poznają je wyłącznie firmy, których ofertę sam dodasz do krótkiej listy.
         </p>
         <p style="margin: 0;">
           <a href="${bezpiecznyHtml(dane.adresMoje)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
@@ -413,7 +413,7 @@ export function noweZlecenieDlaFirmy(dane: {
 }): Email {
   return {
     do: dane.do,
-    temat: `Nowe zlecenie: ${dane.okazja}, ${dane.liczbaOsob} osób (${dane.okolica}) — Gościnnie`,
+    temat: `Nowe zlecenie: ${dane.okazja}, ${dane.liczbaOsob} osób (${dane.okolica}) | Gościnnie`,
     html: ramkaWiadomosci(
       "Nowe zlecenie w Twojej okolicy",
       `
@@ -442,7 +442,7 @@ export function nowaOfertaDlaKlienta(dane: {
 }): Email {
   return {
     do: dane.do,
-    temat: `Nowa oferta (${dane.cenaZlote}) od „${dane.nazwaFirmy}” — Gościnnie`,
+    temat: `Nowa oferta (${dane.cenaZlote}) od „${dane.nazwaFirmy}” | Gościnnie`,
     html: ramkaWiadomosci(
       `Masz nową ofertę na ${dane.okazja}`,
       `
@@ -452,7 +452,7 @@ export function nowaOfertaDlaKlienta(dane: {
         </p>
         <div style="background: #FBF7F4; border: 1px solid #E2D5CA; border-radius: 10px; padding: 18px; margin-bottom: 22px; font-size: 15px; line-height: 1.6; white-space: pre-line;">${bezpiecznyHtml(dane.wiadomosc)}</div>
         <p style="font-size: 14px; color: #55485A; line-height: 1.6; margin: 0 0 20px 0;">
-          Jeśli oferta Ci odpowiada, dodaj ją do krótkiej listy — dopiero wtedy firma pozna Twój numer telefonu i e-mail.
+          Jeśli oferta Ci odpowiada, dodaj ją do krótkiej listy. Dopiero wtedy firma pozna Twój numer telefonu i e-mail.
         </p>
         <p style="margin: 0;">
           <a href="${bezpiecznyHtml(dane.adresZlecenia)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
@@ -475,7 +475,7 @@ export function odblokowanoKontaktDlaFirmy(dane: {
 }): Email {
   return {
     do: dane.do,
-    temat: `Klient wybrał Twoją ofertę na krótką listę (${dane.okazja}) — Gościnnie`,
+    temat: `Klient wybrał Twoją ofertę na krótką listę (${dane.okazja}) | Gościnnie`,
     html: ramkaWiadomosci(
       "Klient odsłonił dla Ciebie dane kontaktowe",
       `
@@ -506,13 +506,13 @@ export function przypomnienieOZapytaniuDlaFirmy(dane: {
 }): Email {
   return {
     do: dane.do,
-    temat: `Przypomnienie: klient czeka na odpowiedź od „${dane.nazwaFirmy}” — Gościnnie`,
+    temat: `Przypomnienie: klient czeka na odpowiedź od „${dane.nazwaFirmy}” | Gościnnie`,
     html: ramkaWiadomosci(
       "Zapytanie od klienta wciąż czeka na odpowiedź",
       `
         <p style="font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
           <strong>${bezpiecznyHtml(dane.imieKlienta)}</strong> wysłał zapytanie do
-          <strong>${bezpiecznyHtml(dane.nazwaFirmy)}</strong>. Szybka odpowiedź — nawet krótka informacja o dostępności terminu — znacząco zwiększa szansę na rezerwację.
+          <strong>${bezpiecznyHtml(dane.nazwaFirmy)}</strong>. Szybka odpowiedź (nawet krótka informacja o dostępności terminu) znacząco zwiększa szansę na rezerwację.
         </p>
         <p style="margin: 0;">
           <a href="${bezpiecznyHtml(dane.adresWiadomosci)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
@@ -531,13 +531,13 @@ export function eskalacjaZapytaniaNaGieldeDlaKlienta(dane: {
 }): Email {
   return {
     do: dane.do,
-    temat: `Brak odpowiedzi od „${dane.nazwaFirmy}”? Zbierz oferty od innych sal — Gościnnie`,
+    temat: `Brak odpowiedzi od „${dane.nazwaFirmy}”? Zbierz oferty od innych sal | Gościnnie`,
     html: ramkaWiadomosci(
       "Możemy zebrać dla Ciebie oferty z całej okolicy",
       `
         <p style="font-size: 16px; line-height: 1.6; margin: 0 0 18px 0;">
           Obiekt <strong>${bezpiecznyHtml(dane.nazwaFirmy)}</strong> nie odpowiedział jeszcze na Twoje zapytanie.
-          Zamiast czekać, możesz jednym kliknięciem przekazać te same kryteria na giełdę zleceń — wolne lokale z okolicy same przyślą Ci wyceny.
+          Zamiast czekać, możesz jednym kliknięciem przekazać te same kryteria na giełdę zleceń. Wolne lokale z okolicy same przyślą Ci wyceny.
         </p>
         <p style="margin: 0;">
           <a href="${bezpiecznyHtml(dane.adresDodajZlecenie)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
@@ -558,7 +558,7 @@ export function poszerzonoZasiegZleceniaDlaKlienta(dane: {
 }): Email {
   return {
     do: dane.do,
-    temat: `Poszerzyliśmy poszukiwania dla Twojego zlecenia (${dane.okazja}) — Gościnnie`,
+    temat: `Poszerzyliśmy poszukiwania dla Twojego zlecenia (${dane.okazja}) | Gościnnie`,
     html: ramkaWiadomosci(
       "Szukamy dla Ciebie szerzej",
       `
@@ -584,7 +584,7 @@ export function przypomnienieOOfertachDlaKlienta(dane: {
 }): Email {
   return {
     do: dane.do,
-    temat: `Czeka na Ciebie ${dane.liczbaOfert} ofert (${dane.okazja}) — Gościnnie`,
+    temat: `Czeka na Ciebie ${dane.liczbaOfert} ofert (${dane.okazja}) | Gościnnie`,
     html: ramkaWiadomosci(
       "Wykonawcy czekają na Twoją decyzję",
       `

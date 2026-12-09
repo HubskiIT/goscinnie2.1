@@ -108,7 +108,7 @@ export default async function Strona({ params }: Props) {
     },
     {
       pytanie: `Jak szybko zarezerwować salę na ${okazja.naCo} (${miasto.nazwa} i okolice)?`,
-      odpowiedz: `Przejrzyj dostępne obiekty poniżej lub opisz swoją uroczystość w formularzu zlecenia. Zainteresowane lokale z promienia 25 km od ${miasto.nazwa} prześlą własne oferty bezpośrednio do Ciebie — bez obdzwaniania dziesiątek numerów.`,
+      odpowiedz: `Przejrzyj dostępne obiekty poniżej lub opisz swoją uroczystość w formularzu zlecenia. Zainteresowane lokale z promienia 25 km od ${miasto.nazwa} prześlą własne oferty bezpośrednio do Ciebie, bez obdzwaniania dziesiątek numerów.`,
     },
     {
       pytanie: `Czy Gościnnie pobiera prowizję za rezerwację na ${okazja.naCo}?`,
@@ -197,7 +197,7 @@ export default async function Strona({ params }: Props) {
         {imprezyWMiescie.length > 0 ? (
           <section className="mb-14">
             <h2 className="m-0 mb-5 font-fraunces font-medium text-[26px]">
-              Zapowiedziane imprezy — {okazja.nazwa} ({miasto.nazwa})
+              Zapowiedziane imprezy: {okazja.nazwa} ({miasto.nazwa})
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {imprezyWMiescie.map((imp) => (
@@ -239,7 +239,7 @@ export default async function Strona({ params }: Props) {
         {/* Lista dopasowanych obiektów */}
         <section className="mb-14">
           <h2 className="m-0 mb-5 font-fraunces font-medium text-[26px]">
-            Proponowane lokale — {miasto.nazwa} i okolice
+            Proponowane lokale: {miasto.nazwa} i okolice
           </h2>
           {doPokazania.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -277,7 +277,7 @@ export default async function Strona({ params }: Props) {
           ) : (
             <div className="rounded-[18px] border border-dashed border-[#D9CCC2] bg-white p-8 text-center">
               <p className="m-0 mb-4 text-[16px] text-[#3E3344]">
-                Nie mamy jeszcze pełnej listy sal dla {miasto.nazwa} w tej kategorii — wystaw
+                Nie mamy jeszcze pełnej listy sal dla {miasto.nazwa} w tej kategorii. Wystaw
                 bezpłatne zlecenie, a wolne lokale z okolicy same prześlą wycenę.
               </p>
               <Link
@@ -330,7 +330,7 @@ export default async function Strona({ params }: Props) {
         {/* FAQ */}
         <section className="max-w-[74ch] mb-12">
           <h2 className="m-0 mb-5 font-fraunces font-medium text-[26px]">
-            Najczęstsze pytania — {okazja.nazwa} ({miasto.nazwa})
+            Najczęstsze pytania: {okazja.nazwa} ({miasto.nazwa})
           </h2>
           <div className="flex flex-col gap-5">
             {pytania.map((p) => (

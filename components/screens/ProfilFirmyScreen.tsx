@@ -343,7 +343,9 @@ export function ProfilFirmyScreen({
           </div>
 
           {wezwanieDoPrzejecia && <PrzejmijProfilBox slug={firma.slug} nazwaFirmy={firma.nazwa} />}
-          {firma.kontakt ? <PanelKontaktu kontakt={firma.kontakt} /> : null}
+          {firma.kontakt ? (
+            <PanelKontaktu kontakt={firma.kontakt} czyLokal={Boolean(rodzajLokalu)} />
+          ) : null}
         </aside>
       </div>
       <PasekAkcjiLokalu
@@ -381,7 +383,7 @@ function domenaStrony(adres: string): string | null {
  * numeru nie dało się kliknąć, żeby zadzwonić, a adres strony wyświetlał się
  * z „https://”. Panel pokazuje tylko to, co jest. Pustych wierszy nie ma.
  */
-function PanelKontaktu({ kontakt }: { kontakt: KontaktFirmy }) {
+function PanelKontaktu({ kontakt, czyLokal }: { kontakt: KontaktFirmy; czyLokal: boolean }) {
   const zeStronyLokalu =
     kontakt.www !== null && kontakt.zrodlo !== null && domenaStrony(kontakt.www) === kontakt.zrodlo;
 
@@ -440,7 +442,9 @@ function PanelKontaktu({ kontakt }: { kontakt: KontaktFirmy }) {
       {kontakt.zrodlo ? (
         <p className="m-0 mt-5 pt-4 border-t border-[#EFE5DD] text-[13px] leading-[1.5] text-[#6A5C70]">
           {zeStronyLokalu
-            ? "Informacje ze strony internetowej lokalu."
+            ? czyLokal
+              ? "Informacje ze strony internetowej lokalu."
+              : "Informacje ze strony internetowej firmy."
             : `Informacje na podstawie ogłoszenia w serwisie ${kontakt.zrodlo}.`}
         </p>
       ) : null}

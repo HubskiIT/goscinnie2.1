@@ -16,8 +16,8 @@ export function KontaktScreen() {
           Kontakt
         </h1>
         <p className="m-0 mb-9 text-[17px] leading-[1.6] text-[#3E3344] max-w-[70ch]">
-          Masz pytanie dotyczące konta, wizytówki firmy lub działania serwisu? Napisz do nas —
-          odpowiadamy osobiście, zazwyczaj w ciągu jednego dnia roboczego.
+          Masz pytanie dotyczące konta, wizytówki firmy lub działania serwisu? Napisz do nas.
+          Odpowiadamy osobiście, zazwyczaj w ciągu jednego dnia roboczego.
         </p>
 
         <div className="flex flex-col lg:flex-row gap-6 items-start">

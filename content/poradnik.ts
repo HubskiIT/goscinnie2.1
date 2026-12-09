@@ -514,7 +514,7 @@ export const WPISY: readonly Wpis[] = [
       {
         pytanie: "Czy fotograf i kamerzysta w pakiecie wychodzą taniej?",
         odpowiedz:
-          "Często tak — zgrany duet foto-wideo oszczędza 500–1200 zł na logistyce i nie przeszkadza sobie w kadrze podczas ceremonii oraz pierwszego tańca.",
+          "Często tak. Zgrany duet foto-wideo oszczędza 500–1200 zł na logistyce i nie przeszkadza sobie w kadrze podczas ceremonii oraz pierwszego tańca.",
       },
     ],
     zaktualizowano: "2026-12-09",
