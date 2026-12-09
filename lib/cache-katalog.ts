@@ -2,7 +2,7 @@ import { unstable_cache } from "next/cache";
 import { pobierzImpreze, pobierzImprezy, pobierzImprezyLokalu } from "@/lib/db/queries/imprezy";
 import { pobierzAktywneTrasyKatalogu, pobierzFirmeKatalogu } from "@/lib/db/queries/katalog";
 import { pobierzSzczegolyFirmyPoSlugu } from "@/lib/db/queries/szczegoly";
-import { lokaleZBazy } from "@/lib/katalog";
+import { lokaleZBazy, uslugodawcyZBazy } from "@/lib/katalog";
 import type { Widz } from "@/lib/permissions";
 
 const ANONIM: Widz = { rodzaj: "anonim" };
@@ -19,6 +19,12 @@ const CZAS_CACHE_SEKUND = 300;
 export const pobierzPubliczneLokale = unstable_cache(
   async () => lokaleZBazy(ANONIM),
   ["katalog-publiczne-lokale"],
+  { revalidate: CZAS_CACHE_SEKUND, tags: ["katalog"] },
+);
+
+export const pobierzPublicznychUslugodawcow = unstable_cache(
+  async () => uslugodawcyZBazy(ANONIM),
+  ["katalog-publiczni-uslugodawcy"],
   { revalidate: CZAS_CACHE_SEKUND, tags: ["katalog"] },
 );
 

@@ -451,22 +451,84 @@ export const WPISY: readonly Wpis[] = [
     zaktualizowano: "2026-12-09",
   },
   {
-    /*
-     * Szkic. `wyjscieGlowne: null` trzyma go poza publikacją, i to nie jest
-     * zaślepka na potrzeby testu, tylko prawdziwy stan tego tekstu: wpis
-     * o fotografie ma oddawać ruch do `/uslugodawcy/fotograf`, a ta ścieżka
-     * jeszcze nie istnieje. Kategorie usługodawców żyją dziś pod parametrem
-     * `?kategoria=`, więc nie ma dokąd linkować.
-     *
-     * Wpis wejdzie do serwisu w dniu, w którym ścieżka powstanie: wystarczy
-     * wypełnić to pole. Do tego czasu nie ma go na liście, pod własnym
-     * adresem ani w mapie witryny.
-     */
     slug: "ile-kosztuje-fotograf-na-wesele",
     tytul: "Ile kosztuje fotograf na wesele",
-    tytulSeo: "Ile kosztuje fotograf na wesele",
+    tytulSeo: "Ile kosztuje fotograf na wesele w 2027 roku",
     opisSeo:
-      "Ile kosztuje fotograf na wesele: widełki, co wchodzi w pakiet i o co pytać przy wycenie.",
+      "Ile kosztuje fotograf na wesele: pakiet całodniowy to zwykle 4000–7500 zł. Sprawdź rozbicie pozycji, liczbę zdjęć i terminy oddania.",
+    okazja: "wesele",
+    wyjscieGlowne: {
+      tekst: "Przeglądaj fotografów i zapytaj o wolny termin bez prowizji",
+      trasa: "/uslugodawcy/fotograf",
+    },
+    wstep:
+      "Większość par płaci za reportaż ślubny od 4000 do 7500 zł za dzień pracy do oczepin. Różnicę w cenie robi liczba godzin, obecność drugiego fotografa oraz czas oddania gotowej galerii.",
+    akapity: [
+      "Standardowy pakiet ślubny trwa 10–12 godzin, czyli od przygotowań w domu albo hotelu aż po oczepiny około 1:00 w nocy. Krótsze zlecenia obejmujące samą ceremonię i pierwsze godziny przyjęcia kosztują od 2200 do 3500 zł, ale są rzadziej dostępne w szczycie sezonu sobotniego.",
+      "Na cenę końcową najmocniej wpływają dodatki poza samym reportażem: sesja plenerowa innego dnia (700–1500 zł), drugi fotograf (1200–2000 zł) oraz fotoksiążki i odbitki w pudełku. Zanim porównasz dwie oferty, policz dokładnie te same pozycje w obu wycenach.",
+      "Warto zapytać w umowie o trzy rzeczy: maksymalny czas oddania zdjęć (zwykle 30 do 90 dni), sprzęt zapasowy na sali oraz zasady zastępstwa na wypadek choroby. Dobry fotograf ma sieć zaprzyjaźnionych wykonawców o zbliżonym stylu i wpisuje to w umowę.",
+    ],
+    pozycje: [
+      {
+        nazwa: "Reportaż w dniu ślubu (10–12 h)",
+        kategoria: "fotograf",
+        udzialOd: 65,
+        udzialDo: 80,
+        uwaga:
+          "Przygotowania, ceremonia, wesele do oczepin, galeria online i obróbka 400–700 zdjęć.",
+      },
+      {
+        nazwa: "Sesja plenerowa lub narzeczeńska",
+        kategoria: "fotograf",
+        udzialOd: 10,
+        udzialDo: 20,
+        uwaga: "Plener w innym dniu pozwala uniknąć wyjścia z sali w trakcie przyjęcia.",
+      },
+      {
+        nazwa: "Drugi fotograf i ujęcia z drona",
+        kategoria: "film",
+        udzialOd: 10,
+        udzialDo: 20,
+        uwaga: "Przydatne przy dużych weselach powyżej 120 gości lub osobnych przygotowaniach.",
+      },
+      {
+        nazwa: "Fotoalbum, odbitki i dojazd",
+        kategoria: null,
+        udzialOd: 5,
+        udzialDo: 12,
+        uwaga:
+          "Sprawdź, do ilu kilometrów dojazd jest w cenie oraz czy nocleg przy dalekiej trasie leży po stronie pary.",
+      },
+    ],
+    faq: [
+      {
+        pytanie: "Kiedy najlepiej rezerwować fotografa na wesele?",
+        odpowiedz:
+          "Na soboty od maja do września rezerwacje ruszają 12–18 miesięcy wcześniej. Na piątki oraz miesiące jesienno-zimowe łatwiej o wolny termin nawet na 3–6 miesięcy przed ślubem.",
+      },
+      {
+        pytanie: "Ile zdjęć powinien oddać fotograf po weselu?",
+        odpowiedz:
+          "Z pełnego 12-godzinnego reportażu standardem jest od 400 do 700 obrobionych kadrów w pełnej rozdzielczości. Ważniejsza od samej liczby jest spójna selekcja i brak powtarzających się ujęć.",
+      },
+      {
+        pytanie: "Czy fotograf i kamerzysta w pakiecie wychodzą taniej?",
+        odpowiedz:
+          "Często tak — zgrany duet foto-wideo oszczędza 500–1200 zł na logistyce i nie przeszkadza sobie w kadrze podczas ceremonii oraz pierwszego tańca.",
+      },
+    ],
+    zaktualizowano: "2026-12-09",
+  },
+  {
+    /*
+     * Szkic. `wyjscieGlowne: null` trzyma go poza publikacją do czasu
+     * napisania pełnego tekstu na sezon Q1 2027.
+     */
+    slug: "ile-kosztuje-zespol-na-wesele",
+    tytul: "Ile kosztuje zespół na wesele",
+    tytulSeo: "Ile kosztuje zespół na wesele w 2027 roku",
+    opisSeo:
+      "Ile kosztuje zespół muzyczny na wesele: ceny za skład na żywo, porównanie z DJ-em oraz koszty nagłośnienia i nadgodzin.",
     okazja: "wesele",
     wyjscieGlowne: null,
     wstep: "",

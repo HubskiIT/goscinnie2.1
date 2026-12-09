@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, Check, ChevronDown, LayoutGrid, X } from "lucide-react";
+import { Bookmark, Check, ChevronDown, LayoutGrid, SlidersHorizontal, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -9,11 +9,17 @@ import { LejekKonwersji } from "@/components/LejekKonwersji";
 import { PasekKategoriiUslugodawcow } from "@/components/PasekKategoriiUslugodawcow";
 import { WybierakDaty } from "@/components/WybierakDaty";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
-import { zlote } from "@/content/format";
+import { odmiana, zlote } from "@/content/format";
 import { pobierzKategorie, pobierzKategorie_ } from "@/content/kategorie";
 import type { Uslugodawca } from "@/content/ogloszenia";
+import { pobierzOkazje, pobierzOkazje_ } from "@/content/okazje";
 import { MAKS_KROTKA_LISTA, useKrotkaLista } from "@/hooks/use-krotka-lista";
-import { TRASY } from "@/lib/trasy";
+import {
+  BUDZETY_USLUGODAWCOW,
+  cechyDlaKategorii,
+  pobierzCecheUslugodawcy,
+} from "@/lib/filtry-uslugodawcow";
+import { TRASY, uslugodawcyKategoria } from "@/lib/trasy";
 
 const SZYBKIE_KATEGORIE = ["catering", "fotograf", "zespol-muzyczny", "dj", "dekoracje"] as const;
 
@@ -23,8 +29,15 @@ interface UslugodawcyScreenProps {
    * Komponent jest kliencki i do bazy nie sięga.
    */
   uslugodawcy: readonly Uslugodawca[];
-  /** Slug kategorii z adresu /uslugodawcy/[kategoria]/[miejscowosc]. */
+  /** Slug kategorii z adresu /uslugodawcy/[kategoria] albo ?kategoria=. */
   kategoria?: string;
+}
+
+function pasujeDoOkazji(u: Uslugodawca, slugOkazji: string): boolean {
+  if (u.okazje?.includes(slugOkazji)) return true;
+  const okazja = pobierzOkazje_(slugOkazji);
+  if (!okazja) return true;
+  return okazja.kategorieUslugodawcow.includes(u.kategoriaGlowna);
 }
 
 export function UslugodawcyScreen({
@@ -33,138 +46,231 @@ export function UslugodawcyScreen({
 }: UslugodawcyScreenProps) {
   const [searchInput, setSearchInput] = useState("");
   const [locationInput, setLocationInput] = useState("");
+  const [wybranaOkazja, setWybranaOkazja] = useState("");
+  const [budzetDoZl, setBudzetDoZl] = useState("");
   const [wybranyTermin, setWybranyTermin] = useState("");
+  const [wybraneCechy, setWybraneCechy] = useState<readonly string[]>([]);
   const [kategorieOtwarte, setKategorieOtwarte] = useState(false);
+
   const { czyNaLiscie, pelna: listaPelna, przelacz: przelaczKrotkaListe } = useKrotkaLista();
 
   const kategorie = pobierzKategorie();
+  const okazje = pobierzOkazje();
   const aktywnaKategoria = slugKategorii ? pobierzKategorie_(slugKategorii) : undefined;
   const aktywnaPozaSzybkimi =
     aktywnaKategoria !== undefined &&
     !(SZYBKIE_KATEGORIE as readonly string[]).includes(aktywnaKategoria.slug);
 
-  const filteredProviders = useMemo(() => {
+  const dostepneCechy = useMemo(() => cechyDlaKategorii(slugKategorii), [slugKategorii]);
+
+  const bazowoPrzefiltrowani = useMemo(() => {
     const fraza = searchInput.trim().toLowerCase();
     const miejscowosc = locationInput.trim().toLowerCase();
-    return uslugodawcy
-      .filter((u) => slugKategorii === undefined || u.kategoriaGlowna === slugKategorii)
-      .map((u) => ({
-        slug: u.slug,
-        name: u.nazwa,
-        category: kategorie.find((k) => k.slug === u.kategoriaGlowna)?.nazwa ?? "",
-        city: u.miejscowosc.nazwa,
-        powiat: u.miejscowosc.powiat,
-        base:
-          u.zasiegDojazduKm === null
-            ? `Baza: ${u.miejscowosc.nazwa}, powiat ${u.miejscowosc.powiat}`
-            : `Baza: ${u.miejscowosc.nazwa} · dojeżdża do ${u.zasiegDojazduKm} km`,
-        description: u.opis,
-        tags: u.udogodnienia,
-        price: u.cenaOdGrosze === null ? "Cena niepodana" : `od ${zlote(u.cenaOdGrosze)}`,
-        unit: u.jednostkaCeny,
-        przykladowe: u.przykladowe,
-        zdjecie: u.zdjecie ?? null,
-      }))
-      .filter((u) => {
-        if (
-          miejscowosc &&
-          !u.city.toLowerCase().includes(miejscowosc) &&
-          !u.powiat.toLowerCase().includes(miejscowosc)
-        ) {
-          return false;
-        }
-        if (!fraza) return true;
-        return (
-          u.name.toLowerCase().includes(fraza) ||
-          u.category.toLowerCase().includes(fraza) ||
-          u.tags.some((t) => t.toLowerCase().includes(fraza)) ||
-          u.description.toLowerCase().includes(fraza)
-        );
-      });
-  }, [searchInput, locationInput, kategorie, slugKategorii, uslugodawcy]);
+    const limitGrosze = budzetDoZl ? Number.parseInt(budzetDoZl, 10) * 100 : null;
+
+    return uslugodawcy.filter((u) => {
+      if (slugKategorii !== undefined && u.kategoriaGlowna !== slugKategorii) return false;
+      if (wybranaOkazja && !pasujeDoOkazji(u, wybranaOkazja)) return false;
+      if (limitGrosze !== null && (u.cenaOdGrosze === null || u.cenaOdGrosze > limitGrosze)) {
+        return false;
+      }
+
+      if (miejscowosc) {
+        const tekstMiejsca =
+          `${u.miejscowosc.nazwa} ${u.miejscowosc.powiat} ${u.miejscowosc.wojewodztwo}`.toLowerCase();
+        const calaPolska = /ca[łl][aeą]\s*polsk|ca[łl]y\s*kraj/i.test(u.opis);
+        if (!tekstMiejsca.includes(miejscowosc) && !calaPolska) return false;
+      }
+
+      if (!fraza) return true;
+      const nazwaKategorii =
+        kategorie.find((k) => k.slug === u.kategoriaGlowna)?.nazwa.toLowerCase() ?? "";
+      return (
+        u.nazwa.toLowerCase().includes(fraza) ||
+        nazwaKategorii.includes(fraza) ||
+        u.udogodnienia.some((t) => t.toLowerCase().includes(fraza)) ||
+        u.opis.toLowerCase().includes(fraza)
+      );
+    });
+  }, [
+    uslugodawcy,
+    slugKategorii,
+    wybranaOkazja,
+    budzetDoZl,
+    locationInput,
+    searchInput,
+    kategorie,
+  ]);
+
+  const licznikiCech = useMemo(() => {
+    const mapa: Record<string, number> = {};
+    for (const cecha of dostepneCechy) {
+      const wymagane = wybraneCechy.includes(cecha.slug)
+        ? wybraneCechy
+        : [...wybraneCechy, cecha.slug];
+      mapa[cecha.slug] = bazowoPrzefiltrowani.filter((u) =>
+        wymagane.every((c) => u.cechy?.includes(c)),
+      ).length;
+    }
+    return mapa;
+  }, [dostepneCechy, wybraneCechy, bazowoPrzefiltrowani]);
+
+  const filteredProviders = useMemo(() => {
+    const poCechach =
+      wybraneCechy.length === 0
+        ? bazowoPrzefiltrowani
+        : bazowoPrzefiltrowani.filter((u) => wybraneCechy.every((c) => u.cechy?.includes(c)));
+
+    return poCechach.map((u) => ({
+      slug: u.slug,
+      name: u.nazwa,
+      category: kategorie.find((k) => k.slug === u.kategoriaGlowna)?.nazwa ?? "",
+      city: u.miejscowosc.nazwa,
+      powiat: u.miejscowosc.powiat,
+      base:
+        u.zasiegDojazduKm === null
+          ? `Baza: ${u.miejscowosc.nazwa}, powiat ${u.miejscowosc.powiat}`
+          : `Baza: ${u.miejscowosc.nazwa} · dojeżdża do ${u.zasiegDojazduKm} km`,
+      description: u.opis,
+      tags: u.udogodnienia,
+      price: u.cenaOdGrosze === null ? "Cena niepodana" : `od ${zlote(u.cenaOdGrosze)}`,
+      unit: u.jednostkaCeny,
+      przykladowe: u.przykladowe,
+      zdjecie: u.zdjecie ?? null,
+    }));
+  }, [bazowoPrzefiltrowani, wybraneCechy, kategorie]);
+
+  const przelaczCeche = (slugCechy: string) => {
+    setWybraneCechy((obecne) =>
+      obecne.includes(slugCechy) ? obecne.filter((c) => c !== slugCechy) : [...obecne, slugCechy],
+    );
+  };
+
+  const wyczyscWszystkieFiltry = () => {
+    setSearchInput("");
+    setLocationInput("");
+    setWybranaOkazja("");
+    setBudzetDoZl("");
+    setWybranyTermin("");
+    setWybraneCechy([]);
+  };
+
+  const czyMaAktywneFiltry = Boolean(
+    searchInput ||
+      locationInput ||
+      wybranaOkazja ||
+      budzetDoZl ||
+      wybranyTermin ||
+      wybraneCechy.length > 0,
+  );
 
   return (
     <div className="w-full max-w-[1440px] mx-auto bg-[#FBF7F4] text-[#241C2B] flex flex-col min-h-screen font-figtree">
       {/* Sekcja główna */}
       <section className="shrink-0 px-6 sm:px-10 lg:px-[130px] pt-10 pb-4">
-        <h1 className="m-0 mb-3.5 font-fraunces font-normal text-[36px] sm:text-[46px] md:text-[50px] tracking-tight leading-[1.12]">
-          {aktywnaKategoria
-            ? aktywnaKategoria.slug === "inne"
-              ? "Inne usługi na uroczystości"
-              : `${aktywnaKategoria.nazwa} na uroczystości`
-            : "Usługodawcy na każdą okazję"}
-        </h1>
-        <p className="m-0 mb-7 text-[17px] leading-[1.6] text-[#3E3344] max-w-[76ch]">
-          Jeśli wiesz, kogo szukasz, wpisz to w jednym polu. Jeśli nie wiesz, rozwiń pasek kategorii
-          albo zjedź niżej. Obie drogi prowadzą w to samo miejsce i działają bez konta.
-        </p>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+          <div>
+            <h1 className="m-0 mb-2.5 font-fraunces font-normal text-[36px] sm:text-[46px] md:text-[50px] tracking-tight leading-[1.12]">
+              {aktywnaKategoria
+                ? aktywnaKategoria.slug === "inne"
+                  ? "Inne usługi na uroczystości"
+                  : `${aktywnaKategoria.nazwa} na uroczystości`
+                : "Usługodawcy na każdą okazję"}
+            </h1>
+            <p className="m-0 text-[16.5px] leading-[1.6] text-[#3E3344] max-w-[74ch]">
+              Wpisz czego szukasz, dobierz okazję, budżet albo zaznacz termin imprezy — jednym
+              kliknięciem przeniesiesz wybraną datę do wiadomości.
+            </p>
+          </div>
+          <div className="shrink-0 text-left md:text-right">
+            <div className="font-fraunces text-[32px] font-medium text-[#241C2B]">
+              {filteredProviders.length}{" "}
+              {odmiana(filteredProviders.length, "wykonawca", "wykonawców", "wykonawców")}
+            </div>
+          </div>
+        </div>
 
-        {/* Wyszukiwarka z podziałem na treść i lokalizację */}
-        <div className="border-[2px] border-[#241C2B] rounded-[16px] bg-white p-2 sm:p-2.5 flex flex-col sm:flex-row items-center gap-2 shadow-sm">
-          {/* Input tekstowy */}
-          <div className="grow w-full flex items-center px-4 py-2 gap-3">
-            <svg
-              aria-hidden="true"
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#6A5C70"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="shrink-0"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
+        {/* Wyszukiwarka z okazją, miejscowością, budżetem i wyborem terminu */}
+        <div className="border-[1.5px] border-[#D9CCC2] rounded-[16px] bg-white flex flex-col lg:flex-row items-stretch shadow-sm">
+          <div className="grow flex flex-col justify-center gap-1 px-4 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]">
+            <label htmlFor="uslugi-fraza" className="text-[12px] text-[#6A5C70]">
+              Czego szukasz
+            </label>
             <input
+              id="uslugi-fraza"
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Wpisz kogo szukasz, np. zespół na wesele, który gra też na ceremonii..."
-              className="w-full text-[16px] text-[#241C2B] bg-transparent border-0 focus:outline-none placeholder:text-[#6A5C70]"
+              placeholder="np. dron, faktura VAT, saksofon, 0%..."
+              className="w-full text-[15.5px] font-semibold text-[#241C2B] bg-transparent border-0 p-0 min-h-[32px] focus:outline-none placeholder:font-normal placeholder:text-[#6A5C70]"
             />
           </div>
 
-          {/* Separator pionowy */}
-          <div className="hidden sm:block w-[1px] h-9 bg-[#D9CCC2]" />
+          <div className="w-full lg:w-[170px] shrink-0 flex flex-col justify-center gap-1 px-4 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]">
+            <label htmlFor="uslugi-okazja" className="text-[12px] text-[#6A5C70]">
+              Okazja
+            </label>
+            <select
+              id="uslugi-okazja"
+              value={wybranaOkazja}
+              onChange={(e) => setWybranaOkazja(e.target.value)}
+              className="w-full text-[15.5px] font-semibold text-[#241C2B] bg-transparent border-0 p-0 min-h-[32px] focus:outline-none"
+            >
+              <option value="">Dowolna</option>
+              {okazje.map((o) => (
+                <option key={o.slug} value={o.slug}>
+                  {o.nazwa}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          {/* Lokalizacja */}
-          <div className="w-full sm:w-[175px] shrink-0 px-4 py-2 text-[15px] font-semibold text-[#241C2B] flex items-center justify-between sm:justify-start">
+          <div className="w-full lg:w-[175px] shrink-0 flex flex-col justify-center gap-1 px-4 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]">
+            <label htmlFor="uslugi-miejscowosc" className="text-[12px] text-[#6A5C70]">
+              Miejscowość / woj.
+            </label>
             <input
+              id="uslugi-miejscowosc"
               type="text"
               value={locationInput}
               onChange={(e) => setLocationInput(e.target.value)}
-              placeholder="Miejscowość..."
-              className="w-full text-[15px] font-semibold text-[#241C2B] bg-transparent border-0 focus:outline-none placeholder:font-normal placeholder:text-[#6A5C70]"
+              placeholder="np. Wrocław"
+              className="w-full text-[15.5px] font-semibold text-[#241C2B] bg-transparent border-0 p-0 min-h-[32px] focus:outline-none placeholder:font-normal placeholder:text-[#6A5C70]"
             />
           </div>
 
-          {/* Separator pionowy */}
-          <div className="hidden sm:block w-[1px] h-9 bg-[#D9CCC2]" />
+          <div className="w-full lg:w-[140px] shrink-0 flex flex-col justify-center gap-1 px-4 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]">
+            <label htmlFor="uslugi-budzet" className="text-[12px] text-[#6A5C70]">
+              Cena od do
+            </label>
+            <select
+              id="uslugi-budzet"
+              value={budzetDoZl}
+              onChange={(e) => setBudzetDoZl(e.target.value)}
+              className="w-full text-[15.5px] font-semibold text-[#241C2B] bg-transparent border-0 p-0 min-h-[32px] focus:outline-none"
+            >
+              <option value="">Dowolna</option>
+              {BUDZETY_USLUGODAWCOW.map((kwota) => (
+                <option key={kwota} value={kwota}>
+                  do {kwota} zł
+                </option>
+              ))}
+            </select>
+          </div>
 
-          {/* Wybór terminu (przekazywany automatycznie do formularza zapytania usługodawcy) */}
-          <div className="w-full sm:w-[215px] shrink-0 px-2 py-1">
+          <div className="w-full lg:w-[215px] shrink-0 flex flex-col justify-center gap-0.5 px-3 py-2">
+            <span className="text-[12px] text-[#6A5C70] px-1">Interesujący termin</span>
             <WybierakDaty
               wartoscKontrolowana={wybranyTermin}
               onChange={setWybranyTermin}
-              placeholder="Termin imprezy..."
+              placeholder="Wybierz datę..."
               kompaktowyTrigger
             />
           </div>
-
-          {/* Przycisk Szukaj */}
-          <button
-            type="button"
-            className="w-full sm:w-auto px-8 py-3.5 bg-[#F0A62E] hover:bg-[#e29922] transition-colors rounded-[12px] text-[16px] font-bold text-[#241C2B] border-0 cursor-pointer shrink-0 shadow-xs"
-          >
-            Szukaj
-          </button>
         </div>
 
-        {/* Rozwijany pasek kategorii */}
-        <div className="mt-4 border border-[#E2D5CA] rounded-[16px] bg-white shadow-xs overflow-hidden">
+        {/* Rozwijany pasek kategorii + kontekstowe filtry cech */}
+        <div className="mt-3.5 border border-[#E2D5CA] rounded-[16px] bg-white shadow-xs overflow-hidden">
           <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <Link
@@ -186,9 +292,7 @@ export function UslugodawcyScreen({
                 return (
                   <Link
                     key={kat.slug}
-                    href={
-                      aktywna ? TRASY.uslugodawcy : `${TRASY.uslugodawcy}?kategoria=${kat.slug}`
-                    }
+                    href={aktywna ? TRASY.uslugodawcy : uslugodawcyKategoria(kat.slug)}
                     aria-current={aktywna ? "page" : undefined}
                     className={`hidden sm:inline-flex items-center px-3.5 py-2 rounded-full text-[13.5px] transition-colors border ${
                       aktywna
@@ -236,6 +340,43 @@ export function UslugodawcyScreen({
             </button>
           </div>
 
+          {/* Cechy uniwersalne + kontekstowe dla wybranej kategorii */}
+          <div className="px-4 py-2.5 border-t border-[#EFE5DD] bg-[#FBF7F4]/65 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-[#6A5C70] mr-1">
+              <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+              Filtry:
+            </span>
+
+            {dostepneCechy.map((cecha) => {
+              const aktywna = wybraneCechy.includes(cecha.slug);
+              const ile = licznikiCech[cecha.slug] ?? 0;
+              const niedostepna = !aktywna && ile === 0;
+
+              return (
+                <button
+                  key={cecha.slug}
+                  type="button"
+                  disabled={niedostepna}
+                  onClick={() => przelaczCeche(cecha.slug)}
+                  aria-pressed={aktywna}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] border transition-colors ${
+                    aktywna
+                      ? "bg-[#241C2B] text-white border-[#241C2B] font-semibold cursor-pointer"
+                      : niedostepna
+                        ? "bg-white/60 text-[#6A5C70]/50 border-[#E2D5CA]/60 cursor-not-allowed"
+                        : "bg-white text-[#3E3344] border-[#E2D5CA] hover:border-[#241C2B] cursor-pointer"
+                  }`}
+                >
+                  {aktywna && <Check className="w-3.5 h-3.5 text-[#F0A62E]" aria-hidden="true" />}
+                  <span>{cecha.nazwa}</span>
+                  <span className={`text-[11px] ${aktywna ? "text-[#D8CFDC]" : "text-[#6A5C70]"}`}>
+                    ({ile})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
           <AnimatePresence initial={false}>
             {kategorieOtwarte && (
               <motion.div
@@ -257,45 +398,40 @@ export function UslugodawcyScreen({
             )}
           </AnimatePresence>
         </div>
-
-        {/* Tekst wyjaśniający działanie wyszukiwarki */}
-        <p className="m-0 mt-4 text-[14px] leading-[1.65] text-[#6A5C70] max-w-[85ch]">
-          Wyszukiwarka przeszukuje nazwy kategorii, nazwy firm, miejscowości oraz opisy, które firmy
-          same o sobie napisały. Dzięki temu fraza w rodzaju „gra też na ceremonii” trafia, nawet
-          jeśli nie ma takiej kategorii.
-        </p>
       </section>
 
       {/* Siatka wyników */}
-      <section className="grow px-6 sm:px-10 lg:px-[130px] pt-8 pb-14">
-        <div className="flex items-center justify-between mb-6">
-          <div className="text-[15px] text-[#55485A]">
-            Pokazuję:{" "}
-            <strong>
-              {filteredProviders.length}{" "}
-              {filteredProviders.length === 1 ? "wykonawcę" : "wykonawców"}
-            </strong>
+      <section className="grow px-6 sm:px-10 lg:px-[130px] pt-5 pb-14">
+        <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
+          <div className="text-[14px] text-[#6A5C70]">
+            {wybraneCechy.length > 0 ? (
+              <span>
+                Aktywne cechy:{" "}
+                {wybraneCechy.map((c) => pobierzCecheUslugodawcy(c)?.nazwa ?? c).join(", ")}
+              </span>
+            ) : (
+              <span>
+                Wyszukiwarka przeszukuje nazwy kategorii, miejscowości, opis oferty oraz elementy w
+                pakiecie.
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-4">
             {slugKategorii !== undefined ? (
               <Link
-                href="/uslugodawcy"
+                href={TRASY.uslugodawcy}
                 className="text-[13px] text-[#8A5405] hover:text-[#241C2B] font-semibold underline"
               >
                 Wyczyść filtr kategorii
               </Link>
             ) : null}
-            {searchInput || locationInput || wybranyTermin ? (
+            {czyMaAktywneFiltry ? (
               <button
                 type="button"
-                onClick={() => {
-                  setSearchInput("");
-                  setLocationInput("");
-                  setWybranyTermin("");
-                }}
+                onClick={wyczyscWszystkieFiltry}
                 className="text-[13px] text-[#8A5405] hover:text-[#241C2B] font-semibold underline bg-transparent border-0 cursor-pointer"
               >
-                Wyczyść wyszukiwanie
+                Wyczyść filtry
               </button>
             ) : null}
           </div>
@@ -304,16 +440,27 @@ export function UslugodawcyScreen({
         {filteredProviders.length === 0 ? (
           <div className="m-0 rounded-[18px] border border-dashed border-[#D9CCC2] bg-white p-8 text-center text-[15px] leading-[1.7] text-[#6A5C70]">
             <p className="m-0 mb-4">
-              {searchInput.trim() === "" && locationInput.trim() === ""
+              {!czyMaAktywneFiltry
                 ? "Nie ma jeszcze ani jednego usługodawcy w tej kategorii."
-                : "Żaden usługodawca nie pasuje do tego wyszukiwania."}
+                : "Żaden usługodawca nie pasuje do tego zestawu filtrów."}
             </p>
-            <Link
-              href="/rejestracja-firmy"
-              className="inline-block text-[15px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors rounded-[12px] px-6 py-3"
-            >
-              Dodaj swoją usługę bezpłatnie
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {czyMaAktywneFiltry && (
+                <button
+                  type="button"
+                  onClick={wyczyscWszystkieFiltry}
+                  className="text-[15px] font-semibold text-[#241C2B] bg-white border-[1.5px] border-[#241C2B] hover:bg-[#241C2B] hover:text-white transition-colors rounded-[12px] px-6 py-3 cursor-pointer"
+                >
+                  Pokaż wszystkich w tej kategorii
+                </button>
+              )}
+              <Link
+                href={TRASY.rejestracjaFirmy}
+                className="inline-block text-[15px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors rounded-[12px] px-6 py-3"
+              >
+                Dodaj swoją usługę bezpłatnie
+              </Link>
+            </div>
           </div>
         ) : null}
 
@@ -348,16 +495,18 @@ export function UslugodawcyScreen({
                   {p.description}
                 </p>
 
-                <div className="flex gap-2 flex-wrap mb-4">
-                  {p.tags.map((t) => (
-                    <span
-                      key={t}
-                      className="text-[12px] text-[#3F5142] bg-[#E7EDE7] rounded-[8px] px-2.5 py-1.5 font-medium"
-                    >
-                      {t}
-                    </span>
-                  ))}
-                </div>
+                {p.tags.length > 0 && (
+                  <div className="flex gap-2 flex-wrap mb-4">
+                    {p.tags.map((t) => (
+                      <span
+                        key={t}
+                        className="text-[12px] text-[#3F5142] bg-[#E7EDE7] rounded-[8px] px-2.5 py-1.5 font-medium"
+                      >
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 <div className="mt-auto pt-3 flex items-end justify-between gap-3 border-t border-[#EFE5DD]">
                   <div>
@@ -366,15 +515,6 @@ export function UslugodawcyScreen({
                     </div>
                     <div className="text-[12px] text-[#6A5C70]">{p.unit}</div>
                   </div>
-                  {/*
-                   * Jeden odnośnik, do profilu tego usługodawcy.
-                   *
-                   * Gałąź dla wpisów przykładowych prowadziła na sztywno do
-                   * `/f/dwor-pod-lipami/zapytanie`, czyli do atrapy, której już
-                   * nie ma: adres oddaje 404. Sama gałąź też jest martwa, bo
-                   * firmy z bazy mają `przykladowe: false` (lib/katalog.ts),
-                   * a tablice atrap są puste i pilnuje tego tests/bez-atrap.
-                   */}
                   <div className="flex items-center gap-2">
                     <button
                       type="button"

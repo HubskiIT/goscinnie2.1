@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { pobierzKategorie_ } from "@/content/kategorie";
-import { TRASY } from "@/lib/trasy";
+import { TRASY, uslugodawcyKategoria } from "@/lib/trasy";
 
 interface GrupaKategorii {
   tytul: string;
@@ -87,9 +87,7 @@ function SiatkaGrupKategorii({
               if (!kategoria) return null;
               const aktywna = aktywnaKategoria === kategoria.slug;
               const Ikona = IKONY_KATEGORII[kategoria.slug] ?? LayoutGrid;
-              const href = aktywna
-                ? TRASY.uslugodawcy
-                : `${TRASY.uslugodawcy}?kategoria=${kategoria.slug}`;
+              const href = aktywna ? TRASY.uslugodawcy : uslugodawcyKategoria(kategoria.slug);
 
               return (
                 <li key={kategoria.slug}>
