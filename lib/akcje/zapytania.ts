@@ -9,11 +9,13 @@ import {
   odpowiedzNaZapytanie,
   utworzZapytaniaZbiorcze,
   utworzZapytanie,
+  wyslijWiadomoscCzatu,
 } from "@/lib/db/queries/zapytania";
 import { bledyZod, type StanFormularza } from "@/lib/formularze";
 import { adresDodajZlecenieZKontekstem } from "@/lib/kontekst-klienta";
 import { pobierzNadawce } from "@/lib/poczta";
 import {
+  nowaWiadomoscWCzacie,
   noweZapytanieDlaFirmy,
   odpowiedzNaZapytanieDlaKlienta,
   potwierdzenieZapytaniaDlaKlienta,
@@ -21,6 +23,7 @@ import {
 import { bezpiecznyPowrot, TRASY } from "@/lib/trasy";
 import {
   daneOdpowiedziNaZapytanie,
+  daneWiadomosciCzatu,
   daneZapytaniaDoFirmy,
   daneZapytaniaZbiorczego,
 } from "@/lib/validators/zapytania";
@@ -206,4 +209,45 @@ export async function odpowiedzNaWiadomosc(
 
   revalidatePath("/wiadomosci");
   return { status: "informacja", tresc: "Odpowiedź została zapisana i wysłana." };
+}
+
+export async function wyslijWiadomoscWCzacie(
+  _poprzedni: StanFormularza,
+  dane: FormData,
+): Promise<StanFormularza> {
+  const wejscie = Object.fromEntries(dane.entries());
+  const wynik = daneWiadomosciCzatu.safeParse(wejscie);
+  if (!wynik.success) return bledyZod(wynik.error, wejscie);
+
+  const widz = await widzZZadania(await headers());
+  const zapis = await wyslijWiadomoscCzatu(
+    widz,
+    wynik.data.zapytanieId,
+    wynik.data.tresc,
+    wynik.data.rola,
+  );
+  if (!zapis.ok) {
+    return {
+      status: "informacja",
+      waga: "ostrzezenie",
+      tresc: "Nie masz uprawnień do wysłania wiadomości w tej rozmowie.",
+    };
+  }
+
+  try {
+    const nadawca = await pobierzNadawce();
+    await nadawca.wyslij(
+      nowaWiadomoscWCzacie({
+        do: zapis.dane.odbiorcaEmail,
+        nadawcaNazwa: zapis.dane.nadawcaNazwa,
+        tresc: wynik.data.tresc,
+        adresWiadomosci: `${adresAplikacji()}/wiadomosci?watek=${encodeURIComponent(wynik.data.zapytanieId)}`,
+      }),
+    );
+  } catch {
+    // Awaria poczty nie cofa zapisu wiadomości w bazie.
+  }
+
+  revalidatePath("/wiadomosci");
+  return { status: "informacja", tresc: "Wiadomość zapisana." };
 }

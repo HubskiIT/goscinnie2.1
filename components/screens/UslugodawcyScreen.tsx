@@ -1,13 +1,19 @@
 "use client";
 
+import { ArrowRight, ChevronDown, SlidersHorizontal } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
 import { LejekKonwersji } from "@/components/LejekKonwersji";
+import { PasekKategoriiUslugodawcow } from "@/components/PasekKategoriiUslugodawcow";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { zlote } from "@/content/format";
-import { pobierzKategorie } from "@/content/kategorie";
+import { pobierzKategorie, pobierzKategorie_ } from "@/content/kategorie";
 import type { Uslugodawca } from "@/content/ogloszenia";
+import { TRASY } from "@/lib/trasy";
+
+const SZYBKIE_KATEGORIE = ["catering", "fotograf", "zespol-muzyczny", "dj", "dekoracje"] as const;
 
 interface UslugodawcyScreenProps {
   /**
@@ -25,8 +31,10 @@ export function UslugodawcyScreen({
 }: UslugodawcyScreenProps) {
   const [searchInput, setSearchInput] = useState("");
   const [locationInput, setLocationInput] = useState("");
+  const [kategorieOtwarte, setKategorieOtwarte] = useState(false);
 
   const kategorie = pobierzKategorie();
+  const aktywnaKategoria = slugKategorii ? pobierzKategorie_(slugKategorii) : undefined;
 
   const filteredProviders = useMemo(() => {
     const fraza = searchInput.trim().toLowerCase();
@@ -70,69 +78,16 @@ export function UslugodawcyScreen({
 
   return (
     <div className="w-full max-w-[1440px] mx-auto bg-[#FBF7F4] text-[#241C2B] flex flex-col min-h-screen font-figtree">
-      {/* Header z aktywnym stanem Usługodawcy ^ */}
-
-      {/* Kategorie usługodawców ze specyfikacji, bez podkategorii i bez liczników */}
-      <section className="shrink-0 px-6 sm:px-10 lg:px-[130px] pt-6 pb-4">
-        <div className="border border-[#E2D5CA] rounded-[24px] bg-white shadow-md overflow-hidden flex flex-col lg:flex-row">
-          <div className="grow p-6 lg:p-7">
-            <h2 className="m-0 mb-5 font-fraunces font-normal text-[26px] sm:text-[28px] text-[#241C2B] tracking-tight">
-              Kogo szukasz
-            </h2>
-            <ul className="m-0 p-0 list-none flex flex-wrap gap-2.5">
-              {kategorie.map((kategoria) => {
-                const aktywna = slugKategorii === kategoria.slug;
-                return (
-                  <li key={kategoria.slug}>
-                    <Link
-                      href={aktywna ? "/uslugodawcy" : `/uslugodawcy?kategoria=${kategoria.slug}`}
-                      aria-current={aktywna ? "page" : undefined}
-                      className={
-                        aktywna
-                          ? "block text-[15px] font-semibold text-white bg-[#241C2B] border border-[#241C2B] transition-colors rounded-full px-4 py-2"
-                          : "block text-[15px] text-[#3E3344] bg-[#FBF7F4] border border-[#E2D5CA] hover:border-[#241C2B] hover:text-[#241C2B] transition-colors rounded-full px-4 py-2"
-                      }
-                    >
-                      {kategoria.nazwa}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-          {/* PRAWA KOLUMNA: KARTA "POTRZEBUJESZ KILKU NARAZ?" */}
-          <div className="w-full lg:w-[320px] shrink-0 p-6 lg:p-7 flex items-center">
-            <div className="w-full bg-[#F2E9E2] rounded-[18px] p-6 sm:p-7 flex flex-col justify-between gap-5 border border-[#E8DDD2]">
-              <div>
-                <h3 className="m-0 font-fraunces font-medium text-[19px] sm:text-[20px] text-[#241C2B] mb-2.5">
-                  Potrzebujesz kilku naraz?
-                </h3>
-                <p className="m-0 text-[14px] leading-[1.6] text-[#3E3344]">
-                  Wystaw jedno zlecenie na fotografa, zespół i catering. Każda kategoria dostanie je
-                  osobno.
-                </p>
-              </div>
-
-              <Link
-                href="/dodaj-zlecenie"
-                className="w-full py-3.5 px-5 bg-white hover:bg-[#241C2B] hover:text-white transition-colors text-[#241C2B] text-[15px] font-semibold rounded-[12px] border border-[#241C2B] cursor-pointer shadow-xs"
-              >
-                Wystaw zlecenie
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Sekcja główna */}
-      <section className="shrink-0 px-6 sm:px-10 lg:px-[130px] pt-10 pb-6">
+      <section className="shrink-0 px-6 sm:px-10 lg:px-[130px] pt-10 pb-4">
         <h1 className="m-0 mb-3.5 font-fraunces font-normal text-[36px] sm:text-[46px] md:text-[50px] tracking-tight leading-[1.12]">
-          Usługodawcy na każdą okazję
+          {aktywnaKategoria
+            ? `${aktywnaKategoria.nazwa} na uroczystości`
+            : "Usługodawcy na każdą okazję"}
         </h1>
-        <p className="m-0 mb-8 text-[17px] leading-[1.6] text-[#3E3344] max-w-[76ch]">
-          Jeśli wiesz, kogo szukasz, wpisz to w jednym polu. Jeśli nie wiesz, zjedź niżej i
-          przeglądaj kategoriami. Te dwie drogi prowadzą w to samo miejsce i obie działają bez
-          konta.
+        <p className="m-0 mb-7 text-[17px] leading-[1.6] text-[#3E3344] max-w-[76ch]">
+          Jeśli wiesz, kogo szukasz, wpisz to w jednym polu. Jeśli nie wiesz, rozwiń pasek kategorii
+          albo zjedź niżej. Obie drogi prowadzą w to samo miejsce i działają bez konta.
         </p>
 
         {/* Wyszukiwarka z podziałem na treść i lokalizację */}
@@ -186,8 +141,103 @@ export function UslugodawcyScreen({
           </button>
         </div>
 
+        {/* Rozwijany pasek kategorii */}
+        <div className="mt-4 border border-[#E2D5CA] rounded-[16px] bg-white shadow-xs overflow-hidden">
+          <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setKategorieOtwarte((otwarte) => !otwarte)}
+                aria-expanded={kategorieOtwarte}
+                aria-controls="pasek-kategorii-strony"
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-[14px] font-semibold border transition-colors cursor-pointer ${
+                  kategorieOtwarte
+                    ? "bg-[#241C2B] text-white border-[#241C2B]"
+                    : "bg-[#F2E9E2] text-[#241C2B] border-[#E2D5CA] hover:border-[#241C2B]"
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+                <span>
+                  {aktywnaKategoria ? `Kategoria: ${aktywnaKategoria.nazwa}` : "Kategorie (15)"}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    kategorieOtwarte ? "rotate-180" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              <Link
+                href={TRASY.uslugodawcy}
+                aria-current={slugKategorii === undefined ? "page" : undefined}
+                className={`px-3.5 py-2 rounded-full text-[13.5px] transition-colors border ${
+                  slugKategorii === undefined
+                    ? "font-semibold text-[#241C2B] bg-white border-[#241C2B]"
+                    : "text-[#6A5C70] bg-[#FBF7F4] border-[#E2D5CA] hover:border-[#241C2B] hover:text-[#241C2B]"
+                }`}
+              >
+                Wszystkie
+              </Link>
+
+              <div className="hidden md:flex items-center gap-2">
+                {SZYBKIE_KATEGORIE.map((slug) => {
+                  const kat = pobierzKategorie_(slug);
+                  if (!kat) return null;
+                  const aktywna = slugKategorii === kat.slug;
+                  return (
+                    <Link
+                      key={kat.slug}
+                      href={
+                        aktywna ? TRASY.uslugodawcy : `${TRASY.uslugodawcy}?kategoria=${kat.slug}`
+                      }
+                      aria-current={aktywna ? "page" : undefined}
+                      className={`px-3.5 py-2 rounded-full text-[13.5px] transition-colors border ${
+                        aktywna
+                          ? "font-semibold text-white bg-[#241C2B] border-[#241C2B]"
+                          : "text-[#3E3344] bg-[#FBF7F4] border-[#E2D5CA] hover:border-[#241C2B] hover:text-[#241C2B]"
+                      }`}
+                    >
+                      {kat.nazwa}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            <Link
+              href={TRASY.dodajZlecenie}
+              className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#8A5405] hover:text-[#241C2B] transition-colors"
+            >
+              <span>Potrzebujesz kilku naraz? Wystaw zlecenie</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <AnimatePresence initial={false}>
+            {kategorieOtwarte && (
+              <motion.div
+                id="pasek-kategorii-strony"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
+                className="overflow-hidden border-t border-[#E2D5CA] bg-[#FBF7F4]"
+              >
+                <div className="p-5 sm:p-6">
+                  <PasekKategoriiUslugodawcow
+                    aktywnaKategoria={slugKategorii}
+                    poWyborze={() => setKategorieOtwarte(false)}
+                    wariant="inline"
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
         {/* Tekst wyjaśniający działanie wyszukiwarki */}
-        <p className="m-0 mt-5 text-[14px] leading-[1.65] text-[#6A5C70] max-w-[85ch]">
+        <p className="m-0 mt-4 text-[14px] leading-[1.65] text-[#6A5C70] max-w-[85ch]">
           Wyszukiwarka przeszukuje nazwy kategorii, nazwy firm, miejscowości oraz opisy, które firmy
           same o sobie napisały. Dzięki temu fraza w rodzaju „gra też na ceremonii” trafia, nawet
           jeśli nie ma takiej kategorii.

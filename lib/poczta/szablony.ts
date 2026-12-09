@@ -279,6 +279,29 @@ export function odpowiedzNaZapytanieDlaKlienta(dane: {
   };
 }
 
+export function nowaWiadomoscWCzacie(dane: {
+  do: string;
+  nadawcaNazwa: string;
+  tresc: string;
+  adresWiadomosci: string;
+}): Email {
+  return {
+    do: dane.do,
+    temat: `Nowa wiadomość od „${dane.nadawcaNazwa}” — Gościnnie`,
+    html: ramkaWiadomosci(
+      `Nowa wiadomość od ${dane.nadawcaNazwa}`,
+      `
+        <div style="background: #FBF7F4; border: 1px solid #E2D5CA; border-radius: 10px; padding: 18px; margin-bottom: 22px; font-size: 15px; line-height: 1.6; white-space: pre-line;">${bezpiecznyHtml(dane.tresc)}</div>
+        <p style="margin: 0;">
+          <a href="${bezpiecznyHtml(dane.adresWiadomosci)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
+            Odpowiedz w czacie na Gościnnie
+          </a>
+        </p>
+      `,
+    ),
+  };
+}
+
 export function potwierdzenieZleceniaDlaKlienta(dane: {
   do: string;
   okazja: string;
