@@ -14,9 +14,11 @@ import {
 import { bledyZod, type StanFormularza } from "@/lib/formularze";
 import { adresDodajZlecenieZKontekstem } from "@/lib/kontekst-klienta";
 import { pobierzNadawce } from "@/lib/poczta";
+import { adresOdpowiedziNaZapytanie } from "@/lib/poczta/odpowiedzi";
 import {
   nowaWiadomoscWCzacie,
   noweZapytanieDlaFirmy,
+  noweZapytanieDlaNieprzejetejFirmy,
   odpowiedzNaZapytanieDlaKlienta,
   potwierdzenieZapytaniaDlaKlienta,
 } from "@/lib/poczta/szablony";
@@ -27,6 +29,48 @@ import {
   daneZapytaniaDoFirmy,
   daneZapytaniaZbiorczego,
 } from "@/lib/validators/zapytania";
+
+function zbudujEmailZapytaniaDoFirmy(dane: {
+  baza: string;
+  zapytanieId: string;
+  odbiorcaEmail: string;
+  nieprzejetyProfil: boolean;
+  nazwaFirmy: string;
+  firmaSlug: string;
+  imieKlienta: string;
+  telefonKlienta: string | null;
+  dataWydarzenia: string | null;
+  liczbaOsob: number | null;
+  wiadomosc: string;
+  adresWiadomosci: string;
+}) {
+  if (dane.nieprzejetyProfil) {
+    return noweZapytanieDlaNieprzejetejFirmy({
+      do: dane.odbiorcaEmail,
+      replyTo: adresOdpowiedziNaZapytanie(dane.zapytanieId),
+      zapytanieId: dane.zapytanieId,
+      nazwaFirmy: dane.nazwaFirmy,
+      imieKlienta: dane.imieKlienta,
+      telefonKlienta: dane.telefonKlienta,
+      dataWydarzenia: dane.dataWydarzenia,
+      liczbaOsob: dane.liczbaOsob,
+      wiadomosc: dane.wiadomosc,
+      adresWizytowki: `${dane.baza}/f/${dane.firmaSlug}`,
+      adresPrzejecia: `${dane.baza}/f/${dane.firmaSlug}#przejmij`,
+    });
+  }
+
+  return noweZapytanieDlaFirmy({
+    do: dane.odbiorcaEmail,
+    nazwaFirmy: dane.nazwaFirmy,
+    imieKlienta: dane.imieKlienta,
+    telefonKlienta: dane.telefonKlienta,
+    dataWydarzenia: dane.dataWydarzenia,
+    liczbaOsob: dane.liczbaOsob,
+    wiadomosc: dane.wiadomosc,
+    adresWiadomosci: dane.adresWiadomosci,
+  });
+}
 
 export async function wyslijZapytanieDoFirmy(
   _poprzedni: StanFormularza,
@@ -64,9 +108,13 @@ export async function wyslijZapytanieDoFirmy(
     const nadawca = await pobierzNadawce();
     await Promise.allSettled([
       nadawca.wyslij(
-        noweZapytanieDlaFirmy({
-          do: zapis.dane.wlascicielEmail,
+        zbudujEmailZapytaniaDoFirmy({
+          baza,
+          zapytanieId: zapis.dane.id,
+          odbiorcaEmail: zapis.dane.wlascicielEmail,
+          nieprzejetyProfil: zapis.dane.nieprzejetyProfil,
           nazwaFirmy: zapis.dane.firmaNazwa,
+          firmaSlug: zapis.dane.firmaSlug,
           imieKlienta: wynik.data.imie,
           telefonKlienta: wynik.data.telefon,
           dataWydarzenia: wynik.data.dataWydarzenia,
@@ -138,9 +186,13 @@ export async function wyslijZapytanieZbiorcze(
     await Promise.allSettled([
       ...zapis.dane.wyslane.map((wpis) =>
         nadawca.wyslij(
-          noweZapytanieDlaFirmy({
-            do: wpis.wlascicielEmail,
+          zbudujEmailZapytaniaDoFirmy({
+            baza,
+            zapytanieId: wpis.id,
+            odbiorcaEmail: wpis.wlascicielEmail,
+            nieprzejetyProfil: wpis.nieprzejetyProfil,
             nazwaFirmy: wpis.firmaNazwa,
+            firmaSlug: wpis.firmaSlug,
             imieKlienta: wynik.data.imie,
             telefonKlienta: wynik.data.telefon,
             dataWydarzenia: wynik.data.dataWydarzenia,
@@ -241,14 +293,31 @@ export async function wyslijWiadomoscWCzacie(
 
   try {
     const nadawca = await pobierzNadawce();
-    await nadawca.wyslij(
-      nowaWiadomoscWCzacie({
-        do: zapis.dane.odbiorcaEmail,
-        nadawcaNazwa: zapis.dane.nadawcaNazwa,
-        tresc: wynik.data.tresc,
-        adresWiadomosci: `${adresAplikacji()}/wiadomosci?watek=${encodeURIComponent(wynik.data.zapytanieId)}`,
-      }),
-    );
+    const baza = adresAplikacji();
+    const adresWiadomosci = `${baza}/wiadomosci?watek=${encodeURIComponent(wynik.data.zapytanieId)}`;
+    const emailDoWyslania =
+      !zapis.dane.odFirmy && zapis.dane.nieprzejetyProfil
+        ? zbudujEmailZapytaniaDoFirmy({
+            baza,
+            zapytanieId: zapis.dane.zapytanieId,
+            odbiorcaEmail: zapis.dane.odbiorcaEmail,
+            nieprzejetyProfil: true,
+            nazwaFirmy: zapis.dane.firmaNazwa,
+            firmaSlug: zapis.dane.firmaSlug,
+            imieKlienta: zapis.dane.nadawcaNazwa,
+            telefonKlienta: zapis.dane.klientTelefon,
+            dataWydarzenia: zapis.dane.dataWydarzenia,
+            liczbaOsob: zapis.dane.liczbaOsob,
+            wiadomosc: wynik.data.tresc,
+            adresWiadomosci,
+          })
+        : nowaWiadomoscWCzacie({
+            do: zapis.dane.odbiorcaEmail,
+            nadawcaNazwa: zapis.dane.nadawcaNazwa,
+            tresc: wynik.data.tresc,
+            adresWiadomosci,
+          });
+    await nadawca.wyslij(emailDoWyslania);
   } catch {
     // Awaria poczty nie cofa zapisu wiadomości w bazie.
   }

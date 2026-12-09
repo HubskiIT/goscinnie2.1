@@ -48,6 +48,7 @@ export class ResendNadawca implements Nadawca {
         to: email.do,
         subject: email.temat,
         html: email.html,
+        ...(email.replyTo ? { reply_to: email.replyTo } : {}),
       }),
     });
 

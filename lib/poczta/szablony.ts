@@ -220,6 +220,71 @@ export function noweZapytanieDlaFirmy(dane: {
   };
 }
 
+/**
+ * Powiadomienie dla firmy z katalogu, której profil nie został jeszcze
+ * przejęty przez właściciela: wysyła zapytanie klienta na oficjalny e-mail
+ * firmy, umożliwia odpowiedź bezpośrednio na wiadomość oraz zachęca do
+ * bezpłatnego przejęcia wizytówki.
+ */
+export function noweZapytanieDlaNieprzejetejFirmy(dane: {
+  do: string;
+  replyTo: string;
+  zapytanieId: string;
+  nazwaFirmy: string;
+  imieKlienta: string;
+  telefonKlienta: string | null;
+  dataWydarzenia: string | null;
+  liczbaOsob: number | null;
+  wiadomosc: string;
+  adresPrzejecia: string;
+  adresWizytowki: string;
+}): Email {
+  const szczegoly = [
+    dane.dataWydarzenia
+      ? `Planowana data: <strong>${bezpiecznyHtml(dane.dataWydarzenia)}</strong>`
+      : null,
+    dane.liczbaOsob !== null ? `Liczba osób: <strong>${dane.liczbaOsob}</strong>` : null,
+    dane.telefonKlienta ? `Telefon: <strong>${bezpiecznyHtml(dane.telefonKlienta)}</strong>` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return {
+    do: dane.do,
+    replyTo: dane.replyTo,
+    temat: `Cześć! Twoja firma „${dane.nazwaFirmy}” zdobywa zapytania w Gościnnie [#${dane.zapytanieId}]`,
+    html: ramkaWiadomosci(
+      `Nowe zapytanie od klienta (${dane.imieKlienta})`,
+      `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 14px 0;">
+          Cześć! Twoja firma <strong>${bezpiecznyHtml(dane.nazwaFirmy)}</strong> jest widoczna w katalogu
+          <a href="${bezpiecznyHtml(dane.adresWizytowki)}" style="color: #8A5405;">Gościnnie</a>
+          i właśnie zdobyła nowe zapytanie o ofertę od klienta.
+        </p>
+        ${szczegoly ? `<p style="font-size: 14px; color: #55485A; margin: 0 0 14px 0;">${szczegoly}</p>` : ""}
+        <div style="background: #FBF7F4; border: 1px solid #E2D5CA; border-radius: 10px; padding: 18px; margin-bottom: 18px; font-size: 15px; line-height: 1.6; white-space: pre-line;">${bezpiecznyHtml(dane.wiadomosc)}</div>
+        <p style="font-size: 15px; line-height: 1.6; margin: 0 0 22px 0; color: #241C2B;">
+          <strong>Jak odpowiedzieć?</strong> Po prostu odpowiedz na ten e-mail — przekażemy Twoją wiadomość bezpośrednio do klienta w serwisie (bez konieczności zakładania konta na start).
+        </p>
+        <div style="background: #FEF4E4; border: 1px solid #E2D5CA; border-radius: 14px; padding: 18px;">
+          <p style="font-size: 16px; font-weight: bold; margin: 0 0 8px 0; color: #241C2B;">
+            Przejmij profil „${bezpiecznyHtml(dane.nazwaFirmy)}” bezpłatnie
+          </p>
+          <p style="font-size: 14px; line-height: 1.6; margin: 0 0 14px 0; color: #3E3344;">
+            Zachęcamy do objęcia wizytówki, aby mieć pełną kontrolę nad profilem: aktualizować własny opis, cennik i zdjęcia, rozmawiać z klientami w czacie na żywo i zdobywać kolejne zapytania bez prowizji.
+          </p>
+          <p style="margin: 0;">
+            <a href="${bezpiecznyHtml(dane.adresPrzejecia)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
+              Przejmij i prowadź swój profil →
+            </a>
+          </p>
+        </div>
+      `,
+      `Wiadomość wysłana na publiczny adres kontaktowy firmy na podstawie wizytówki w katalogu Gościnnie. ID wątku: ${dane.zapytanieId}`,
+    ),
+  };
+}
+
 export function potwierdzenieZapytaniaDlaKlienta(dane: {
   do: string;
   nazwyFirm: readonly string[];

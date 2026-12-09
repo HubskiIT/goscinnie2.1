@@ -1,5 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { rozstrzygnijOdbiorceFirm } from "@/lib/db/odbiorcy-firm";
+import { zarezerwujZdarzenieAutomatyzacji } from "@/lib/db/queries/automatyzacja";
 import type { Wynik } from "@/lib/db/queries/wynik";
 import { companies } from "@/lib/db/schema/katalog";
 import { users } from "@/lib/db/schema/tozsamosc";
@@ -45,6 +47,7 @@ export async function utworzZapytanie(
     firmaNazwa: string;
     firmaSlug: string;
     wlascicielEmail: string;
+    nieprzejetyProfil: boolean;
     nadawcaEmail: string;
   }>
 > {
@@ -110,13 +113,18 @@ export async function utworzZapytanie(
       .where(and(eq(users.id, widz.userId), isNull(users.phone)));
   }
 
+  const odbiorca = (
+    await rozstrzygnijOdbiorceFirm([{ id: firma.id, wlascicielEmail: firma.wlascicielEmail }])
+  ).get(firma.id);
+
   return {
     ok: true,
     dane: {
       id: wstawione.id,
       firmaNazwa: firma.nazwa,
       firmaSlug: firma.slug,
-      wlascicielEmail: firma.wlascicielEmail,
+      wlascicielEmail: odbiorca?.email ?? firma.wlascicielEmail,
+      nieprzejetyProfil: odbiorca?.nieprzejetyProfil ?? false,
       nadawcaEmail: nadawca.email,
     },
   };
@@ -127,6 +135,7 @@ export type WpisZbiorczy = {
   firmaNazwa: string;
   firmaSlug: string;
   wlascicielEmail: string;
+  nieprzejetyProfil: boolean;
 };
 
 export async function utworzZapytaniaZbiorcze(
@@ -161,6 +170,8 @@ export async function utworzZapytaniaZbiorcze(
     return { ok: false, powod: "brak-dostepu" };
   }
 
+  const mapaOdbiorcow = await rozstrzygnijOdbiorceFirm(firmy);
+
   const wyslane = await db.transaction(async (tx) => {
     const utworzone: WpisZbiorczy[] = [];
     for (const firma of firmy) {
@@ -187,11 +198,13 @@ export async function utworzZapytaniaZbiorcze(
           createdAt: wiersz.utworzono,
         });
 
+        const odbiorca = mapaOdbiorcow.get(firma.id);
         utworzone.push({
           id: wiersz.id,
           firmaNazwa: firma.nazwa,
           firmaSlug: firma.slug,
-          wlascicielEmail: firma.wlascicielEmail,
+          wlascicielEmail: odbiorca?.email ?? firma.wlascicielEmail,
+          nieprzejetyProfil: odbiorca?.nieprzejetyProfil ?? false,
         });
       }
     }
@@ -329,13 +342,19 @@ export async function wyslijWiadomoscCzatu(
   nowaDataWydarzenia?: string | null,
 ): Promise<
   Wynik<{
+    zapytanieId: string;
     wiadomoscId: string;
     utworzono: Date;
     odFirmy: boolean;
     odbiorcaEmail: string;
+    nieprzejetyProfil: boolean;
     nadawcaNazwa: string;
     firmaNazwa: string;
+    firmaSlug: string;
     nadawcaEmail: string;
+    klientTelefon: string | null;
+    dataWydarzenia: string | null;
+    liczbaOsob: number | null;
   }>
 > {
   upewnijSieZeGalazUprawnienIstnieje(widz, "wyslijWiadomoscCzatu");
@@ -348,8 +367,12 @@ export async function wyslijWiadomoscCzatu(
       senderUserId: inquiries.senderUserId,
       nadawcaImie: inquiries.senderName,
       nadawcaEmail: inquiries.senderEmail,
+      klientTelefon: inquiries.senderPhone,
+      dataWydarzenia: inquiries.eventDate,
+      liczbaOsob: inquiries.guests,
       repliedAt: inquiries.repliedAt,
       firmaNazwa: companies.name,
+      firmaSlug: companies.slug,
       wlascicielEmail: users.email,
     })
     .from(inquiries)
@@ -417,16 +440,32 @@ export async function wyslijWiadomoscCzatu(
     return nowa;
   });
 
+  const odbiorcaFirmy = odFirmy
+    ? null
+    : (
+        await rozstrzygnijOdbiorceFirm([
+          { id: wiersz.companyId, wlascicielEmail: wiersz.wlascicielEmail },
+        ])
+      ).get(wiersz.companyId);
+
   return {
     ok: true,
     dane: {
+      zapytanieId: wiersz.id,
       wiadomoscId: zapisana.id,
       utworzono: zapisana.utworzono,
       odFirmy,
-      odbiorcaEmail: odFirmy ? wiersz.nadawcaEmail : wiersz.wlascicielEmail,
+      odbiorcaEmail: odFirmy
+        ? wiersz.nadawcaEmail
+        : (odbiorcaFirmy?.email ?? wiersz.wlascicielEmail),
+      nieprzejetyProfil: odFirmy ? false : (odbiorcaFirmy?.nieprzejetyProfil ?? false),
       nadawcaNazwa: odFirmy ? wiersz.firmaNazwa : wiersz.nadawcaImie,
       firmaNazwa: wiersz.firmaNazwa,
+      firmaSlug: wiersz.firmaSlug,
       nadawcaEmail: wiersz.nadawcaEmail,
+      klientTelefon: wiersz.klientTelefon,
+      dataWydarzenia: nowaDataWydarzenia ?? wiersz.dataWydarzenia,
+      liczbaOsob: wiersz.liczbaOsob,
     },
   };
 }
@@ -443,5 +482,119 @@ export async function odpowiedzNaZapytanie(
   return {
     ok: true,
     dane: { nadawcaEmail: wynik.dane.nadawcaEmail, firmaNazwa: wynik.dane.firmaNazwa },
+  };
+}
+
+export type WynikOdpowiedziZMaila =
+  | {
+      zapisano: false;
+      zapytanieId: string;
+      nadawcaEmail: string;
+      firmaNazwa: string;
+      firmaSlug: string;
+    }
+  | {
+      zapisano: true;
+      wiadomoscId: string;
+      zapytanieId: string;
+      nadawcaEmail: string;
+      firmaNazwa: string;
+      firmaSlug: string;
+    };
+
+/**
+ * Zapisuje w czacie odpowiedź firmy przysłaną bezpośrednio e-mailem (webhook Resend Inbound).
+ * Idempotentnie po `idZdarzeniaPoczty`, dzięki czemu powtórzone wywołania webhooka nie dublują wiadomości.
+ */
+export async function zapiszOdpowiedzFirmyZMaila(
+  widz: Widz,
+  dane: {
+    zapytanieId: string;
+    idZdarzeniaPoczty: string;
+    nadawcaEmail: string;
+    tresc: string;
+  },
+): Promise<Wynik<WynikOdpowiedziZMaila>> {
+  const rozstrzygniecie = mozeModerowac(widz);
+  if (!rozstrzygniecie.wolno) return { ok: false, powod: rozstrzygniecie.powod };
+
+  const tresc = dane.tresc.trim();
+  if (!tresc) return { ok: false, powod: "brak-dostepu" };
+
+  const [wiersz] = await db
+    .select({
+      id: inquiries.id,
+      ownerUserId: companies.ownerUserId,
+      nadawcaEmail: inquiries.senderEmail,
+      repliedAt: inquiries.repliedAt,
+      firmaNazwa: companies.name,
+      firmaSlug: companies.slug,
+    })
+    .from(inquiries)
+    .innerJoin(companies, eq(companies.id, inquiries.companyId))
+    .where(eq(inquiries.id, dane.zapytanieId))
+    .limit(1);
+
+  if (!wiersz) return { ok: false, powod: "brak-dostepu" };
+
+  if (dane.nadawcaEmail.trim().toLowerCase() === wiersz.nadawcaEmail.trim().toLowerCase()) {
+    return { ok: false, powod: "brak-dostepu" };
+  }
+
+  const rezerwacja = await zarezerwujZdarzenieAutomatyzacji(
+    widz,
+    `inbound-email:${dane.idZdarzeniaPoczty}`,
+  );
+  if (!rezerwacja.ok) return rezerwacja;
+  if (!rezerwacja.dane) {
+    return {
+      ok: true,
+      dane: {
+        zapisano: false,
+        zapytanieId: wiersz.id,
+        nadawcaEmail: wiersz.nadawcaEmail,
+        firmaNazwa: wiersz.firmaNazwa,
+        firmaSlug: wiersz.firmaSlug,
+      },
+    };
+  }
+
+  const teraz = new Date();
+  const zapisana = await db.transaction(async (tx) => {
+    const [nowa] = await tx
+      .insert(inquiryMessages)
+      .values({
+        inquiryId: wiersz.id,
+        senderUserId: wiersz.ownerUserId,
+        fromCompany: true,
+        body: tresc,
+        createdAt: teraz,
+      })
+      .returning({ id: inquiryMessages.id });
+
+    if (!nowa) throw new Error("zapiszOdpowiedzFirmyZMaila: zapis nie zwrócił wiersza.");
+
+    if (wiersz.repliedAt === null) {
+      await tx
+        .update(inquiries)
+        .set({ replyText: tresc, repliedAt: teraz, updatedAt: teraz })
+        .where(eq(inquiries.id, wiersz.id));
+    } else {
+      await tx.update(inquiries).set({ updatedAt: teraz }).where(eq(inquiries.id, wiersz.id));
+    }
+
+    return nowa;
+  });
+
+  return {
+    ok: true,
+    dane: {
+      zapisano: true,
+      wiadomoscId: zapisana.id,
+      zapytanieId: wiersz.id,
+      nadawcaEmail: wiersz.nadawcaEmail,
+      firmaNazwa: wiersz.firmaNazwa,
+      firmaSlug: wiersz.firmaSlug,
+    },
   };
 }
