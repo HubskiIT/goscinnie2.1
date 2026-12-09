@@ -36,6 +36,7 @@ import { cities } from "@/lib/db/schema/geografia";
 import { events } from "@/lib/db/schema/imprezy";
 import { categories, companies, companyMembers, companyPhotos } from "@/lib/db/schema/katalog";
 import { pozyskania } from "@/lib/db/schema/pozyskania";
+import { serviceDetails, serviceIncludedItems } from "@/lib/db/schema/szczegoly";
 import { users } from "@/lib/db/schema/tozsamosc";
 import type { Widz } from "@/lib/permissions";
 import { skopiujZdjeciaPozyskania, skopiujZdjeciaZeZrodla } from "@/lib/pozyskania/zdjecia";
@@ -591,5 +592,80 @@ describe("walidacja wejścia", () => {
       zdjecia: "http://przyklad.pl/a.jpg",
     });
     expect(wynik.success).toBe(false);
+  });
+
+  it("stawka za kilometr tylko przy dojeździe płatnym", () => {
+    const wynik = daneNowegoPozyskania.safeParse({
+      zrodloUrl: "https://przyklad.pl/c",
+      nazwaFirmy: "DJ Test",
+      kategoria: "dj",
+      cityId: crypto.randomUUID(),
+      opisFirmy: "Oprawa muzyczna i oświetleniowa na wesela.",
+      dojazd: "w-cenie-do-limitu",
+      stawkaZaKm: 2,
+      zdjecia: [],
+    });
+    expect(wynik.success).toBe(false);
+  });
+});
+
+describe("usługodawca z ceną i szczegółami", () => {
+  it("zapisuje cenę od, service_details i wCenie przy publikacji", async () => {
+    const mod = await moderator();
+    const dane = await noweDane({
+      ...BEZ_IMPREZY,
+      kategoria: "fotograf",
+      cenaOd: 4200,
+      zasiegKm: 150,
+      dojazd: "w-cenie-do-limitu",
+      godzinWPakiecie: 12,
+      cenaNadgodziny: 300,
+      materialPoTygodniach: 8,
+      fakturaVat: true,
+      wCenie: ["Prywatna galeria online", "Krótka sesja w dniu ślubu"],
+    });
+    const dodane = await utworzPozyskanie(mod, dane);
+    expect(dodane.ok).toBe(true);
+    if (!dodane.ok) return;
+
+    const pub = await opublikujPozyskanie(mod, dodane.dane.id);
+    expect(pub.ok).toBe(true);
+    if (!pub.ok) return;
+
+    const [firma] = await db
+      .select({ priceFrom: companies.priceFrom })
+      .from(companies)
+      .where(eq(companies.id, pub.dane.companyId))
+      .limit(1);
+    expect(firma?.priceFrom).toBe(420_000);
+
+    const [szczegoly] = await db
+      .select()
+      .from(serviceDetails)
+      .where(eq(serviceDetails.companyId, pub.dane.companyId))
+      .limit(1);
+    expect(szczegoly?.travelRadiusKm).toBe(150);
+    expect(szczegoly?.travelCost).toBe("w-cenie-do-limitu");
+    expect(szczegoly?.baseHours).toBe(12);
+    expect(szczegoly?.extraHourPrice).toBe(30_000);
+    expect(szczegoly?.deliveryWeeks).toBe(8);
+    expect(szczegoly?.vatInvoice).toBe(true);
+
+    const pozycje = await db
+      .select({ label: serviceIncludedItems.label })
+      .from(serviceIncludedItems)
+      .where(eq(serviceIncludedItems.companyId, pub.dane.companyId));
+    expect(pozycje.map((p) => p.label)).toEqual([
+      "Prywatna galeria online",
+      "Krótka sesja w dniu ślubu",
+    ]);
+
+    const wKatalogu = await pobierzFirmeKatalogu(ANONIM, pub.dane.slugFirmy);
+    expect(wKatalogu?.cenaOd).toBe(420_000);
+    expect(wKatalogu?.szczegolyUslugodawcy?.zasiegKm).toBe(150);
+    expect(wKatalogu?.szczegolyUslugodawcy?.wCenie).toEqual([
+      "Prywatna galeria online",
+      "Krótka sesja w dniu ślubu",
+    ]);
   });
 });

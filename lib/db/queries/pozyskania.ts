@@ -18,6 +18,7 @@ import { cities } from "@/lib/db/schema/geografia";
 import { events } from "@/lib/db/schema/imprezy";
 import { categories, companies, eventTypes } from "@/lib/db/schema/katalog";
 import { pozyskania, type StatusPozyskania } from "@/lib/db/schema/pozyskania";
+import { serviceDetails, serviceIncludedItems } from "@/lib/db/schema/szczegoly";
 import { mozeModerowac, type PowodOdmowy, type Widz } from "@/lib/permissions";
 import { opisDoKatalogu } from "@/lib/pozyskania/opis";
 import type { DaneNowegoPozyskania } from "@/lib/validators/pozyskania";
@@ -135,6 +136,15 @@ export async function utworzPozyskanie(
       telefon: dane.telefon,
       www: dane.www,
       opisFirmy: dane.opisFirmy,
+      cenaOd: dane.cenaOd,
+      zasiegKm: dane.zasiegKm,
+      dojazd: dane.dojazd,
+      stawkaKm: dane.stawkaZaKm,
+      godzinWPakiecie: dane.godzinWPakiecie,
+      dodatkowaGodzina: dane.cenaNadgodziny,
+      materialPoTygodniach: dane.materialPoTygodniach,
+      fakturaVat: dane.fakturaVat,
+      wCenie: dane.wCenie,
       okazja: dane.okazja,
       imprezaNazwa: dane.imprezaNazwa,
       imprezaData: dane.imprezaData,
@@ -294,7 +304,7 @@ export async function opublikujPozyskanie(
     const firma = await utworzOgloszenieModeratora(widz, {
       nazwa: p.nazwaFirmy,
       opis: opisDoKatalogu(p),
-      cenaOd: null,
+      cenaOd: p.cenaOd,
       pojemnoscMin: null,
       pojemnoscMax: null,
       kategoria: p.kategoria,
@@ -318,6 +328,45 @@ export async function opublikujPozyskanie(
     .where(eq(companies.id, companyId))
     .limit(1);
   if (!firma) throw new Error("opublikujPozyskanie: firma zniknęła po utworzeniu.");
+
+  if (firma.kind === "service") {
+    const maSzczegoly =
+      p.zasiegKm !== null ||
+      p.dojazd !== null ||
+      p.stawkaKm !== null ||
+      p.godzinWPakiecie !== null ||
+      p.dodatkowaGodzina !== null ||
+      p.materialPoTygodniach !== null ||
+      p.fakturaVat !== null;
+    if (maSzczegoly) {
+      await db
+        .insert(serviceDetails)
+        .values({
+          companyId,
+          travelRadiusKm: p.zasiegKm,
+          travelCost: p.dojazd,
+          travelRate: p.stawkaKm,
+          baseHours: p.godzinWPakiecie,
+          extraHourPrice: p.dodatkowaGodzina,
+          deliveryWeeks: p.materialPoTygodniach,
+          vatInvoice: p.fakturaVat,
+        })
+        .onConflictDoNothing({ target: serviceDetails.companyId });
+    }
+
+    if (p.wCenie.length > 0) {
+      const [istniejePozycja] = await db
+        .select({ id: serviceIncludedItems.id })
+        .from(serviceIncludedItems)
+        .where(eq(serviceIncludedItems.companyId, companyId))
+        .limit(1);
+      if (!istniejePozycja) {
+        await db
+          .insert(serviceIncludedItems)
+          .values(p.wCenie.map((label, position) => ({ companyId, position, label })));
+      }
+    }
+  }
 
   const maImpreze = p.imprezaNazwa !== null && p.imprezaData !== null && p.okazja !== null;
   const imprezaPominieta = maImpreze && firma.kind !== "venue";
