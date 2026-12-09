@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { boolean, index, integer, pgEnum, pgTable, text, time, uuid } from "drizzle-orm/pg-core";
 import { companies } from "./katalog";
 import { znacznikiCzasu } from "./typy";
@@ -89,6 +90,29 @@ export const venueDetails = pgTable(
 
     airConditioning: boolean("air_conditioning"),
 
+    /*
+     * Diety i tort. Przy obiekcie, a nie przy pakiecie menu, bo kuchnia
+     * albo umie zrobić danie wegańskie, albo nie umie, i nie zmienia się to
+     * między pakietem srebrnym a złotym.
+     */
+    menuWegetarianskie: boolean("menu_wegetarianskie"),
+    menuWeganskie: boolean("menu_weganskie"),
+    menuBezglutenowe: boolean("menu_bezglutenowe"),
+    menuDlaDzieci: boolean("menu_dla_dzieci"),
+    /** Czy wolno przywieźć własny tort. Jedno z najczęstszych pytań. */
+    wlasnyTort: boolean("wlasny_tort"),
+
+    /**
+     * Czy obiekt obsługuje imprezy u klienta.
+     *
+     * Flaga, a nie druga firma w katalogu usługodawców: `companies.kind`
+     * jest enumem venue albo service, a `czyRodzajLokalu` rozstrzyga
+     * przynależność po samym slugu kategorii. Łamanie tej dychotomii
+     * dotyka kreatora, moderacji i cennika, więc zostaje na osobne zadanie.
+     */
+    cateringNaZewnatrz: boolean("catering_na_zewnatrz"),
+    cateringZasiegKm: integer("catering_zasieg_km"),
+
     ...znacznikiCzasu,
   },
   (t) => [
@@ -102,6 +126,12 @@ export const venueDetails = pgTable(
     index("venue_details_lodging_idx").on(t.lodging),
     index("venue_details_alcohol_idx").on(t.alcohol),
     index("venue_details_exclusive_idx").on(t.exclusive),
+    index("venue_details_menu_dla_dzieci_idx")
+      .on(t.menuDlaDzieci)
+      .where(sql`${t.menuDlaDzieci} is true`),
+    index("venue_details_catering_na_zewnatrz_idx")
+      .on(t.cateringNaZewnatrz)
+      .where(sql`${t.cateringNaZewnatrz} is true`),
   ],
 );
 

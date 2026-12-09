@@ -1,3 +1,5 @@
+import type { Sala } from "@/lib/db/queries/sale";
+
 /**
  * Typy ogłoszeń i puste tablice atrap.
  *
@@ -49,11 +51,27 @@ export interface Lokal {
   pojemnoscMin: number | null;
   pojemnoscMax: number | null;
   opis: string;
+  /** Slugi ze słownika content/udogodnienia.ts, nie napisy na ekran. */
   udogodnienia: readonly string[];
-  /** Klucze cech do filtrowania na /lokale (np. „nocleg", „ogrod", „parking"). */
-  cechy?: readonly string[];
+  /**
+   * Czy lokal wypełnił szczegóły. `false` znaczy „nie wiadomo”, nie „nie ma”:
+   * taki lokal nie wypada z wyników po filtrze udogodnień, tylko schodzi
+   * pod nie. Patrz lib/wyszukiwanie-serwer.ts.
+   */
+  szczegolyZnane: boolean;
+  /**
+   * Sale obiektu. Pusta lista znaczy, że lokal nie opisał sal, i wtedy
+   * o pojemności rozstrzyga `pojemnoscMin`/`pojemnoscMax` z karty firmy.
+   */
+  sale: readonly Sala[];
   /** Okazje, które lokal przyjmuje. Firma zaznacza je sama w kreatorze. */
   okazje: readonly string[];
+  /**
+   * Czy lokal zadeklarował okazje. `false` znaczy „nie powiedział”, nie
+   * „nie przyjmuje żadnej”, i tak samo jak przy udogodnieniach nie wyrzuca
+   * go z wyników, tylko przesuwa pod nie.
+   */
+  okazjeZnane: boolean;
   /**
    * Publiczny adres zdjęcia z karty.
    *

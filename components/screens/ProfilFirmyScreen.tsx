@@ -3,18 +3,21 @@ import {
   type DomyslneWartosciZapytania,
   FormularzZapytania,
 } from "@/components/FormularzZapytania";
+import { JedzenieLokalu } from "@/components/JedzenieLokalu";
 import { PasekAkcjiLokalu, PrzyciskKrotkiejListy } from "@/components/PasekAkcjiLokalu";
 import { PodgladZdjec, ZdjecieDoPowiekszenia } from "@/components/PodgladZdjec";
 import { PrzejmijProfilBox } from "@/components/PrzejmijProfilBox";
+import { SaleLokalu } from "@/components/SaleLokalu";
 import { UdostepnijPrzycisk } from "@/components/UdostepnijPrzycisk";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { dataDluga, dzienTygodnia, zlote } from "@/content/format";
 import { pobierzKategorie_ } from "@/content/kategorie";
+import { pobierzOkazje_ } from "@/content/okazje";
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
 import type { ImprezaPubliczna } from "@/lib/db/queries/imprezy";
 import type { FirmaWKatalogu, KontaktFirmy } from "@/lib/db/queries/katalog";
-
 import type { GrupaOdpowiedzi } from "@/lib/szczegoly-profil";
+import { wyjscie } from "@/lib/trasy";
 
 const MIESIAC = new Intl.DateTimeFormat("pl-PL", { month: "short" });
 
@@ -201,6 +204,45 @@ export function ProfilFirmyScreen({
             </p>
 
             {/*
+             * Sale zaraz pod opisem, przed imprezami i przed szczegółami.
+             *
+             * Bo to jest odpowiedź na pytanie, z którym człowiek tu przyszedł:
+             * „czy zmieścimy się na tej sali”. Dotąd ta odpowiedź leżała
+             * w opisie, jeśli w ogóle, i nie dało się jej z niego wyjąć.
+             */}
+            <SaleLokalu sale={firma.sale} />
+
+            {/*
+              Jedzenie zaraz po salach, przed okazjami i imprezami. Przy
+              weselu, komunii i stypie to jest druga rzecz, o którą człowiek
+              pyta, zaraz po tym, czy się zmieści.
+            */}
+            <JedzenieLokalu pakiety={firma.pakietyMenu} jedzenie={firma.jedzenie} />
+
+            {/*
+              Okazje, które lokal przyjmuje. Pokazujemy tylko wtedy, gdy
+              cokolwiek zadeklarował: lista „przyjmujemy wszystko”, zbudowana
+              z braku odpowiedzi, byłaby obietnicą, której nikt tu nie złożył.
+            */}
+            {firma.okazje.length > 0 ? (
+              <section className="mt-10">
+                <h2 className="m-0 mb-3 font-fraunces font-medium text-[24px]">
+                  Jakie uroczystości przyjmujemy
+                </h2>
+                <ul className="m-0 p-0 list-none flex flex-wrap gap-2">
+                  {firma.okazje.map((slug) => (
+                    <li
+                      key={slug}
+                      className="text-[14px] text-[#3F5142] bg-[#E7EDE7] rounded-[8px] px-3.5 py-1.5"
+                    >
+                      {pobierzOkazje_(slug)?.nazwa ?? slug}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            {/*
             Imprezy zaraz pod opisem, przed szczegółami. Ktoś, kto trafił
             na profil z wyszukiwarki w grudniu, szuka sylwestra, a strona
             imprezy prowadziła do profilu, ale profil nie prowadził z powrotem.
@@ -330,6 +372,26 @@ export function ProfilFirmyScreen({
               czyUslugodawca={Boolean(kategoria)}
               wolneTerminy={wolneTerminy}
             />
+            {/*
+             * Przejście na stronę lokalu stoi POD formularzem, nie nad nim.
+             *
+             * To jest świadomy kompromis, nie przeoczenie. Formularz jest
+             * naszym kanałem i to on buduje historię kontaktu, więc dostaje
+             * pierwsze miejsce. Odnośnik wychodzący dostaje drugie, ale
+             * widoczne: do grudnia 2026 siedział na samym dole bocznego
+             * panelu, pod adresem i telefonem, i nikt tam nie docierał.
+             */}
+            {firma.kontakt?.www ? (
+              <a
+                href={wyjscie(firma.slug, "strona")}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="mt-3 block text-center text-[15px] font-semibold text-[#241C2B] bg-white border-[1.5px] border-[#241C2B] rounded-[12px] px-5 py-3 hover:bg-[#241C2B] hover:text-white transition-colors"
+              >
+                {rodzajLokalu ? "Strona obiektu" : "Strona firmy"}
+              </a>
+            ) : null}
+
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <PrzyciskKrotkiejListy
                 slug={firma.slug}
@@ -344,7 +406,11 @@ export function ProfilFirmyScreen({
 
           {wezwanieDoPrzejecia && <PrzejmijProfilBox slug={firma.slug} nazwaFirmy={firma.nazwa} />}
           {firma.kontakt ? (
-            <PanelKontaktu kontakt={firma.kontakt} czyLokal={Boolean(rodzajLokalu)} />
+            <PanelKontaktu
+              kontakt={firma.kontakt}
+              slug={firma.slug}
+              czyLokal={Boolean(rodzajLokalu)}
+            />
           ) : null}
         </aside>
       </div>
@@ -383,7 +449,15 @@ function domenaStrony(adres: string): string | null {
  * numeru nie dało się kliknąć, żeby zadzwonić, a adres strony wyświetlał się
  * z „https://”. Panel pokazuje tylko to, co jest. Pustych wierszy nie ma.
  */
-function PanelKontaktu({ kontakt, czyLokal }: { kontakt: KontaktFirmy; czyLokal: boolean }) {
+function PanelKontaktu({
+  kontakt,
+  slug,
+  czyLokal,
+}: {
+  kontakt: KontaktFirmy;
+  slug: string;
+  czyLokal: boolean;
+}) {
   const zeStronyLokalu =
     kontakt.www !== null && kontakt.zrodlo !== null && domenaStrony(kontakt.www) === kontakt.zrodlo;
 
@@ -396,7 +470,7 @@ function PanelKontaktu({ kontakt, czyLokal }: { kontakt: KontaktFirmy; czyLokal:
             <dt className="text-[13px] font-bold uppercase tracking-wider text-[#6A5C70]">Adres</dt>
             <dd className="m-0 mt-0.5 text-[15px] text-[#241C2B]">
               <a
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(kontakt.adres)}`}
+                href={wyjscie(slug, "mapa")}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-[#241C2B] underline decoration-[#E2D5CA] underline-offset-4 hover:decoration-[#241C2B]"
@@ -413,7 +487,7 @@ function PanelKontaktu({ kontakt, czyLokal }: { kontakt: KontaktFirmy; czyLokal:
             </dt>
             <dd className="m-0 mt-0.5 text-[15px]">
               <a
-                href={`tel:${kontakt.telefon.replace(/[^\d+]/g, "")}`}
+                href={wyjscie(slug, "telefon")}
                 className="text-[#241C2B] font-semibold underline decoration-[#E2D5CA] underline-offset-4 hover:decoration-[#241C2B]"
               >
                 {kontakt.telefon}
@@ -428,7 +502,7 @@ function PanelKontaktu({ kontakt, czyLokal }: { kontakt: KontaktFirmy; czyLokal:
             </dt>
             <dd className="m-0 mt-0.5 text-[15px] break-all">
               <a
-                href={kontakt.www}
+                href={wyjscie(slug, "strona")}
                 target="_blank"
                 rel="noopener noreferrer nofollow"
                 className="text-[#8A5405] underline underline-offset-4 hover:text-[#241C2B]"

@@ -35,7 +35,10 @@ function lokal(rodzaj: string, cenaOdGrosze: number | null): Lokal {
     pojemnoscMax: null,
     opis: "",
     udogodnienia: [],
+    szczegolyZnane: false,
+    sale: [],
     okazje: [],
+    okazjeZnane: false,
   };
 }
 

@@ -55,7 +55,14 @@ export type ImprezaPubliczna = {
   cenaUOrganizatora: boolean;
   opis: string;
   dlaDoroslych: boolean;
-  lokal: { slug: string; nazwa: string; miejscowosc: string; powiat: string };
+  lokal: {
+    slug: string;
+    nazwa: string;
+    miejscowosc: string;
+    powiat: string;
+    /** Czy lokal podał stronę, czyli czy jest dokąd przejść z karty imprezy. */
+    maStrone: boolean;
+  };
   /**
    * Zdjęcia lokalu, od głównego, najwyżej trzy. Impreza nie ma własnych
    * zdjęć: pokazujemy salę, w której się odbędzie. Pusta lista znaczy,
@@ -155,6 +162,25 @@ const sciezkiZdjecImprezy = sql<string[]>`coalesce((
 ), '{}')`;
 
 /**
+ * Czy lokal podał adres swojej strony.
+ *
+ * Potrzebne tu, bo karta imprezy jest miejscem o najwyższej intencji w całym
+ * serwisie: ktoś czyta o konkretnym sylwestrze z ceną. Przycisk „Strona
+ * wydarzenia” ma się tam pokazać tylko wtedy, gdy jest dokąd prowadzić,
+ * a sam adres pobiera dopiero endpoint /wyjscie, już przy kliknięciu.
+ *
+ * Podzapytaniem, nie złączeniem: z jednej firmy mogło wyjść kilka
+ * opublikowanych pozyskań, a złączenie zwielokrotniłoby wiersz imprezy.
+ */
+const lokalMaStrone = sql<boolean>`exists (
+  select 1 from pozyskania p
+  where p.company_id = ${companies.id}
+    and p.opublikowano_o is not null
+    and p.www is not null
+    and p.www <> ''
+)`;
+
+/**
  * Zapowiedziane imprezy, od najbliższej.
  *
  * Imprezy z przeszłości nie wchodzą: zapowiedź wczorajszej imprezy nie jest
@@ -197,6 +223,7 @@ export async function pobierzImprezy(
       miejscowosc: cities.name,
       powiat: cities.powiat,
       sciezkiZdjec: sciezkiZdjecImprezy,
+      lokalMaStrone,
     })
     .from(events)
     .innerJoin(companies, eq(companies.id, events.companyId))
@@ -240,6 +267,7 @@ export async function pobierzImpreze(widz: Widz, slug: string): Promise<ImprezaP
       miejscowosc: cities.name,
       powiat: cities.powiat,
       sciezkiZdjec: sciezkiZdjecImprezy,
+      lokalMaStrone,
     })
     .from(events)
     .innerJoin(companies, eq(companies.id, events.companyId))
@@ -287,6 +315,7 @@ export async function pobierzImprezyLokalu(
       miejscowosc: cities.name,
       powiat: cities.powiat,
       sciezkiZdjec: sciezkiZdjecImprezy,
+      lokalMaStrone,
     })
     .from(events)
     .innerJoin(companies, eq(companies.id, events.companyId))
@@ -538,6 +567,7 @@ type WierszImprezy = {
   miejscowosc: string;
   powiat: string;
   sciezkiZdjec: string[];
+  lokalMaStrone: boolean;
 };
 
 function doImprezy(w: WierszImprezy): ImprezaPubliczna {
@@ -558,6 +588,7 @@ function doImprezy(w: WierszImprezy): ImprezaPubliczna {
       nazwa: w.lokalNazwa,
       miejscowosc: w.miejscowosc,
       powiat: w.powiat,
+      maStrone: w.lokalMaStrone,
     },
     // Adres składamy tu, a nie w bazie, z tego samego powodu co w katalogu.
     zdjecia: w.sciezkiZdjec.flatMap((sciezka) => {

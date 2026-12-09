@@ -9,7 +9,7 @@ import { metadaneStrony } from "@/lib/metadane";
 import { listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
 import { lokaleWg, TRASY, firma as trasaFirmy } from "@/lib/trasy";
 import type { KryteriaLokali } from "@/lib/wyszukiwanie";
-import { policzCechyLokali, wyszukajLokaleZPoszerzeniem } from "@/lib/wyszukiwanie-serwer";
+import { wyszukajLokaleZPoszerzeniem } from "@/lib/wyszukiwanie-serwer";
 
 interface Props {
   params: Promise<{ rodzaj: string; miejscowosc: string }>;
@@ -33,16 +33,22 @@ export default async function Strona({ params }: Props) {
 
   const kryteria: KryteriaLokali = {
     rodzaj: rodzaj.slug,
+    okazja: null,
     miejscowosc: nazwaMiejscowosci(miejscowosc),
     promienKm: 25,
     goscie: null,
     termin: null,
     udogodnienia: [],
+    cechySal: [],
   };
   // Katalog z pamięci podręcznej, jak na /lokale: jest jednakowy dla każdego widza.
   const zBazy = await pobierzPubliczneLokale();
-  const { lokale: znalezione, poszerzonyPromienKm } = wyszukajLokaleZPoszerzeniem(kryteria, zBazy);
-  const licznikiCech = policzCechyLokali(kryteria, zBazy, poszerzonyPromienKm);
+  const {
+    lokale: znalezione,
+    bezDanych,
+    poszerzonyPromienKm,
+    liczniki,
+  } = wyszukajLokaleZPoszerzeniem(kryteria, zBazy);
   const nazwaListy = `${rodzaj.nazwaMnoga}: ${kryteria.miejscowosc}`;
   const jsonLd = [
     okruszkiJsonLd([
@@ -72,8 +78,9 @@ export default async function Strona({ params }: Props) {
         wszystkich={znalezione.length}
         adresWiecej={null}
         kryteria={kryteria}
-        licznikiCech={licznikiCech}
         poszerzonyPromienKm={poszerzonyPromienKm}
+        bezDanych={bezDanych}
+        liczniki={liczniki}
         okolica={kryteria.miejscowosc}
       />
     </>

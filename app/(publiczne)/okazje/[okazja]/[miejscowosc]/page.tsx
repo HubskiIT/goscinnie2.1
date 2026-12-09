@@ -67,14 +67,23 @@ export default async function Strona({ params }: Props) {
   const wOkolicy = wyszukajLokale(
     {
       rodzaj: null,
+      /*
+       * Okazja celowo pusta, choć strona jej dotyczy. Zawężenie po okazji
+       * wycięłoby stąd wszystkie lokale, które jeszcze nie zadeklarowały
+       * żadnej, czyli dziś prawie wszystkie, a ta strona ma pokazywać, co
+       * jest w okolicy. Dopasowanie do okazji robi `pasujace` niżej, po
+       * rodzaju lokalu, i z łagodnym zejściem do pełnej listy.
+       */
+      okazja: null,
       miejscowosc: miasto.slug,
       promienKm: 25,
       goscie: null,
       termin: null,
       udogodnienia: [],
+      cechySal: [],
     },
     zBazy,
-  );
+  ).lokale;
   const pasujace = wOkolicy.filter((l) => okazja.rodzajeLokali.includes(l.rodzaj));
   const doPokazania = pasujace.length > 0 ? pasujace : wOkolicy;
 

@@ -382,6 +382,141 @@ typ, rozmiar, wymiary, WebP bez metadanych). Adres, którego nie da się pobrać
 albo który nie jest zdjęciem, jest pomijany i wypisany moderatorowi; reszta
 wpisu publikuje się normalnie.
 
+## Obszar: wyżywienie
+
+### `venue_menu_packages`
+
+Pakiety menu lokalu: `nazwa`, `cena_od_osoby` (w groszach, wymagana),
+`min_osob`, `sklad`, `event_type_id` (puste znaczy „na każdą okazję”),
+`pozycja`, `archived_at`.
+
+**Po co.** `companies.price_from` jest jedną liczbą na cały obiekt, a wesele
+kosztuje tam 420 zł od osoby, stypa 90 zł, a przerwa kawowa 35 zł. Migracja
+0026 dała cenę przy okazji, ale nie mówi, co w tej cenie jest. Pakiet to jest
+ta odpowiedź.
+
+**Tabela, a nie kolumny**, bo pakietów jest kilka i będzie ich przybywać,
+a to jest lista pokazywana jako lista. Tym różni się od wyposażenia sali,
+które jest zamkniętym zestawem pytań tak lub nie.
+
+### Diety i catering w `venue_details`
+
+Doszły w migracji 0028: `menu_wegetarianskie`, `menu_weganskie`,
+`menu_bezglutenowe`, `menu_dla_dzieci`, `wlasny_tort`, `catering_na_zewnatrz`,
+`catering_zasieg_km`.
+
+Przy obiekcie, a nie przy pakiecie, bo kuchnia albo umie zrobić danie
+wegańskie, albo nie umie, i nie zmienia się to między pakietem srebrnym
+a złotym.
+
+**`catering_na_zewnatrz` to flaga, nie druga firma.** `companies.kind` jest
+enumem venue albo service, a `czyRodzajLokalu` rozstrzyga przynależność po
+samym slugu kategorii, zakładając, że zbiory są rozłączne. Hotel, który
+obsługuje imprezy u klienta, nie ma dziś jak pojawić się w katalogu
+usługodawców. Flaga jest tańsza niż łamanie tej dychotomii, która siedzi
+w kreatorze, w moderacji i w cenniku. Przebudowa `kind` na dwie niezależne
+flagi zostaje do osobnego zadania.
+
+## Obszar: okazje lokalu
+
+### `company_event_types`
+
+Okazje, które lokal przyjmuje, z ceną od osoby dla każdej. Klucz główny
+`(company_id, event_type_id)`, plus `cena_od` i `archived_at`.
+
+**Problem.** Tabela `event_types` istniała od początku, a powiązania lokalu
+z okazją nie było wcale. Katalog nie miał więc jak odpowiedzieć na pytanie
+„czy ten obiekt robi wesela” i odpowiadał na nie zawsze tak samo: pokazywał
+każdy lokal w wynikach dla każdej okazji. Z drugiej strony lokal nie miał
+gdzie powiedzieć „nie przyjmujemy wesel”, choć chce.
+
+**Cena przy okazji.** `companies.price_from` jest jedną liczbą na cały obiekt,
+a wesele kosztuje tam 420 zł od osoby, stypa 90 zł, a wynajem sali na
+konferencję 1200 zł za dzień. Kolumna jest nullowalna: lokal, który nie chce
+podawać ceny na okazję, zostaje przy cenie obiektu.
+
+**Trzy stany w filtrze.** Tak samo jak przy udogodnieniach: przyjmuje, jawnie
+nie przyjmuje, nie powiedział. Trzeci nie wypada z wyników, tylko schodzi pod
+nie, bo żaden wpis z pozyskań nie zadeklarował okazji i nie wolno ich przez to
+wyciąć z katalogu.
+
+## Obszar: sale obiektu
+
+### `venue_spaces`
+
+Sale i przestrzenie, które obiekt wynajmuje. Jeden wiersz na salę, w kolejności
+`pozycja`. Kolumny: `nazwa`, `metraz`, pojemności w pięciu ustawieniach
+(`miejsc_przy_stolach`, `miejsc_na_stojaco`, `miejsc_teatralnie`,
+`miejsc_szkolnie`, `miejsc_podkowa`), `dzieli_sie_na`, `swiatlo_dzienne`,
+`klimatyzacja`, `parkiet`, `scena`, `osobne_wejscie`, `wysokosc_cm`,
+`archived_at`.
+
+**Problem, który to rozwiązuje.** Do tej pory jeden wiersz w `companies`
+opisywał naraz miejsce i to, co się w nim wynajmuje. Przy sali weselnej to się
+zgadza. Przy hotelu nie: sala na 450 osób, sala konferencyjna na 60 i salon na
+24 sprowadzały się do jednej liczby 450, a zdanie o podzielności sali leżało
+w opisie, czyli tam, gdzie nie da się szukać ani porównywać.
+
+**Osobne kolumny na ustawienia, nie jedna „pojemność”.** Ta sama sala mieści
+120 osób przy stołach i 200 w ustawieniu teatralnym. To nie jest ta sama liczba
+podana inaczej, tylko odpowiedź na inne pytanie, i każdy z dwóch klientów
+(wesele, konferencja) zadaje wyłącznie swoje.
+
+**Filtr liczby gości pyta o sale, nie o obiekt.** Od migracji 0025 obiekt pasuje,
+gdy którakolwiek jego sala przyjmie tylu gości w którymkolwiek ustawieniu.
+`companies.capacity_min` i `capacity_max` zostają: opisują obiekt na karcie
+i obsługują wpisy bez opisanych sal, czyli dziś większość katalogu. Hotel
+z zasiewu pokazuje, dlaczego to jest różnica, a nie kosmetyka: ma
+`capacity_min` sto, bo właściciel wpisał minimum dla wesela, więc filtr liczony
+po obiekcie wycinał go ze wszystkich zapytań o konferencję na trzydzieści osób.
+
+**Wyposażenie techniczne** doszło w migracji 0027 jako kolumny logiczne
+na tej samej tabeli: `rzutnik`, `ekran`, `naglosnienie`,
+`mikrofon_bezprzewodowy`, `flipchart`, `wifi`, `zaciemnienie`,
+`oswietlenie_sceniczne`. Kolumny, nie tabela pozycji, z tego samego powodu co
+w `venue_details`: lista jest zamknięta i zatwierdzona, a wyposażenie wpisywane
+własnymi słowami („nagłośnienie Bose”) nie jest kryterium wyszukiwania, tylko
+zdaniem do opisu sali. Indeksy tylko pod dwa zatwierdzone filtry: rzutnik
+i wi-fi.
+
+**Filtr cech sali pyta o JEDNĄ salę.** Hotel z rzutnikiem w sali konferencyjnej
+i nagłośnieniem w balowej nie spełnia warunku „rzutnik i nagłośnienie”, bo
+organizator wynajmuje salę, a nie obiekt. Suma po salach odpowiadałaby na
+pytanie, którego nikt nie zadał, i wysyłałaby ludzi na oględziny po nic.
+
+## Obszar: przejścia na stronę lokalu
+
+### `przejscia`
+
+Ile razy ktoś przeszedł z profilu w Gościnnie dalej: na stronę lokalu
+(`cel = 'strona'`), w numer telefonu, w trasę dojazdu albo na stronę imprezy.
+Kolumny: `company_id`, `event_id` (puste znaczy „z profilu lokalu”), `cel`,
+`dzien`, `ile`.
+
+**Po co to jest.** Przy przejściu na model abonamentowy argument brzmi
+„w listopadzie przysłaliśmy wam 47 osób na stronę i 6 zapytań”. Tych liczb nie
+da się policzyć wstecz, więc licznik musi ruszyć wcześniej niż cennik.
+
+**Dlaczego dzień, a nie wiersz na kliknięcie.** Bo do tego, co liczymy,
+pojedyncze kliknięcie nie jest potrzebne, a wiersz na kliknięcie kusi, żeby
+dopisać do niego adres IP, nagłówek przeglądarki i identyfikator sesji.
+Agregat dzienny nie ma gdzie tego trzymać: w tabeli nie ma ani jednej kolumny,
+z której dałoby się odtworzyć, kto kliknął. To jest własność konstrukcji,
+nie obietnica w komentarzu.
+
+**Dwa indeksy unikalne, nie jeden.** Postgres liczy każdy NULL w indeksie
+unikalnym za osobną wartość, więc jeden wspólny indeks przepuszczałby dowolnie
+wiele wierszy „z profilu lokalu” na ten sam dzień i licznik rozsypałby się
+po cichu. Stąd `przejscia_lokal_dzien_uniq` dla `event_id IS NULL`
+i `przejscia_impreza_dzien_uniq` dla pozostałych, tak samo jak przy
+`company_photos` w migracji 0012.
+
+**Czego tu brakuje.** Adres strony lokalu leży w `pozyskania.www`, a nie przy
+firmie: `companies` nie ma kolumn na adres, telefon i stronę. Firma, która
+dodała się sama przez kreator, nie ma dziś gdzie podać adresu strony, więc
+nie ma dokąd przechodzić. To jest dziura w modelu do zamknięcia osobnym
+zadaniem, nie przeoczenie w tej tabeli.
+
 ## Dostęp z zewnątrz: RLS bez polityk
 
 Od migracji 0020 każda tabela w `public` ma włączone RLS i **żadnej polityki**.

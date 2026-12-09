@@ -7,11 +7,7 @@ import { adresNastepnejPorcji, odczytajIle } from "@/lib/porcje";
 import { listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
 import { TRASY, firma as trasaFirmy } from "@/lib/trasy";
 import { odczytajKryteria } from "@/lib/wyszukiwanie";
-import {
-  dopasujMiejscowosc,
-  policzCechyLokali,
-  wyszukajLokaleZPoszerzeniem,
-} from "@/lib/wyszukiwanie-serwer";
+import { dopasujMiejscowosc, wyszukajLokaleZPoszerzeniem } from "@/lib/wyszukiwanie-serwer";
 
 export const metadata: Metadata = metadaneStrony({
   tytul: "Sale i lokale na każdą okazję",
@@ -34,8 +30,12 @@ export default async function Strona({ searchParams }: Props) {
    */
   const zBazy = await pobierzPubliczneLokale();
   const ile = odczytajIle(parametry);
-  const { lokale: znalezione, poszerzonyPromienKm } = wyszukajLokaleZPoszerzeniem(kryteria, zBazy);
-  const licznikiCech = policzCechyLokali(kryteria, zBazy, poszerzonyPromienKm);
+  const {
+    lokale: znalezione,
+    bezDanych,
+    poszerzonyPromienKm,
+    liczniki,
+  } = wyszukajLokaleZPoszerzeniem(kryteria, zBazy);
   const prawdziwe = znalezione.filter((l) => !l.przykladowe);
   const jsonLd = [
     okruszkiJsonLd([
@@ -59,10 +59,10 @@ export default async function Strona({ searchParams }: Props) {
         lokale={znalezione.slice(0, ile)}
         wszystkich={znalezione.length}
         adresWiecej={adresNastepnejPorcji(TRASY.lokale, parametry, ile, znalezione.length)}
-        maUdogodnienia={zBazy.some((l) => l.udogodnienia.length > 0)}
         kryteria={kryteria}
-        licznikiCech={licznikiCech}
         poszerzonyPromienKm={poszerzonyPromienKm}
+        bezDanych={bezDanych}
+        liczniki={liczniki}
         /*
          * Wprost z kryteriów, bez przechodzenia przez rejestr: pole wyszukiwarki
          * przyjmuje nazwę wpisaną przez człowieka, nie slug. Na stronach

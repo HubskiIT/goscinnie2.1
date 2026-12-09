@@ -3,14 +3,18 @@
 import {
   Baby,
   BedDouble,
+  Cake,
   Car,
   Check,
   ChevronDown,
+  DoorOpen,
+  Leaf,
   Lock,
   type LucideIcon,
-  Projector,
   SlidersHorizontal,
   Trees,
+  Truck,
+  Utensils,
   UtensilsCrossed,
   Wind,
   Wine,
@@ -19,49 +23,81 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
+import { pobierzUdogodnienie, UDOGODNIENIA, type Udogodnienie } from "@/content/udogodnienia";
+import { CECHY_SAL, nazwaCechySali, OKAZJE_KONFERENCYJNE } from "@/content/wyposazenie-sal";
 import {
   adresBezCechSzczegolowych,
+  adresZPrzelaczonaCechaSali,
   adresZPrzelaczonym,
-  CECHY_LOKALU,
-  type CechaLokalu,
   czySaFiltry,
   type KryteriaLokali,
-  pobierzCecheLokalu,
 } from "@/lib/wyszukiwanie";
 
-const GRUPY: readonly CechaLokalu["grupa"][] = [
-  "Przestrzeń i nocleg",
-  "Zasady i kuchnia",
-  "Komfort i spotkania",
-] as const;
+const SZYBKIE_SLUGS = new Set(["nocleg", "parking", "ogrod", "wylacznosc", "wlasny-alkohol"]);
+
+const GRUPY: readonly { tytul: string; slugi: readonly string[] }[] = [
+  {
+    tytul: "Przestrzeń i nocleg",
+    slugi: ["nocleg", "ogrod", "wylacznosc", "bez-schodow"],
+  },
+  {
+    tytul: "Jedzenie i zasady",
+    slugi: [
+      "parking",
+      "wlasny-alkohol",
+      "wlasny-catering",
+      "wlasny-tort",
+      "menu-wege",
+      "menu-dla-dzieci",
+      "catering-na-zewnatrz",
+    ],
+  },
+  {
+    tytul: "Komfort i dzieci",
+    slugi: ["klimatyzacja", "dla-dzieci"],
+  },
+];
 
 const IKONY_CECH: Record<string, LucideIcon> = {
   nocleg: BedDouble,
   ogrod: Trees,
   wylacznosc: Lock,
+  "bez-schodow": DoorOpen,
   parking: Car,
   "wlasny-alkohol": Wine,
   "wlasny-catering": UtensilsCrossed,
+  "wlasny-tort": Cake,
+  "menu-wege": Leaf,
+  "menu-dla-dzieci": Utensils,
+  "catering-na-zewnatrz": Truck,
   klimatyzacja: Wind,
   "dla-dzieci": Baby,
-  konferencje: Projector,
 };
 
 interface PasekFiltrowLokaliProps {
   kryteria: KryteriaLokali;
-  licznikiCech: Record<string, number>;
+  liczniki: Record<string, number>;
 }
 
-export function PasekFiltrowLokali({ kryteria, licznikiCech }: PasekFiltrowLokaliProps) {
+export function PasekFiltrowLokali({ kryteria, liczniki }: PasekFiltrowLokaliProps) {
   const [otwarte, setOtwarte] = useState(false);
 
-  const szybkie = CECHY_LOKALU.filter((c) => c.szybka);
+  const szybkie = UDOGODNIENIA.filter(
+    (u) =>
+      SZYBKIE_SLUGS.has(u.slug) &&
+      ((liczniki[u.slug] ?? 0) > 0 || kryteria.udogodnienia.includes(u.slug)),
+  );
   const aktywnePozaSzybkimi = kryteria.udogodnienia
-    .map((slug) => pobierzCecheLokalu(slug))
-    .filter((c): c is CechaLokalu => c !== undefined && !c.szybka);
+    .filter((slug) => !SZYBKIE_SLUGS.has(slug))
+    .map((slug) => ({
+      slug,
+      nazwa: pobierzUdogodnienie(slug)?.nazwa ?? slug,
+    }));
 
-  const liczbaAktywnychCech = kryteria.udogodnienia.length;
+  const liczbaAktywnychCech = kryteria.udogodnienia.length + kryteria.cechySal.length;
   const maJakiekolwiekFiltry = czySaFiltry(kryteria);
+  const czyOkazjaKonferencyjna =
+    kryteria.okazja !== null && OKAZJE_KONFERENCYJNE.includes(kryteria.okazja);
 
   return (
     <div className="mt-3.5 border border-[#E2D5CA] rounded-[16px] bg-white shadow-xs overflow-hidden">
@@ -69,29 +105,15 @@ export function PasekFiltrowLokali({ kryteria, licznikiCech }: PasekFiltrowLokal
         <div className="flex flex-wrap items-center gap-2">
           {szybkie.map((cecha) => {
             const aktywna = kryteria.udogodnienia.includes(cecha.slug);
-            const ile = licznikiCech[cecha.slug] ?? 0;
-            const niedostepna = !aktywna && ile === 0;
+            const ile = liczniki[cecha.slug] ?? 0;
             const Ikona = IKONY_CECH[cecha.slug] ?? SlidersHorizontal;
-
-            if (niedostepna) {
-              return (
-                <span
-                  key={cecha.slug}
-                  title="Brak obiektów z tą cechą dla obecnych kryteriów"
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] text-[#6A5C70]/55 bg-[#FBF7F4] border border-[#E2D5CA]/60 select-none"
-                >
-                  <Ikona className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{cecha.nazwa}</span>
-                  <span className="text-[11.5px]">(0)</span>
-                </span>
-              );
-            }
 
             return (
               <Link
                 key={cecha.slug}
                 href={adresZPrzelaczonym(kryteria, cecha.slug)}
                 scroll={false}
+                aria-pressed={aktywna}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] border transition-colors ${
                   aktywna
                     ? "font-semibold text-white bg-[#241C2B] border-[#241C2B]"
@@ -116,6 +138,7 @@ export function PasekFiltrowLokali({ kryteria, licznikiCech }: PasekFiltrowLokal
               key={cecha.slug}
               href={adresZPrzelaczonym(kryteria, cecha.slug)}
               scroll={false}
+              aria-pressed="true"
               title="Kliknij, aby wyłączyć ten filtr"
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-semibold text-white bg-[#241C2B] border border-[#241C2B] transition-colors"
             >
@@ -164,6 +187,51 @@ export function PasekFiltrowLokali({ kryteria, licznikiCech }: PasekFiltrowLokal
         </div>
       </div>
 
+      {/*
+        Filtry sal pokazują się dopiero przy okazji konferencyjnej.
+        Zaznaczona cecha zostaje widoczna także po zmianie okazji,
+        żeby zawsze dało się ją odkliknąć.
+      */}
+      {czyOkazjaKonferencyjna || kryteria.cechySal.length > 0 ? (
+        <div className="px-4 py-2.5 border-t border-[#EFE5DD] flex items-center gap-2 flex-wrap bg-[#FBF7F4]/60">
+          <span className="text-[12.5px] font-semibold text-[#6A5C70]">Sala:</span>
+          {czyOkazjaKonferencyjna
+            ? CECHY_SAL.map((cecha) => {
+                const zaznaczone = kryteria.cechySal.includes(cecha.slug);
+                return (
+                  <Link
+                    key={cecha.slug}
+                    href={adresZPrzelaczonaCechaSali(kryteria, cecha.slug)}
+                    scroll={false}
+                    aria-pressed={zaznaczone}
+                    className={`inline-flex items-center gap-1.5 text-[13px] rounded-full px-3.5 py-1 border transition-colors ${
+                      zaznaczone
+                        ? "font-semibold text-white bg-[#241C2B] border-[#241C2B]"
+                        : "text-[#3E3344] bg-white border-[#E2D5CA] hover:border-[#241C2B]"
+                    }`}
+                  >
+                    {zaznaczone ? (
+                      <Check className="w-3.5 h-3.5 text-[#F0A62E]" aria-hidden="true" />
+                    ) : null}
+                    <span>{cecha.nazwa}</span>
+                  </Link>
+                );
+              })
+            : kryteria.cechySal.map((slug) => (
+                <Link
+                  key={slug}
+                  href={adresZPrzelaczonaCechaSali(kryteria, slug)}
+                  scroll={false}
+                  aria-pressed="true"
+                  className="inline-flex items-center gap-1.5 text-[13px] rounded-full px-3.5 py-1 font-semibold text-white bg-[#241C2B] border border-[#241C2B]"
+                >
+                  <span>{nazwaCechySali(slug)}</span>
+                  <X className="w-3.5 h-3.5 text-[#F0A62E]" aria-hidden="true" />
+                </Link>
+              ))}
+        </div>
+      ) : null}
+
       <AnimatePresence initial={false}>
         {otwarte && (
           <motion.div
@@ -176,16 +244,19 @@ export function PasekFiltrowLokali({ kryteria, licznikiCech }: PasekFiltrowLokal
           >
             <div className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-5">
               {GRUPY.map((grupa) => {
-                const cechyGrupy = CECHY_LOKALU.filter((c) => c.grupa === grupa);
+                const cechyGrupy = grupa.slugi
+                  .map((slug) => pobierzUdogodnienie(slug))
+                  .filter((c): c is Udogodnienie => c !== undefined);
+
                 return (
-                  <div key={grupa}>
+                  <div key={grupa.tytul}>
                     <div className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#6A5C70] px-2.5 mb-2">
-                      {grupa}
+                      {grupa.tytul}
                     </div>
                     <ul className="m-0 p-0 list-none flex flex-col gap-0.5">
                       {cechyGrupy.map((cecha) => {
                         const aktywna = kryteria.udogodnienia.includes(cecha.slug);
-                        const ile = licznikiCech[cecha.slug] ?? 0;
+                        const ile = liczniki[cecha.slug] ?? 0;
                         const niedostepna = !aktywna && ile === 0;
                         const Ikona = IKONY_CECH[cecha.slug] ?? SlidersHorizontal;
 
@@ -209,6 +280,7 @@ export function PasekFiltrowLokali({ kryteria, licznikiCech }: PasekFiltrowLokal
                             <Link
                               href={adresZPrzelaczonym(kryteria, cecha.slug)}
                               scroll={false}
+                              aria-pressed={aktywna}
                               className={`group flex items-center justify-between gap-2 px-2.5 py-2 rounded-[10px] text-[14px] transition-colors ${
                                 aktywna
                                   ? "bg-[#241C2B] text-white font-semibold"

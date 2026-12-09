@@ -17,8 +17,11 @@
  */
 import { and, asc, desc, eq, exists, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { udogodnieniaLokalu } from "@/content/udogodnienia";
 import { db } from "@/lib/db";
+import { type PakietMenu, pobierzPakietyMenu } from "@/lib/db/queries/menu";
 import type { StanWpisu } from "@/lib/db/queries/moderacja";
+import { pobierzSaleLokali, pobierzSaleLokalu, type Sala } from "@/lib/db/queries/sale";
 import { pobierzZdjeciaFirmy } from "@/lib/db/queries/zdjecia";
 import { subscriptions } from "@/lib/db/schema/abonament";
 import { cities } from "@/lib/db/schema/geografia";
@@ -74,8 +77,50 @@ export type FirmaWKatalogu = {
    * `null`, gdy lokal nie ma żadnej przyszłej imprezy.
    */
   najblizszaImpreza: NajblizszaImpreza | null;
+  /**
+   * Slugi udogodnień ze słownika `content/udogodnienia.ts`, wyliczone
+   * z wiersza `venue_details`. Pusta lista przy lokalu, który nie ma
+   * żadnego z nich, i przy lokalu, który nie odpowiedział na nic.
+   */
+  udogodnienia: string[];
+  /**
+   * Czy lokal w ogóle wypełnił szczegóły, czyli czy ma wiersz `venue_details`.
+   *
+   * To nie to samo co pusta lista udogodnień i dlatego stoi osobno. „Nie ma
+   * parkingu” i „nie wiadomo, czy ma parking” prowadzą do dwóch różnych
+   * decyzji w wynikach wyszukiwania: pierwszy lokal odpada, drugi schodzi
+   * pod wyniki z adnotacją. Bez tego pola filtr noclegu w dniu włączenia
+   * wyciąłby wszystkie wpisy z pozyskań naraz, bo żaden nic nie wypełnił.
+   */
+  szczegolyZnane: boolean;
+  /**
+   * Sale obiektu, w kolejności ustawionej przez firmę. Pusta lista znaczy,
+   * że lokal nie opisał sal, i to jest dziś stan większości wpisów.
+   */
+  sale: Sala[];
+  /**
+   * Slugi okazji, które lokal przyjmuje. Pusta lista znaczy „nie powiedział”,
+   * a nie „nie przyjmuje żadnej”: rozróżnienie żyje w `okazjeZnane`.
+   */
+  okazje: string[];
+  /** Czy lokal w ogóle zadeklarował okazje. */
+  okazjeZnane: boolean;
+  /** Pakiety menu. Pusta lista przy lokalu, który ich nie opisał. */
+  pakietyMenu: PakietMenu[];
+  /** Diety i catering: do sekcji „Jedzenie i picie” na profilu. */
+  jedzenie: Jedzenie;
   szczegolyLokalu?: SzczegolyLokaluKatalogu | null;
   szczegolyUslugodawcy?: SzczegolyUslugodawcyKatalogu | null;
+};
+
+export type Jedzenie = {
+  wegetarianskie: boolean | null;
+  weganskie: boolean | null;
+  bezglutenowe: boolean | null;
+  dlaDzieci: boolean | null;
+  wlasnyTort: boolean | null;
+  cateringNaZewnatrz: boolean | null;
+  cateringZasiegKm: number | null;
 };
 
 export type SzczegolyUslugodawcyKatalogu = {
@@ -224,18 +269,37 @@ const KOLUMNY = {
     order by e.event_date asc, e.ticket_price is null, e.starts_at asc
     limit 1
   )`,
+  /*
+   * Okazje podzapytaniem zwracającym tablicę slugów, nie złączeniem.
+   * Złączenie zwielokrotniłoby wiersz firmy o liczbę jej okazji, a karta
+   * potrzebuje jednego wiersza na firmę.
+   */
+  slugiOkazji: sql<string[]>`coalesce((
+    select array_agg(et.slug order by et.slug)
+    from company_event_types cet
+    join event_types et on et.id = cet.event_type_id
+    where cet.company_id = ${companies.id} and cet.archived_at is null
+  ), '{}')`,
+  szczegolyId: venueDetails.companyId,
+  nocleg: venueDetails.lodging,
+  parking: venueDetails.parking,
+  teren: venueDetails.outdoor,
+  dlaDzieci: venueDetails.kids,
+  kuchnia: venueDetails.kitchen,
+  alkohol: venueDetails.alcohol,
+  wylacznosc: venueDetails.exclusive,
+  klimatyzacja: venueDetails.airConditioning,
+  wejscieBezSchodow: venueDetails.stepFreeEntrance,
+  menuDlaDzieci: venueDetails.menuDlaDzieci,
+  menuWegetarianskie: venueDetails.menuWegetarianskie,
+  menuWeganskie: venueDetails.menuWeganskie,
+  menuBezglutenowe: venueDetails.menuBezglutenowe,
+  wlasnyTort: venueDetails.wlasnyTort,
+  cateringNaZewnatrz: venueDetails.cateringNaZewnatrz,
+  cateringZasiegKm: venueDetails.cateringZasiegKm,
   vdMiejscPrzyStolach: venueDetails.seatsSeated,
   vdMiejscNaStojaco: venueDetails.seatsStanding,
   vdMinimumGosci: venueDetails.minGuests,
-  vdWylacznosc: venueDetails.exclusive,
-  vdKuchnia: venueDetails.kitchen,
-  vdAlkohol: venueDetails.alcohol,
-  vdParking: venueDetails.parking,
-  vdNocleg: venueDetails.lodging,
-  vdTeren: venueDetails.outdoor,
-  vdDlaDzieci: venueDetails.kids,
-  vdKlimatyzacja: venueDetails.airConditioning,
-  vdWejscieBezSchodow: venueDetails.stepFreeEntrance,
   vdWinda: venueDetails.elevator,
   sdZasiegKm: serviceDetails.travelRadiusKm,
   sdDojazd: serviceDetails.travelCost,
@@ -267,18 +331,27 @@ type Wiersz = {
   dlugosc: number | null;
   sciezkaGlownegoZdjecia: string | null;
   najblizszaImprezaJson: string | null;
+  slugiOkazji: string[];
+  szczegolyId: string | null;
+  nocleg: "brak" | "na-miejscu" | "w-poblizu" | null;
+  parking: "brak" | "bezplatny" | "platny" | "uliczny" | null;
+  teren: "brak" | "ogrod" | "taras" | "plener" | null;
+  dlaDzieci: "brak" | "kacik" | "plac-zabaw" | null;
+  kuchnia: "wlasna" | "obcy-catering" | "tylko-nasz" | null;
+  alkohol: "nie" | "tak-bez-oplaty" | "tak-z-korkowym" | null;
+  wylacznosc: boolean | null;
+  klimatyzacja: boolean | null;
+  wejscieBezSchodow: boolean | null;
+  menuDlaDzieci: boolean | null;
+  menuWegetarianskie: boolean | null;
+  menuWeganskie: boolean | null;
+  menuBezglutenowe: boolean | null;
+  wlasnyTort: boolean | null;
+  cateringNaZewnatrz: boolean | null;
+  cateringZasiegKm: number | null;
   vdMiejscPrzyStolach: number | null;
   vdMiejscNaStojaco: number | null;
   vdMinimumGosci: number | null;
-  vdWylacznosc: boolean | null;
-  vdKuchnia: "wlasna" | "obcy-catering" | "tylko-nasz" | null;
-  vdAlkohol: "nie" | "tak-bez-oplaty" | "tak-z-korkowym" | null;
-  vdParking: "brak" | "bezplatny" | "platny" | "uliczny" | null;
-  vdNocleg: "brak" | "na-miejscu" | "w-poblizu" | null;
-  vdTeren: "brak" | "ogrod" | "taras" | "plener" | null;
-  vdDlaDzieci: "brak" | "kacik" | "plac-zabaw" | null;
-  vdKlimatyzacja: boolean | null;
-  vdWejscieBezSchodow: boolean | null;
   vdWinda: boolean | null;
   sdZasiegKm: number | null;
   sdDojazd: "w-cenie" | "w-cenie-do-limitu" | "platny" | null;
@@ -313,6 +386,8 @@ function doFirmy(
   w: Wiersz,
   galeria: string[] = [],
   kontakt: KontaktFirmy | null = null,
+  sale: Sala[] = [],
+  pakietyMenu: PakietMenu[] = [],
 ): FirmaWKatalogu {
   return {
     slug: w.slug,
@@ -339,19 +414,48 @@ function doFirmy(
     galeria,
     kontakt,
     najblizszaImpreza: najblizszaImprezaZJson(w.najblizszaImprezaJson),
+    udogodnienia: udogodnieniaLokalu({
+      lodging: w.nocleg,
+      parking: w.parking,
+      outdoor: w.teren,
+      kids: w.dlaDzieci,
+      kitchen: w.kuchnia,
+      alcohol: w.alkohol,
+      exclusive: w.wylacznosc,
+      airConditioning: w.klimatyzacja,
+      stepFreeEntrance: w.wejscieBezSchodow,
+      menuDlaDzieci: w.menuDlaDzieci,
+      menuWegetarianskie: w.menuWegetarianskie,
+      wlasnyTort: w.wlasnyTort,
+      cateringNaZewnatrz: w.cateringNaZewnatrz,
+    }),
+    szczegolyZnane: w.szczegolyId !== null,
+    okazje: w.slugiOkazji,
+    okazjeZnane: w.slugiOkazji.length > 0,
+    pakietyMenu,
+    jedzenie: {
+      wegetarianskie: w.menuWegetarianskie,
+      weganskie: w.menuWeganskie,
+      bezglutenowe: w.menuBezglutenowe,
+      dlaDzieci: w.menuDlaDzieci,
+      wlasnyTort: w.wlasnyTort,
+      cateringNaZewnatrz: w.cateringNaZewnatrz,
+      cateringZasiegKm: w.cateringZasiegKm,
+    },
+    sale,
     szczegolyLokalu: {
       miejscPrzyStolach: w.vdMiejscPrzyStolach,
       miejscNaStojaco: w.vdMiejscNaStojaco,
       minimumGosci: w.vdMinimumGosci,
-      wylacznosc: w.vdWylacznosc,
-      kuchnia: w.vdKuchnia,
-      alkohol: w.vdAlkohol,
-      parking: w.vdParking,
-      nocleg: w.vdNocleg,
-      teren: w.vdTeren,
-      dlaDzieci: w.vdDlaDzieci,
-      klimatyzacja: w.vdKlimatyzacja,
-      wejscieBezSchodow: w.vdWejscieBezSchodow,
+      wylacznosc: w.wylacznosc,
+      kuchnia: w.kuchnia,
+      alkohol: w.alkohol,
+      parking: w.parking,
+      nocleg: w.nocleg,
+      teren: w.teren,
+      dlaDzieci: w.dlaDzieci,
+      klimatyzacja: w.klimatyzacja,
+      wejscieBezSchodow: w.wejscieBezSchodow,
       winda: w.vdWinda,
     },
     szczegolyUslugodawcy: {
@@ -381,7 +485,7 @@ export async function pobierzFirmyKatalogu(
   if (slugiKategorii.length === 0) return [];
 
   const wiersze = await db
-    .select(KOLUMNY)
+    .select({ ...KOLUMNY, id: companies.id })
     .from(companies)
     .innerJoin(cities, eq(cities.id, companies.cityId))
     .innerJoin(
@@ -389,6 +493,12 @@ export async function pobierzFirmyKatalogu(
       and(eq(companyCategories.companyId, companies.id), isNull(companyCategories.archivedAt)),
     )
     .innerJoin(categories, eq(categories.id, companyCategories.categoryId))
+    /*
+     * Szczegóły lokalu i usługodawcy złączeniem lewym, bo jeden wpis jest albo
+     * lokalem, albo usługodawcą, a wpis z pozyskania może nie mieć wiersza wcale.
+     * Brak wiersza przy lokalu znaczy „nie wiadomo” i tym się dalej zajmuje
+     * `szczegolyZnane`, nie to złączenie.
+     */
     .leftJoin(venueDetails, eq(venueDetails.companyId, companies.id))
     .leftJoin(serviceDetails, eq(serviceDetails.companyId, companies.id))
     .where(and(jestWKatalogu(), inArray(categories.slug, [...slugiKategorii])))
@@ -410,9 +520,19 @@ export async function pobierzFirmyKatalogu(
 
   // Firma z dwiema kategoriami z tej samej listy wychodzi z zapytania dwa razy.
   const widziane = new Set<string>();
-  return wiersze
-    .filter((w) => !widziane.has(w.slug) && widziane.add(w.slug))
-    .map((w) => doFirmy(w));
+  const unikalne = wiersze.filter((w) => !widziane.has(w.slug) && widziane.add(w.slug));
+
+  /*
+   * Sale jednym zapytaniem po wszystkie firmy z tej strony wyników, a nie
+   * pytaniem na firmę. Identyfikatory zostają w tej funkcji: katalog jest
+   * publiczny, a identyfikator wewnętrzny nie ma po co jechać do przeglądarki.
+   */
+  const sale = await pobierzSaleLokali(
+    widz,
+    unikalne.map((w) => w.id),
+  );
+
+  return unikalne.map(({ id, ...w }) => doFirmy(w, [], null, sale.get(id) ?? []));
 }
 
 /**
@@ -526,6 +646,8 @@ export async function pobierzFirmeKatalogu(
    * funkcji: profil jest publiczny, a identyfikator wewnętrzny nie ma po co
    * jechać do przeglądarki.
    */
+  const sale = await pobierzSaleLokalu(widz, wiersz.id);
+  const pakietyMenu = await pobierzPakietyMenu(widz, wiersz.id);
   const wszystkie = await pobierzZdjeciaFirmy(widz, wiersz.id);
   const galeria = wszystkie.slice(1).flatMap((z) => {
     const adres = adresZdjecia(z.sciezka);
@@ -551,7 +673,7 @@ export async function pobierzFirmeKatalogu(
     .orderBy(desc(pozyskania.opublikowanoO))
     .limit(1);
 
-  if (!zrodlo) return doFirmy(wiersz, galeria);
+  if (!zrodlo) return doFirmy(wiersz, galeria, null, sale, pakietyMenu);
 
   const kontakt: KontaktFirmy | null =
     zrodlo.adres || zrodlo.telefon || zrodlo.www
@@ -564,7 +686,7 @@ export async function pobierzFirmeKatalogu(
       : null;
 
   return {
-    ...doFirmy(wiersz, galeria, kontakt),
+    ...doFirmy(wiersz, galeria, kontakt, sale, pakietyMenu),
     // Kontakt stoi w bocznym panelu, więc z opisu znika jego kopia.
     opis: opisBezDopisku(wiersz.opis, zrodlo),
   };

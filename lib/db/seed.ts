@@ -729,6 +729,412 @@ export async function zasiej(): Promise<void> {
   );
 
   /*
+   * Trzy lokale pod filtr udogodnień, każdy w innym stanie wiedzy.
+   *
+   * PO CO OSOBNE FIRMY, SKORO W ZASIEWIE JEST ICH TRZYSTA. Bo filtr
+   * udogodnień ma trzy wyniki, nie dwa, i tylko zasiew ustawiony pod to
+   * rozróżnienie potrafi go sprawdzić:
+   *
+   *   lokal-z-noclegiem   wypełnił szczegóły i ma nocleg na miejscu
+   *   lokal-bez-noclegu   wypełnił szczegóły i **nie ma** noclegu
+   *   lokal-bez-szczegolow  nie wypełnił nic, więc nie wiadomo
+   *
+   * Bez drugiego z nich test „lokal bez noclegu wypada z wyników” przechodzi
+   * także wtedy, gdy zapytanie wycina wszystko, co nie jest pierwszym
+   * lokalem. Bez trzeciego nie da się odróżnić „nie ma” od „nie wiadomo”,
+   * czyli dokładnie tej reguły, dla której te pola powstały: wpisy
+   * z pozyskań mają `venue_details` puste i nie wolno ich po cichu usuwać
+   * z wyników.
+   *
+   * Wszystkie trzy stoją w jednym mieście i mają tę samą pojemność, żeby
+   * o wyniku filtru nie mogło rozstrzygnąć żadne inne kryterium.
+   */
+  const miastoFiltrow = miasta[0];
+  /*
+   * Osobne konto właściciela dla lokali filtrów, a nie któreś z pięciu
+   * istniejących.
+   *
+   * Wszystkich pięciu (pracownikA do pracownikE) obsługuje scenariusze
+   * abonamentu i limitów ofert, każdy ustawiony tak, żeby o wyniku
+   * rozstrzygało dokładnie jedno kryterium. Dopisanie któremukolwiek
+   * szóstej firmy z aktywnym abonamentem psuje te scenariusze po cichu:
+   * pracownikE jest właścicielem jedynej firmy bez abonamentu i na tym stoi
+   * test „402 za brak abonamentu”, bo kontekst rozwiązałby się na firmę
+   * z abonamentem. Tak właśnie ten test padł przy pierwszej próbie.
+   *
+   * Osobne konto nie ma żadnego innego członkostwa, więc lokale filtrów są
+   * jego jedynymi firmami. To jest też warunek sprawdzalności liczb
+   * w panelu: gdyby był członkiem firmy-1, test „widzi swoje, nie cudze”
+   * nie dowodziłby niczego, bo obie firmy byłyby jego.
+   */
+  const [wlascicielFiltrow] = await db
+    .insert(schema.users)
+    .values({
+      email: "wlasciciel-filtrow@przyklad.pl",
+      name: "Właściciel lokali filtrów",
+      emailVerified: true,
+      role: "company_owner" as const,
+    })
+    .returning();
+  if (wlascicielFiltrow) {
+    await db.insert(schema.accounts).values({
+      userId: wlascicielFiltrow.id,
+      accountId: wlascicielFiltrow.id,
+      providerId: "credential",
+      password: skrot,
+    });
+  }
+  const kategoriaSal = kategorieWgSluga.get("sala-weselna");
+  if (!miastoFiltrow || !wlascicielFiltrow || !kategoriaSal) {
+    throw new Error("Zasiew: brak miasta, właściciela albo kategorii sal na lokale filtrów.");
+  }
+  const planSal = planyWgKategorii.get(kategoriaSal.id);
+  if (!planSal) throw new Error("Zasiew: brak planu Start dla sal weselnych.");
+
+  const lokaleFiltrow = await db
+    .insert(schema.companies)
+    .values(
+      ["lokal-z-noclegiem", "lokal-bez-noclegu", "lokal-bez-szczegolow"].map((slug, i) => ({
+        ownerUserId: wlascicielFiltrow.id,
+        name:
+          slug === "lokal-z-noclegiem"
+            ? "Dwór z Pokojami"
+            : slug === "lokal-bez-noclegu"
+              ? "Sala bez Pokoi"
+              : "Sala Milcząca",
+        slug,
+        cityId: miastoFiltrow.id,
+        point: { lon: miastoFiltrow.lon + i * 0.001, lat: miastoFiltrow.lat },
+        description: "Sala na sto osób pod uroczystości rodzinne.",
+        priceFrom: 20000,
+        capacityMin: 20,
+        capacityMax: 100,
+        status: "active" as const,
+        kind: "venue" as const,
+      })),
+    )
+    .returning();
+
+  await db
+    .insert(schema.companyCategories)
+    .values(lokaleFiltrow.map((f) => ({ companyId: f.id, categoryId: kategoriaSal.id })));
+
+  await db.insert(schema.moderationSubmissions).values(
+    lokaleFiltrow.map((f) => ({
+      subjectKind: "company" as const,
+      subjectId: f.id,
+      status: "approved" as const,
+      decidedAt: new Date(),
+    })),
+  );
+
+  await db.insert(schema.subscriptions).values(
+    lokaleFiltrow.map((f) => ({
+      companyId: f.id,
+      planId: planSal,
+      status: "active" as const,
+      expiresAt: zaRok,
+    })),
+  );
+
+  /*
+   * Właściciel jest też członkiem, tak jak w kreatorze. Bez tego wiersza
+   * lokal nie pojawia się w panelu swojego właściciela i nie da się
+   * sprawdzić liczb, które ten panel pokazuje: o dostępie do nich
+   * rozstrzyga członkostwo, nie kolumna `owner_user_id`.
+   */
+  await db.insert(schema.companyMembers).values(
+    lokaleFiltrow.map((f) => ({
+      companyId: f.id,
+      userId: wlascicielFiltrow.id,
+      role: "owner" as const,
+    })),
+  );
+
+  const [lokalZNoclegiem, lokalBezNoclegu] = lokaleFiltrow;
+  if (!lokalZNoclegiem || !lokalBezNoclegu) {
+    throw new Error("Zasiew: nie powstały lokale pod filtr udogodnień.");
+  }
+
+  /*
+   * Trzeci lokal celowo **nie dostaje wiersza** w `venue_details`. To jest
+   * jego cały udział w zasiewie i nie wolno go „uzupełnić dla porządku”:
+   * brak wiersza jest tu danymi, nie brakiem danych.
+   */
+  await db.insert(schema.venueDetails).values([
+    {
+      companyId: lokalZNoclegiem.id,
+      seatsSeated: 100,
+      lodging: "na-miejscu" as const,
+      lodgingRooms: 14,
+      parking: "bezplatny" as const,
+      parkingSpots: 40,
+      outdoor: "ogrod" as const,
+      kitchen: "wlasna" as const,
+      alcohol: "tak-z-korkowym" as const,
+      corkage: 3000,
+      exclusive: true,
+      kids: "plac-zabaw" as const,
+      airConditioning: true,
+      stepFreeEntrance: true,
+      menuWegetarianskie: true,
+      menuWeganskie: true,
+      menuBezglutenowe: true,
+      menuDlaDzieci: true,
+      wlasnyTort: true,
+      // Obsługuje też imprezy u klienta: jedyny taki wpis w zasiewie.
+      cateringNaZewnatrz: true,
+      cateringZasiegKm: 60,
+    },
+    {
+      companyId: lokalBezNoclegu.id,
+      seatsSeated: 100,
+      // Jawne „nie ma”, nie puste pole. Na tym stoi cały sens tego wariantu.
+      lodging: "brak" as const,
+      parking: "bezplatny" as const,
+      parkingSpots: 20,
+      outdoor: "brak" as const,
+      kitchen: "tylko-nasz" as const,
+      alcohol: "nie" as const,
+      exclusive: false,
+      kids: "brak" as const,
+      airConditioning: false,
+      stepFreeEntrance: false,
+      // Jawne „nie”, nie puste pole: to jest instancja negatywna dla filtrów
+      // jedzenia, bez której „nie ma” nie da się odróżnić od „nie wiadomo”.
+      menuWegetarianskie: false,
+      menuWeganskie: false,
+      menuBezglutenowe: false,
+      menuDlaDzieci: false,
+      wlasnyTort: false,
+      cateringNaZewnatrz: false,
+    },
+  ]);
+
+  /*
+   * Okazje przyjmowane przez lokale filtrów, w trzech stanach.
+   *
+   *   lokal-z-noclegiem    przyjmuje wesela (i podaje cenę od osoby)
+   *   lokal-bez-noclegu    zadeklarował okazje, ale wesela NIE przyjmuje
+   *   lokal-bez-szczegolow nie zadeklarował nic, więc nie wiadomo
+   *
+   * Środkowy wariant jest tu najważniejszy i nie da się go podrobić pustą
+   * listą: „nie przyjmujemy wesel” to zdanie, które lokal wypowiedział,
+   * a nie brak odpowiedzi. Bez niego test „obiekt bez wesel nie wychodzi
+   * w wynikach na wesele” przechodziłby także wtedy, gdyby filtr wycinał
+   * wszystko, co nie jest pierwszym lokalem.
+   */
+  const okazjaWesele = okazje.find((o) => o.slug === "wesele");
+  const okazjaStypa = okazje.find((o) => o.slug === "stypa");
+  const okazjaFirmowe = okazje.find((o) => o.slug === "event-firmowy");
+  if (!okazjaWesele || !okazjaStypa || !okazjaFirmowe) {
+    throw new Error("Zasiew: brak okazji wesele, stypa albo event firmowy.");
+  }
+
+  await db.insert(schema.companyEventTypes).values([
+    { companyId: lokalZNoclegiem.id, eventTypeId: okazjaWesele.id, cenaOd: 42000 },
+    { companyId: lokalZNoclegiem.id, eventTypeId: okazjaStypa.id, cenaOd: 9000 },
+    // Zadeklarował stypy i spotkania firmowe, wesel nie. To jest odpowiedź
+    // przecząca, nie brak odpowiedzi.
+    { companyId: lokalBezNoclegu.id, eventTypeId: okazjaStypa.id, cenaOd: 8000 },
+    { companyId: lokalBezNoclegu.id, eventTypeId: okazjaFirmowe.id },
+  ]);
+
+  /*
+   * Pakiety menu przy lokalu z noclegiem.
+   *
+   * Dwa, bo jeden nie pokazuje tego, po co ta tabela powstała: pakiet weselny
+   * i obiad stypowy to dwie różne oferty tej samej kuchni i różnią się ceną
+   * kilkukrotnie. Jedna liczba `companies.price_from` kłamie przy obu.
+   */
+  await db.insert(schema.venueMenuPackages).values([
+    {
+      companyId: lokalZNoclegiem.id,
+      pozycja: 0,
+      nazwa: "Pakiet weselny Złoty",
+      cenaOdOsoby: 42000,
+      minOsob: 60,
+      sklad: "Obiad, dwa ciepłe dania, bufet zimny, tort, napoje bez limitu.",
+      eventTypeId: okazjaWesele.id,
+    },
+    {
+      companyId: lokalZNoclegiem.id,
+      pozycja: 1,
+      nazwa: "Obiad stypowy",
+      cenaOdOsoby: 9000,
+      minOsob: 20,
+      sklad: "Zupa, danie główne, kawa i herbata bez limitu.",
+      eventTypeId: okazjaStypa.id,
+    },
+    {
+      companyId: lokalZNoclegiem.id,
+      pozycja: 2,
+      // Bez okazji: pakiet na każdą. Trzeci wariant, żeby lewe złączenie
+      // z okazjami miało co nie dopasować.
+      nazwa: "Przerwa kawowa",
+      cenaOdOsoby: 3500,
+      sklad: "Kawa, herbata, woda, ciastka.",
+    },
+    {
+      companyId: lokalZNoclegiem.id,
+      pozycja: 3,
+      /*
+       * Pakiet zdjęty z oferty. Zostaje w bazie (zasada 5), bo bywa
+       * wymieniony w wysłanych już zapytaniach klientów, ale na profilu
+       * nie ma prawa się pokazać.
+       *
+       * Bez tego wiersza bariera „archived_at” jest niesprawdzalna: zdjęcie
+       * jej z zapytania niczego nie zmienia, gdy w bazie nie ma ani jednego
+       * zarchiwizowanego pakietu, więc test przechodzi tak samo z nią i bez
+       * niej.
+       */
+      nazwa: "Pakiet zeszłoroczny",
+      cenaOdOsoby: 28000,
+      sklad: "Oferta wycofana, zostaje w historii zapytań.",
+      archivedAt: new Date(),
+    },
+  ]);
+
+  /*
+   * Hotel z trzema salami, czyli przypadek, dla którego powstała tabela
+   * `venue_spaces`.
+   *
+   * Dotąd taki obiekt miał w katalogu jedną liczbę: pojemność największej
+   * sali. Organizator konferencji na czterdzieści osób go nie znajdował,
+   * bo filtr celował w tę jedną liczbę. Tutaj sala duża, średnia i mała
+   * stoją obok siebie, więc filtr „sala na 40 osób” ma co znaleźć,
+   * a „sala na 400 osób” ma czego nie znaleźć w dwóch z trzech.
+   *
+   * Sala konferencyjna celowo NIE MA miejsc przy stołach, za to ma
+   * ustawienie teatralne i szkolne. Bez tego wariantu test „pojemność liczy
+   * się po wszystkich ustawieniach, nie tylko przy stołach” przechodziłby
+   * także wtedy, gdyby kod patrzył wyłącznie na stoły.
+   */
+  const [hotelZSalami] = await db
+    .insert(schema.companies)
+    .values({
+      ownerUserId: wlascicielFiltrow.id,
+      name: "Hotel Trzy Sale",
+      slug: "hotel-trzy-sale",
+      cityId: miastoFiltrow.id,
+      point: { lon: miastoFiltrow.lon + 0.004, lat: miastoFiltrow.lat },
+      description: "Hotel z salą bankietową, salą konferencyjną i kameralnym salonem.",
+      priceFrom: 30000,
+      /*
+       * Minimum sto osób, i to jest prawdziwy wpis, nie przypadek brzegowy:
+       * właściciel wpisał tu minimum dla wesela, bo o wesela był pytany.
+       * Przez to filtr liczony po obiekcie wycinał ten hotel ze wszystkich
+       * zapytań o konferencję na trzydzieści osób, choć sala konferencyjna
+       * stoi pusta i czeka. Filtr liczony po salach go znajduje.
+       */
+      capacityMin: 100,
+      // Pojemność obiektu to największa sala. Zostaje dla kart i dla wpisów
+      // bez opisanych sal, ale od teraz nie rozstrzyga o filtrze.
+      capacityMax: 450,
+      status: "active" as const,
+      kind: "venue" as const,
+    })
+    .returning();
+  if (!hotelZSalami) throw new Error("Zasiew: nie powstał hotel z salami.");
+
+  await db
+    .insert(schema.companyCategories)
+    .values({ companyId: hotelZSalami.id, categoryId: kategoriaSal.id });
+  await db.insert(schema.moderationSubmissions).values({
+    subjectKind: "company" as const,
+    subjectId: hotelZSalami.id,
+    status: "approved" as const,
+    decidedAt: new Date(),
+  });
+  await db.insert(schema.subscriptions).values({
+    companyId: hotelZSalami.id,
+    planId: planSal,
+    status: "active" as const,
+    expiresAt: zaRok,
+  });
+  await db.insert(schema.companyMembers).values({
+    companyId: hotelZSalami.id,
+    userId: wlascicielFiltrow.id,
+    role: "owner" as const,
+  });
+
+  await db.insert(schema.venueSpaces).values([
+    {
+      companyId: hotelZSalami.id,
+      pozycja: 0,
+      nazwa: "Sala Wielka",
+      metraz: 490,
+      miejscPrzyStolach: 450,
+      miejscNaStojaco: 600,
+      miejscTeatralnie: 500,
+      dzieliSieNa: 3,
+      swiatloDzienne: true,
+      klimatyzacja: true,
+      parkiet: true,
+      scena: true,
+      osobneWejscie: true,
+      wysokoscCm: 520,
+      /*
+       * Sala balowa ma nagłośnienie i oświetlenie sceniczne, ale NIE MA
+       * rzutnika. To jest odpowiedź przecząca, nie brak odpowiedzi, i na niej
+       * stoi test „obiekt z rzutnikiem w jednej sali i nagłośnieniem w drugiej
+       * nie spełnia warunku rzutnik plus nagłośnienie”: wynajmuje się jedną
+       * salę, a nie obiekt.
+       */
+      rzutnik: false,
+      ekran: false,
+      naglosnienie: true,
+      mikrofonBezprzewodowy: true,
+      flipchart: false,
+      wifi: true,
+      zaciemnienie: false,
+      oswietlenieSceniczne: true,
+    },
+    {
+      companyId: hotelZSalami.id,
+      pozycja: 1,
+      nazwa: "Sala Konferencyjna",
+      metraz: 70,
+      // Bez stołów bankietowych: to jest sala do pracy, nie do jedzenia.
+      miejscTeatralnie: 60,
+      miejscSzkolnie: 30,
+      miejscPodkowa: 24,
+      swiatloDzienne: true,
+      klimatyzacja: true,
+      parkiet: false,
+      scena: false,
+      osobneWejscie: false,
+      wysokoscCm: 280,
+      // Komplet konferencyjny. To jedyna sala w zasiewie, która go ma.
+      rzutnik: true,
+      ekran: true,
+      naglosnienie: true,
+      mikrofonBezprzewodowy: true,
+      flipchart: true,
+      wifi: true,
+      zaciemnienie: true,
+      oswietlenieSceniczne: false,
+    },
+    {
+      companyId: hotelZSalami.id,
+      pozycja: 2,
+      nazwa: "Salon Kameralny",
+      metraz: 45,
+      miejscPrzyStolach: 24,
+      miejscNaStojaco: 40,
+      swiatloDzienne: false,
+      klimatyzacja: true,
+      parkiet: false,
+      scena: false,
+      osobneWejscie: false,
+      /*
+       * O wyposażeniu tej sali nie wiadomo nic: wszystkie kolumny puste.
+       * To jest trzeci stan i nie wolno go „uzupełnić dla porządku”.
+       */
+    },
+  ]);
+
+  /*
    * Dwa zgłoszenia zmian, żeby kolejka moderacji miała na czym stanąć.
    *
    * Oba dotyczą firm **już przyjętych i widocznych w katalogu**, i to jest
@@ -832,11 +1238,29 @@ export async function zasiej(): Promise<void> {
           "Impreza, która już się odbyła. Zostaje pod swoim adresem, znika z zapowiedzi.",
         adultsOnly: false,
       },
+      /*
+       * Impreza przy lokalu, który ma adres strony. Potrzebna pod licznik
+       * przejść: przejście z karty imprezy i przejście z profilu to dwa
+       * różne wiersze, a bez imprezy przy takim lokalu nie da się tego
+       * rozróżnienia sprawdzić.
+       */
+      {
+        companyId: lokalZNoclegiem.id,
+        slug: "zasiew-impreza-z-przejsciem",
+        name: "Sylwester we Dworze",
+        eventTypeId: okazjaSylwester.id,
+        eventDate: dzien(zaMiesiac),
+        startsAt: "19:00",
+        endsAt: "23:59",
+        ticketPrice: 45000,
+        description: "Kolacja, muzyka na żywo i pokoje na miejscu dla gości z daleka.",
+        adultsOnly: true,
+      },
     ])
     .returning();
 
-  const [imprezaWidoczna, imprezaOczekujaca, imprezaPoDacie] = wstawioneImprezy;
-  if (!imprezaWidoczna || !imprezaOczekujaca || !imprezaPoDacie) {
+  const [imprezaWidoczna, imprezaOczekujaca, imprezaPoDacie, imprezaZPrzejsciem] = wstawioneImprezy;
+  if (!imprezaWidoczna || !imprezaOczekujaca || !imprezaPoDacie || !imprezaZPrzejsciem) {
     throw new Error("Zasiew: nie wstawiono kompletu imprez.");
   }
 
@@ -857,10 +1281,69 @@ export async function zasiej(): Promise<void> {
     },
     {
       subjectKind: "event" as const,
+      subjectId: imprezaZPrzejsciem.id,
+      status: "approved" as const,
+      decidedAt: new Date(),
+      decidedByUserId: moderator.id,
+    },
+    {
+      subjectKind: "event" as const,
       subjectId: imprezaOczekujaca.id,
       status: "pending" as const,
     },
   ]);
+
+  /*
+   * Opublikowane pozyskanie przy lokalu z noclegiem.
+   *
+   * PO CO. Dane kontaktowe, w tym adres strony, leżą dziś wyłącznie przy
+   * pozyskaniu: `companies` nie ma kolumn na adres, telefon i stronę. Bez
+   * tego wiersza żaden lokal z zasiewu nie miałby dokąd przejść i licznik
+   * przejść nie miałby na czym stanąć. To jest też wierny obraz produkcji,
+   * gdzie adres strony mają wyłącznie wpisy z ogłoszeń.
+   */
+  /*
+   * Drugie opublikowane pozyskanie, przy lokalu BEZ wypełnionych szczegółów.
+   *
+   * Po co osobne: skrypt `pozyskania:uzupelnij` ma na czym działać.
+   * Pierwsze pozyskanie opisuje liczby słowami („czternastoma pokojami”),
+   * więc nic z niego nie wyciągniemy i to jest realistyczne. Tutaj liczby
+   * są cyframi, a `venue_details` tego lokalu nie istnieje, czyli dokładnie
+   * stan dwustu trzydziestu wpisów z pierwszej fali.
+   */
+  const lokalBezSzczegolow = lokaleFiltrow[2];
+  if (!lokalBezSzczegolow) throw new Error("Zasiew: brak lokalu bez szczegółów.");
+
+  await db.insert(schema.pozyskania).values({
+    status: "opublikowane" as const,
+    zrodloUrl: "https://przyklad.pl/ogloszenie/sala-milczaca",
+    nazwaFirmy: "Sala Milcząca",
+    kategoria: "sale",
+    cityId: miastoFiltrow.id,
+    adres: "ul. Cicha 3, 00-002 Przykładowo",
+    telefon: "71 100 20 40",
+    www: "https://sala-milczaca.przyklad.pl",
+    opisFirmy:
+      "Sala na 180 osób, bezpłatny parking na 50 miejsc postojowych. Bez noclegu na miejscu.",
+    dodalUserId: moderator.id,
+    companyId: lokalBezSzczegolow.id,
+    opublikowanoO: new Date(),
+  });
+
+  await db.insert(schema.pozyskania).values({
+    status: "opublikowane" as const,
+    zrodloUrl: "https://przyklad.pl/ogloszenie/dwor-z-pokojami",
+    nazwaFirmy: "Dwór z Pokojami",
+    kategoria: "sale",
+    cityId: miastoFiltrow.id,
+    adres: "ul. Długa 1, 00-001 Przykładowo",
+    telefon: "71 100 20 30",
+    www: "https://dwor-z-pokojami.przyklad.pl",
+    opisFirmy: "Dwór z czternastoma pokojami, salą na sto osób i ogrodem.",
+    dodalUserId: moderator.id,
+    companyId: lokalZNoclegiem.id,
+    opublikowanoO: new Date(),
+  });
 
   await db.insert(schema.companyClaims).values([
     {
@@ -1176,6 +1659,34 @@ export async function zasiej(): Promise<void> {
   console.log(
     "Wnioski o przejęcie: firma-8 oczekujący, firma-11 zatwierdzony, " +
       "firma-12 odrzucony, firma-13 dwa oczekujące od różnych osób.",
+  );
+  console.log(
+    "Uzupełnianie: /f/lokal-bez-szczegolow ma pozyskanie z liczbami w opisie i puste " +
+      "venue_details, więc pozyskania:uzupelnij ma na czym działać.",
+  );
+  console.log(
+    "Jedzenie: /f/lokal-z-noclegiem ma trzy pakiety menu (weselny, stypowy, kawowy), " +
+      "komplet diet i catering u klienta do 60 km; /f/lokal-bez-noclegu jawnie nie ma nic z tego.",
+  );
+  console.log(
+    "Wyposażenie sal: Sala Konferencyjna ma komplet (rzutnik, wi-fi, zaciemnienie), " +
+      "Sala Wielka jawnie nie ma rzutnika, Salon Kameralny nie odpowiedział.",
+  );
+  console.log(
+    "Okazje: /f/lokal-z-noclegiem przyjmuje wesela, /f/lokal-bez-noclegu jawnie nie " +
+      "(ma stypy i spotkania firmowe), /f/lokal-bez-szczegolow nie zadeklarował nic.",
+  );
+  console.log(
+    "Sale: /f/hotel-trzy-sale ma trzy przestrzenie (450, 60 teatralnie, 24), " +
+      "więc filtr liczby gości ma co znaleźć w każdym przedziale.",
+  );
+  console.log(
+    "Przejścia: /f/lokal-z-noclegiem ma adres strony z pozyskania i imprezę " +
+      "zasiew-impreza-z-przejsciem, więc /wyjscie ma dokąd prowadzić.",
+  );
+  console.log(
+    "Filtr udogodnień: /f/lokal-z-noclegiem ma nocleg, /f/lokal-bez-noclegu jawnie go nie ma, " +
+      "/f/lokal-bez-szczegolow nie wypełnił szczegółów (stan „nie wiadomo”).",
   );
   console.log(
     "Pozyskania: dwa do publikacji w /moderacja/pozyskania (karczma z imprezą, DJ) i jedno wstrzymane.",

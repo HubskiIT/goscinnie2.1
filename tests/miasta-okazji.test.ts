@@ -21,7 +21,10 @@ function lokalW(slug: string): Lokal {
     pojemnoscMax: null,
     opis: "",
     udogodnienia: [],
+    szczegolyZnane: false,
+    sale: [],
     okazje: [],
+    okazjeZnane: false,
   };
 }
 

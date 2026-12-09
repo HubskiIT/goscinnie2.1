@@ -36,30 +36,12 @@ export function WyszukiwarkaLokali({ kryteria, wariant = "pasek" }: Wyszukiwarka
         {kryteria.udogodnienia.map((u) => (
           <input key={u} type="hidden" name={PARAMETRY.udogodnienie} value={u} />
         ))}
+        {kryteria.cechySal.map((c) => (
+          <input key={c} type="hidden" name={PARAMETRY.cechaSali} value={c} />
+        ))}
         {!duzy && kryteria.termin ? (
           <input type="hidden" name={PARAMETRY.termin} value={kryteria.termin} />
         ) : null}
-
-        {!duzy && (
-          <div className="w-full lg:w-[165px] shrink-0 flex flex-col justify-center gap-1 px-4 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]">
-            <label className={ETYKIETA} htmlFor="szukaj-okazja">
-              Okazja
-            </label>
-            <select
-              id="szukaj-okazja"
-              name={PARAMETRY.okazja}
-              defaultValue={kryteria.okazja ?? ""}
-              className={POLE}
-            >
-              <option value="">Dowolna</option>
-              {pobierzOkazje().map((okazja) => (
-                <option key={okazja.slug} value={okazja.slug}>
-                  {okazja.nazwa}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
 
         <div
           className={`${duzy ? "grow" : "w-full lg:w-[175px] shrink-0"} flex flex-col justify-center gap-1 px-4 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]`}
@@ -82,7 +64,39 @@ export function WyszukiwarkaLokali({ kryteria, wariant = "pasek" }: Wyszukiwarka
           </select>
         </div>
 
-        <div className="grow flex flex-col justify-center gap-1 px-4 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]">
+        {/*
+          Okazja obok rodzaju, nie w pigułkach pod paskiem.
+
+          Rodzaj lokalu i okazja to dwa pytania o to samo z dwóch stron
+          („czego szukasz” i „po co”), a człowiek zwykle zna odpowiedź tylko
+          na jedno z nich. Zepchnięcie okazji do filtrów dodatkowych znaczyło
+          w praktyce, że katalog pokazywał klub na stypę i obiekt bez wesel
+          na wesele, bo nikt tego nie zawężał.
+        */}
+        <div
+          className={`${tylkoNaSzerokim}${duzy ? "grow px-5" : "w-full lg:w-[165px] shrink-0 px-4"} flex flex-col justify-center gap-1 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]`}
+        >
+          <label className={ETYKIETA} htmlFor="szukaj-okazja">
+            Okazja
+          </label>
+          <select
+            id="szukaj-okazja"
+            name={PARAMETRY.okazja}
+            defaultValue={kryteria.okazja ?? ""}
+            className={POLE}
+          >
+            <option value="">Dowolna</option>
+            {pobierzOkazje().map((okazja) => (
+              <option key={okazja.slug} value={okazja.slug}>
+                {okazja.nazwa}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div
+          className={`grow flex flex-col justify-center gap-1 ${duzy ? "px-5" : "px-4"} py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]`}
+        >
           <PoleMiejscowosci
             nazwaPola={PARAMETRY.miejscowosc}
             wartoscPoczatkowa={kryteria.miejscowosc ?? ""}

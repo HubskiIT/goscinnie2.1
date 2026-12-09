@@ -15,7 +15,6 @@ import { pobierzRodzajeLokali } from "@/content/rodzaje-lokali";
 import { type FirmaWKatalogu, pobierzFirmyKatalogu } from "@/lib/db/queries/katalog";
 import { pobierzCecheUslugodawcy } from "@/lib/filtry-uslugodawcow";
 import type { Widz } from "@/lib/permissions";
-import { pobierzCecheLokalu } from "@/lib/wyszukiwanie";
 
 const SLUGI_LOKALI = pobierzRodzajeLokali().map((r) => r.slug);
 const SLUGI_USLUG = pobierzKategorie().map((k) => k.slug);
@@ -33,98 +32,8 @@ function miejscowosc(firma: FirmaWKatalogu): Lokal["miejscowosc"] {
   };
 }
 
-function wyliczCechyLokalu(firma: FirmaWKatalogu): string[] {
-  const vd = firma.szczegolyLokalu ?? null;
-  const opis = `${firma.nazwa} ${firma.opis}`;
-  const cechy = new Set<string>();
-
-  if (vd?.nocleg === "na-miejscu") {
-    cechy.add("nocleg");
-  } else if (
-    (vd === null || vd.nocleg === null) &&
-    (firma.kategoria === "hotel" ||
-      firma.kategoria === "agroturystyka" ||
-      /\b(nocleg|poko[ij]|apartament|miejsc[a]? noclegow)/i.test(opis))
-  ) {
-    cechy.add("nocleg");
-  }
-
-  if (vd?.teren === "ogrod" || vd?.teren === "taras" || vd?.teren === "plener") {
-    cechy.add("ogrod");
-  } else if (
-    (vd === null || vd.teren === null) &&
-    (firma.kategoria === "ogrod-plener" ||
-      /\b(ogr[oó]d|taras|plener|altan|park\b|ziele[nń])/i.test(opis))
-  ) {
-    cechy.add("ogrod");
-  }
-
-  if (vd?.wylacznosc === true) {
-    cechy.add("wylacznosc");
-  } else if ((vd === null || vd.wylacznosc === null) && /wy[łl][aą]czno[śs][ćc]/i.test(opis)) {
-    cechy.add("wylacznosc");
-  }
-
-  if (vd?.parking === "bezplatny" || vd?.parking === "platny") {
-    cechy.add("parking");
-  } else if (
-    (vd === null || vd.parking === null) &&
-    /\b(parking|miejsc[a]? postojow)/i.test(opis)
-  ) {
-    cechy.add("parking");
-  }
-
-  if (vd?.alkohol === "tak-bez-oplaty" || vd?.alkohol === "tak-z-korkowym") {
-    cechy.add("wlasny-alkohol");
-  } else if (
-    (vd === null || vd.alkohol === null) &&
-    /\b(w[łl]asny alkohol|bez korkowego)/i.test(opis)
-  ) {
-    cechy.add("wlasny-alkohol");
-  }
-
-  if (vd?.kuchnia === "obcy-catering") {
-    cechy.add("wlasny-catering");
-  } else if ((vd === null || vd.kuchnia === null) && /\b(w[łl]asny catering)/i.test(opis)) {
-    cechy.add("wlasny-catering");
-  }
-
-  if (vd?.klimatyzacja === true) {
-    cechy.add("klimatyzacja");
-  } else if (
-    (vd === null || vd.klimatyzacja === null) &&
-    /\b(klimatyzacj|klimatyzowan)/i.test(opis)
-  ) {
-    cechy.add("klimatyzacja");
-  }
-
-  if (vd?.dlaDzieci === "kacik" || vd?.dlaDzieci === "plac-zabaw") {
-    cechy.add("dla-dzieci");
-  } else if (
-    (vd === null || vd.dlaDzieci === null) &&
-    /\b(plac zabaw|k[aą]cik dla dzieci|strefa dla dzieci)/i.test(opis)
-  ) {
-    cechy.add("dla-dzieci");
-  }
-
-  if (
-    firma.kategoria === "sala-konferencyjna" ||
-    /\b(konferencj|szkoleni|biznesow|projektor|rzutnik)/i.test(opis)
-  ) {
-    cechy.add("konferencje");
-  }
-
-  return [...cechy];
-}
-
 export function lokalZFirmy(firma: FirmaWKatalogu): Lokal {
   const vd = firma.szczegolyLokalu ?? null;
-  const cechy = wyliczCechyLokalu(firma);
-  const etykietyCech = cechy
-    .map((slug) => pobierzCecheLokalu(slug)?.nazwa)
-    .filter((nazwa): nazwa is string => nazwa !== undefined)
-    .slice(0, 4);
-
   const pojemnoscMax = firma.pojemnoscMax ?? vd?.miejscPrzyStolach ?? vd?.miejscNaStojaco ?? null;
   const pojemnoscMin = firma.pojemnoscMin ?? vd?.minimumGosci ?? null;
 
@@ -140,9 +49,11 @@ export function lokalZFirmy(firma: FirmaWKatalogu): Lokal {
     pojemnoscMin,
     pojemnoscMax,
     opis: firma.opis,
-    udogodnienia: etykietyCech,
-    cechy,
-    okazje: [],
+    udogodnienia: firma.udogodnienia,
+    szczegolyZnane: firma.szczegolyZnane,
+    sale: firma.sale,
+    okazje: firma.okazje,
+    okazjeZnane: firma.okazjeZnane,
     zdjecie: firma.glowneZdjecie,
     najblizszaImpreza: firma.najblizszaImpreza,
   };

@@ -14,7 +14,7 @@
 import { describe, expect, it } from "vitest";
 import { pobierzKategorie } from "@/content/kategorie";
 import { pobierzRodzajeLokali } from "@/content/rodzaje-lokali";
-import { pobierzImpreze } from "@/lib/db/queries/imprezy";
+import { pobierzImpreze, pobierzImprezyLokalu } from "@/lib/db/queries/imprezy";
 import { pobierzFirmeKatalogu, pobierzFirmyKatalogu } from "@/lib/db/queries/katalog";
 import type { Widz } from "@/lib/permissions";
 
@@ -71,15 +71,33 @@ describe("najbliższa impreza na karcie lokalu", () => {
     expect(naLiscie?.najblizszaImpreza).toEqual(firma.najblizszaImpreza);
   });
 
-  it("firma bez imprez nie dostaje cudzej imprezy", async () => {
-    // Pilnuje powiązania z firmą: podzapytanie bez warunku na firmę
-    // dałoby każdej karcie imprezę firmy-1.
-    const { firma } = await lokalZasiewu();
+  it("karta dostaje wyłącznie imprezę swojego lokalu", async () => {
+    /*
+     * Pilnuje powiązania z firmą: podzapytanie bez warunku na firmę dałoby
+     * każdej karcie tę samą, najbliższą imprezę z całej bazy.
+     *
+     * Sprawdzane po stronie wyniku, a nie przez założenie „tylko jedna firma
+     * w zasiewie ma imprezy”. Tamto założenie przestało być prawdziwe
+     * w chwili, gdy zasiew dostał drugi lokal z imprezą, i test zaczął padać,
+     * choć reguła była nienaruszona. Założenie o liczbie wierszy w zasiewie
+     * jest kruchsze niż samo sprawdzenie reguły.
+     */
     const lista = await pobierzFirmyKatalogu(ANONIM, WSZYSTKIE_SLUGI);
-    const inne = lista.filter((f) => f.slug !== firma.slug);
-    if (inne.length === 0) throw new Error("Zasiew nie ma drugiej firmy w katalogu.");
 
-    for (const inna of inne) expect(inna.najblizszaImpreza).toBeNull();
+    const zImpreza = lista.filter((f) => f.najblizszaImpreza !== null);
+    const bezImprezy = lista.filter((f) => f.najblizszaImpreza === null);
+
+    // Obie strony muszą istnieć, inaczej test nie dowodzi niczego: przy samych
+    // pustych przechodzi też kod, który nigdy nie dołącza imprezy.
+    expect(zImpreza.length).toBeGreaterThan(0);
+    expect(bezImprezy.length).toBeGreaterThan(0);
+
+    for (const firma of zImpreza) {
+      const wlasne = await pobierzImprezyLokalu(ANONIM, firma.slug);
+      const daty = wlasne.map((i) => i.data);
+      // Impreza z karty jest jedną z imprez tego lokalu, a nie cudzą.
+      expect(daty).toContain(firma.najblizszaImpreza?.data);
+    }
   });
 });
 

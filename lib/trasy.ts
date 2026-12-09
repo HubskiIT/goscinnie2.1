@@ -60,6 +60,22 @@ export function bezpiecznyPowrot(wartosc: unknown): string | null {
 
 export const firma = (slug: string) => `/f/${slug}`;
 export const zapytanieDoFirmy = (slug: string) => `/f/${slug}/zapytanie`;
+
+/**
+ * Przejście z profilu dalej: na stronę lokalu, w telefon, w trasę dojazdu.
+ *
+ * Prowadzi przez nasz adres, a nie wprost do lokalu, żeby dało się policzyć,
+ * ile ruchu mu przysyłamy. Uzasadnienie stoi w app/(publiczne)/wyjscie.
+ */
+export const wyjscie = (
+  slug: string,
+  cel: "strona" | "telefon" | "mapa" | "impreza",
+  imprezaSlug?: string,
+) => {
+  const parametry = new URLSearchParams({ cel });
+  if (imprezaSlug) parametry.set("impreza", imprezaSlug);
+  return `/wyjscie/${slug}?${parametry.toString()}`;
+};
 export const impreza = (slug: string) => `/imprezy/${slug}`;
 export const wpisPoradnika = (slug: string) => `/poradnik/${slug}`;
 export const zlecenie = (id: string) => `/zlecenia/${id}`;

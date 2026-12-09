@@ -103,11 +103,13 @@ export function MainScreen({
             wariant="hero"
             kryteria={{
               rodzaj: null,
+              okazja: null,
               miejscowosc: null,
               promienKm: 25,
               goscie: null,
               termin: null,
               udogodnienia: [],
+              cechySal: [],
             }}
           />
 

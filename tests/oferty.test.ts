@@ -477,15 +477,20 @@ describe("wyścig przy limicie planu", () => {
 
     /*
      * Tylko zlecenia, które naprawdę przyjmują oferty: otwarte, niewygasłe
-     * i bez kompletu ofert. Sam status `open` nie wystarczał. Zasiew i
-     * wcześniejsze pliki zostawiają zlecenie z kompletem dziesięciu ofert,
-     * a identyfikatory są losowe, więc `orderBy(id)` raz na kilka przebiegów
-     * trafiał właśnie w nie. Wtedy żądanie, które przegrało wyścig o kolejność,
-     * dostawało 409 „zlecenie nie przyjmuje ofert” zanim limit planu w ogóle
-     * zdążył zadziałać, i test padał bez związku z tym, co sprawdza.
+     * i bez kompletu ofert. Zasiew i wcześniejsze pliki zostawiają zlecenie
+     * z kompletem dziesięciu ofert, a identyfikatory są losowe, więc bez tego
+     * warunku żądanie odbijało się o komplet ofert (409) zamiast o limit planu
+     * firmy (429) i test padał losowo w CI.
      */
     const otwarte = await db
-      .select({ id: requests.id })
+      .select({
+        id: requests.id,
+        ofert: sql<number>`(
+          select count(*) from bids b
+          where b.request_id = ${requests.id}
+            and b.status in ('sent', 'shortlisted', 'rejected')
+        )::int`,
+      })
       .from(requests)
       .where(
         and(
@@ -499,7 +504,9 @@ describe("wyścig przy limicie planu", () => {
       )
       .orderBy(desc(requests.id));
 
-    const dwaZlecenia = otwarte.filter((z) => !zajete.has(z.id)).slice(0, 2);
+    const dwaZlecenia = otwarte
+      .filter((z) => !zajete.has(z.id) && Number(z.ofert) < MAKS_OFERT_NA_ZLECENIE)
+      .slice(0, 2);
 
     expect(dwaZlecenia).toHaveLength(2);
     const [pierwsze, drugie] = dwaZlecenia;

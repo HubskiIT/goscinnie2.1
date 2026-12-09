@@ -3,6 +3,7 @@ import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { cenaNaKarcie, zajawka } from "@/content/format";
 import type { Lokal } from "@/content/ogloszenia";
+import { nazwaUdogodnienia } from "@/content/udogodnienia";
 
 /**
  * Karta lokalu w sekcjach wizytówkowych (strona główna, strony okazji).
@@ -37,7 +38,7 @@ export function KartaLokalu({ lokal, className = "" }: { lokal: Lokal; className
                 key={udogodnienie}
                 className="text-[13px] text-[#3F5142] bg-[#E7EDE7] rounded-[6px] px-2.5 py-1"
               >
-                {udogodnienie}
+                {nazwaUdogodnienia(udogodnienie)}
               </span>
             ))}
           </div>

@@ -212,6 +212,43 @@ export const companyCategories = pgTable(
   ],
 );
 
+/**
+ * Okazje, które lokal przyjmuje, i cena od osoby dla każdej z nich.
+ *
+ * DLACZEGO TO MUSI ISTNIEĆ. Bez tej tabeli katalog nie ma jak odpowiedzieć
+ * na pytanie „czy ten obiekt robi wesela” i odpowiada na nie zawsze tak
+ * samo: pokazuje każdy lokal w wynikach dla każdej okazji. Z drugiej strony
+ * lokal nie ma gdzie powiedzieć „nie przyjmujemy wesel”, choć chce.
+ *
+ * `cenaOd` przy okazji, bo `companies.price_from` jest jedną liczbą na cały
+ * obiekt, a wesele kosztuje tam 420 zł od osoby, stypa 90 zł, a wynajem sali
+ * na konferencję 1200 zł za dzień. Jedna liczba nie opisze tych trzech.
+ *
+ * Zdjęcie okazji to `archivedAt`, nie usunięcie wiersza (zasada 5), tak samo
+ * jak przy `companyCategories` i z tego samego powodu: decyduje o tym, gdzie
+ * lokal pojawia się w katalogu.
+ */
+export const companyEventTypes = pgTable(
+  "company_event_types",
+  {
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id),
+    eventTypeId: uuid("event_type_id")
+      .notNull()
+      .references(() => eventTypes.id),
+    /** W groszach, od osoby. Puste znaczy „jak cena obiektu”. */
+    cenaOd: integer("cena_od"),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.companyId, t.eventTypeId] }),
+    index("company_event_types_okazja_lokal_idx")
+      .on(t.eventTypeId, t.companyId)
+      .where(sql`${t.archivedAt} is null`),
+  ],
+);
+
 export const companyMemberRole = pgEnum("company_member_role", ["owner", "member"]);
 
 /**
@@ -351,4 +388,5 @@ export type CompanyMember = typeof companyMembers.$inferSelect;
 export type CompanyClaim = typeof companyClaims.$inferSelect;
 export type Category = typeof categories.$inferSelect;
 export type EventType = typeof eventTypes.$inferSelect;
+export type CompanyEventType = typeof companyEventTypes.$inferSelect;
 export type CompanyVerification = typeof companyVerification.$inferSelect;

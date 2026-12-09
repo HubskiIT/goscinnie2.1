@@ -52,6 +52,7 @@ async function znajdz(
          * punktem odniesienia dla jednego miasta, a katalog obejmuje kraj.
          */
         dopisek: `powiat ${zBazy.lokal.powiat}`,
+        maStrone: zBazy.lokal.maStrone,
       },
     };
   }
@@ -81,6 +82,8 @@ async function znajdz(
       nazwa: lokal.nazwa,
       miejscowosc: lokal.miejscowosc.nazwa,
       dopisek: `${lokal.miejscowosc.odlegloscOdCentrumKm} km od centrum Wrocławia`,
+      // Przykład z content/ nie ma adresu strony i nie ma go skąd wziąć.
+      maStrone: false,
     },
   };
 }
@@ -186,7 +189,7 @@ export default async function Strona({ params }: Props) {
   return (
     <>
       <JsonLd dane={jsonLd} />
-      <ImprezaScreen impreza={wynik.impreza} lokal={wynik.lokal} />
+      <ImprezaScreen impreza={wynik.impreza} lokal={wynik.lokal} slug={slug} />
     </>
   );
 }

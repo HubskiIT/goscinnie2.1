@@ -23,9 +23,12 @@ import * as zapytaniaImprez from "@/lib/db/queries/imprezy";
 import * as zapytaniaKatalogu from "@/lib/db/queries/katalog";
 import * as zapytaniaKonta from "@/lib/db/queries/konto";
 import * as zapytaniaKreatora from "@/lib/db/queries/kreator";
+import * as zapytaniaMenu from "@/lib/db/queries/menu";
 import * as zapytaniaModeracji from "@/lib/db/queries/moderacja";
 import * as zapytaniaPozyskan from "@/lib/db/queries/pozyskania";
+import * as zapytaniaPrzejsc from "@/lib/db/queries/przejscia";
 import * as zapytaniaZlecen from "@/lib/db/queries/requests";
+import * as zapytaniaSal from "@/lib/db/queries/sale";
 import * as zapytaniaSzczegolow from "@/lib/db/queries/szczegoly";
 import * as zapytaniaZapytan from "@/lib/db/queries/zapytania";
 import * as zapytaniaZdjec from "@/lib/db/queries/zdjecia";
@@ -94,6 +97,9 @@ const MODULY: Array<[string, Record<string, unknown>]> = [
   ["imprezy", zapytaniaImprez],
   ["zapytania", zapytaniaZapytan],
   ["automatyzacja", zapytaniaAutomatyzacji],
+  ["przejscia", zapytaniaPrzejsc],
+  ["sale", zapytaniaSal],
+  ["menu", zapytaniaMenu],
 ];
 
 function funkcyjneEksporty(): Array<[string, DowolneZapytanie]> {
