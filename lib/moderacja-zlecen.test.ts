@@ -92,6 +92,7 @@ describe("pobierzPytaniaDlaOkazji i wyszukajLokaleZPoszerzeniem", () => {
       pojemnoscMax: 160,
       opis: "Przestronna stodoła pod uroczystości rodzinne.",
       udogodnienia: [],
+      szczegolyZnane: true,
       okazje: ["wesele"],
       zdjecie: null,
     };

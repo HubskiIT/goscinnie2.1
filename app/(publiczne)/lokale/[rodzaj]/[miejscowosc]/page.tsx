@@ -41,7 +41,12 @@ export default async function Strona({ params }: Props) {
   };
   // Katalog z pamięci podręcznej, jak na /lokale: jest jednakowy dla każdego widza.
   const zBazy = await pobierzPubliczneLokale();
-  const { lokale: znalezione, poszerzonyPromienKm } = wyszukajLokaleZPoszerzeniem(kryteria, zBazy);
+  const {
+    lokale: znalezione,
+    bezDanych,
+    poszerzonyPromienKm,
+    liczniki,
+  } = wyszukajLokaleZPoszerzeniem(kryteria, zBazy);
   const nazwaListy = `${rodzaj.nazwaMnoga}: ${kryteria.miejscowosc}`;
   const jsonLd = [
     okruszkiJsonLd([
@@ -72,6 +77,8 @@ export default async function Strona({ params }: Props) {
         adresWiecej={null}
         kryteria={kryteria}
         poszerzonyPromienKm={poszerzonyPromienKm}
+        bezDanych={bezDanych}
+        liczniki={liczniki}
         okolica={kryteria.miejscowosc}
       />
     </>

@@ -74,7 +74,7 @@ export default async function Strona({ params }: Props) {
       udogodnienia: [],
     },
     zBazy,
-  );
+  ).lokale;
   const pasujace = wOkolicy.filter((l) => okazja.rodzajeLokali.includes(l.rodzaj));
   const doPokazania = pasujace.length > 0 ? pasujace : wOkolicy;
 

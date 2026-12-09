@@ -6,12 +6,10 @@ import { WyszukiwarkaLokali } from "@/components/WyszukiwarkaLokali";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { cenaNaKarcie, odmiana, zajawka } from "@/content/format";
 import type { Lokal } from "@/content/ogloszenia";
+import { nazwaUdogodnienia, UDOGODNIENIA } from "@/content/udogodnienia";
 import { useKrotkaLista } from "@/hooks/use-krotka-lista";
 import { adresDodajZlecenieZKontekstem, adresProfiluZKontekstem } from "@/lib/kontekst-klienta";
 import { adresZPrzelaczonym, czySaFiltry, type KryteriaLokali } from "@/lib/wyszukiwanie";
-
-/** Filtry dodatkowe. Okazja dołącza tu po zmianie kierunku z punktu 3 planu. */
-const UDOGODNIENIA = ["ogród", "nocleg dla 40 osób", "sala na wyłączność", "parking"] as const;
 
 interface LokaleScreenProps {
   lokale: readonly Lokal[];
@@ -25,6 +23,14 @@ interface LokaleScreenProps {
   kryteria: KryteriaLokali;
   /** Promień automatycznie poszerzony, gdy w pierwotnym zasięgu było 0 obiektów. */
   poszerzonyPromienKm?: number | null;
+  /**
+   * Obiekty, które pasują do reszty kryteriów, a o zaznaczonych udogodnieniach
+   * nic nie wiadomo, bo firma nie wypełniła szczegółów. Idą pod wyniki,
+   * z adnotacją, zamiast znikać.
+   */
+  bezDanych?: readonly Lokal[];
+  /** Ile obiektów ma dane udogodnienie, pod liczbę przy pigułce filtru. */
+  liczniki?: Record<string, number>;
   /**
    * Nazwa wyszukiwanej miejscowości albo `null`, gdy nikt jej nie podał.
    *
@@ -40,6 +46,8 @@ export function LokaleScreen({
   adresWiecej,
   kryteria,
   poszerzonyPromienKm = null,
+  bezDanych = [],
+  liczniki = {},
   okolica,
 }: LokaleScreenProps) {
   const { lista: shortlist, czyNaLiscie, przelacz: toggleShortlist } = useKrotkaLista();
@@ -55,7 +63,7 @@ export function LokaleScreen({
     ? `/krotka-lista?${parametryKrotkiejListy.toString()}`
     : "/krotka-lista";
 
-  const venues = lokale.map((lokal) => ({
+  const naKarte = (lokal: Lokal) => ({
     slug: lokal.slug,
     name: lokal.nazwa,
     location:
@@ -68,12 +76,121 @@ export function LokaleScreen({
      */
     cena: cenaNaKarcie(lokal),
     zajawka: zajawka(lokal.opis),
-    tags: lokal.udogodnienia,
+    // Slug z adresu zamieniamy na napis dopiero tutaj. W danych i w filtrze
+    // chodzi slug, na ekranie nazwa, i to jest jedyne miejsce styku.
+    tags: lokal.udogodnienia.map(nazwaUdogodnienia),
     details: lokal.pojemnoscMax === null ? "" : `do ${lokal.pojemnoscMax} osób`,
     isImported: lokal.status === "visitcard",
     przykladowe: lokal.przykladowe,
     zdjecie: lokal.zdjecie ?? null,
-  }));
+  });
+
+  type Karta = ReturnType<typeof naKarte>;
+
+  const venues = lokale.map(naKarte);
+  const kartyBezDanych = bezDanych.map(naKarte);
+
+  const kartaLokalu = (venue: Karta) => {
+    const isShortlisted = czyNaLiscie(venue.slug);
+    const adresProfilu = adresProfiluZKontekstem(venue.slug, {
+      termin: kryteria.termin,
+      goscie: kryteria.goscie,
+    });
+    return (
+      <article
+        key={venue.slug}
+        className="border border-[#E2D5CA] rounded-[18px] bg-white flex flex-col sm:flex-row overflow-hidden shadow-2xs hover:shadow-sm transition-shadow"
+      >
+        <ZdjecieFirmy
+          adres={venue.zdjecie}
+          nazwaFirmy={venue.name}
+          className="w-full sm:w-[272px] h-[190px] sm:h-auto sm:min-h-[220px] shrink-0"
+        />
+
+        {/*
+                  `@container`, bo o układzie decyduje szerokość tej kolumny,
+                  a nie ekranu. Na telefonie i przy wąskiej kolumnie obok
+                  krótkiej listy cena stała obok nazwy i nie mieściła się:
+                  „Cena niepodana” wystawała poza kartę, a nazwa łamała się
+                  na trzy, cztery linie. Teraz cena idzie pod nazwę, a obok
+                  niej staje dopiero, gdy kolumna ma na to miejsce.
+                */}
+        <div className="@container grow min-w-0 p-6 flex flex-col">
+          <div className="flex flex-col @md:flex-row @md:items-start @md:justify-between gap-2 @md:gap-5">
+            <div className="min-w-0">
+              <h3 className="m-0 mb-1.5 font-fraunces font-medium text-[23px]">
+                <Link
+                  href={adresProfilu}
+                  className="text-[#241C2B] hover:text-[#8A5405] text-left bg-transparent border-0 cursor-pointer p-0 font-inherit"
+                >
+                  {venue.name}
+                </Link>
+              </h3>
+              <p className="m-0 mb-2 text-[14px] text-[#6A5C70]">{venue.location}</p>
+              {venue.przykladowe ? <EtykietaPrzykladu /> : null}
+            </div>
+            {venue.cena ? (
+              <div className="@md:text-right @md:shrink-0 @md:max-w-[45%]">
+                <div className="font-fraunces text-[20px] @md:text-[22px] font-medium leading-tight">
+                  {venue.cena.glowna}
+                </div>
+                {venue.cena.dopisek ? (
+                  <div className="text-[13px] text-[#6A5C70] mt-0.5">{venue.cena.dopisek}</div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          {venue.zajawka ? (
+            <p className="m-0 mt-1 text-[15px] leading-[1.6] text-[#3E3344] line-clamp-3">
+              {venue.zajawka}
+            </p>
+          ) : null}
+
+          <div className="flex gap-2 flex-wrap my-3.5">
+            {venue.tags.map((t) => (
+              <span
+                key={t}
+                className="text-[13px] text-[#3F5142] bg-[#E7EDE7] rounded-[8px] px-3 py-1.5"
+              >
+                {t}
+              </span>
+            ))}
+          </div>
+
+          <div className="mt-auto pt-3 flex flex-wrap items-center gap-3.5 border-t border-[#EFE5DD]">
+            {venue.isImported ? (
+              <Link
+                href={adresProfilu}
+                className="text-[15px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-[10px] px-5 py-2.5 hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-transparent"
+              >
+                Zobacz wpis / Przejmij profil
+              </Link>
+            ) : (
+              <Link
+                href={adresProfilu}
+                className="text-[15px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-[10px] px-5 py-2.5 hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-transparent"
+              >
+                Zapytaj o ofertę
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => toggleShortlist({ slug: venue.slug, nazwa: venue.name })}
+              className={`text-[15px] bg-transparent border-0 border-b pb-0.5 cursor-pointer transition-colors ${
+                isShortlisted
+                  ? "text-[#3F5142] font-semibold border-[#3F5142]"
+                  : "text-[#3E3344] border-[#D9CCC2] hover:text-[#241C2B]"
+              }`}
+            >
+              {isShortlisted ? "✓ Na krótkiej liście" : "Dodaj do krótkiej listy"}
+            </button>
+            <span className="ml-auto text-[13px] text-[#6A5C70]">{venue.details}</span>
+          </div>
+        </div>
+      </article>
+    );
+  };
 
   return (
     <div className="w-full max-w-[1440px] mx-auto bg-[#FBF7F4] text-[#241C2B] flex flex-col min-h-screen">
@@ -126,21 +243,34 @@ export function LokaleScreen({
       <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pt-[30px]">
         <WyszukiwarkaLokali kryteria={kryteria} />
 
-        {/* Filters pills */}
+        {/*
+          Pigułki filtrów.
+
+          Pokazujemy tylko te, które mają pokrycie w danych: pigułka z zerem
+          obiecuje zawężenie, po którym zostaje pusta strona, a pigułka
+          zaznaczona zostaje widoczna zawsze, bo inaczej nie dałoby się jej
+          odkliknąć. Liczba przy nazwie mówi, ile obiektów przetrwa kliknięcie,
+          zanim ktokolwiek je wykona.
+        */}
         <div className="mt-[18px] flex items-center gap-2.5 flex-wrap">
-          {UDOGODNIENIA.map((f) => {
-            const isSelected = kryteria.udogodnienia.includes(f);
+          {UDOGODNIENIA.filter(
+            (u) => (liczniki[u.slug] ?? 0) > 0 || kryteria.udogodnienia.includes(u.slug),
+          ).map((u) => {
+            const zaznaczone = kryteria.udogodnienia.includes(u.slug);
+            const ile = liczniki[u.slug] ?? 0;
             return (
               <Link
-                key={f}
-                href={adresZPrzelaczonym(kryteria, f)}
+                key={u.slug}
+                href={adresZPrzelaczonym(kryteria, u.slug)}
+                aria-pressed={zaznaczone}
                 className={`text-[14px] rounded-full px-4 py-2 cursor-pointer transition-all ${
-                  isSelected
+                  zaznaczone
                     ? "font-semibold text-[#241C2B] bg-white border-[1.5px] border-[#241C2B] shadow-sm"
                     : "text-[#3E3344] bg-white border border-[#D9CCC2] hover:border-[#241C2B]"
                 }`}
               >
-                {f}
+                {u.nazwa}
+                <span className="ml-1.5 text-[13px] text-[#6A5C70]">{ile}</span>
               </Link>
             );
           })}
@@ -158,7 +288,13 @@ export function LokaleScreen({
             </div>
           ) : null}
 
-          {venues.length === 0 ? (
+          {/*
+            Stan pusty należy się tylko wtedy, gdy nie ma czego pokazać w ogóle.
+            Przy pustej liście dopasowanych, a niepustej liście „nie wiadomo”,
+            komunikat „nie znaleźliśmy obiektów” stałby nad kilkunastoma
+            obiektami i zaprzeczał temu, co widać niżej.
+          */}
+          {venues.length === 0 && kartyBezDanych.length === 0 ? (
             <div className="m-0 rounded-[18px] border border-dashed border-[#D9CCC2] bg-white p-8 text-center text-[15px] leading-[1.7] text-[#6A5C70]">
               <p className="m-0 mb-2 text-[17px] font-semibold text-[#241C2B]">
                 {czySaFiltry(kryteria)
@@ -189,109 +325,7 @@ export function LokaleScreen({
             </div>
           ) : null}
 
-          {venues.map((venue) => {
-            const isShortlisted = czyNaLiscie(venue.slug);
-            const adresProfilu = adresProfiluZKontekstem(venue.slug, {
-              termin: kryteria.termin,
-              goscie: kryteria.goscie,
-            });
-            return (
-              <article
-                key={venue.slug}
-                className="border border-[#E2D5CA] rounded-[18px] bg-white flex flex-col sm:flex-row overflow-hidden shadow-2xs hover:shadow-sm transition-shadow"
-              >
-                <ZdjecieFirmy
-                  adres={venue.zdjecie}
-                  nazwaFirmy={venue.name}
-                  className="w-full sm:w-[272px] h-[190px] sm:h-auto sm:min-h-[220px] shrink-0"
-                />
-
-                {/*
-                  `@container`, bo o układzie decyduje szerokość tej kolumny,
-                  a nie ekranu. Na telefonie i przy wąskiej kolumnie obok
-                  krótkiej listy cena stała obok nazwy i nie mieściła się:
-                  „Cena niepodana” wystawała poza kartę, a nazwa łamała się
-                  na trzy, cztery linie. Teraz cena idzie pod nazwę, a obok
-                  niej staje dopiero, gdy kolumna ma na to miejsce.
-                */}
-                <div className="@container grow min-w-0 p-6 flex flex-col">
-                  <div className="flex flex-col @md:flex-row @md:items-start @md:justify-between gap-2 @md:gap-5">
-                    <div className="min-w-0">
-                      <h3 className="m-0 mb-1.5 font-fraunces font-medium text-[23px]">
-                        <Link
-                          href={adresProfilu}
-                          className="text-[#241C2B] hover:text-[#8A5405] text-left bg-transparent border-0 cursor-pointer p-0 font-inherit"
-                        >
-                          {venue.name}
-                        </Link>
-                      </h3>
-                      <p className="m-0 mb-2 text-[14px] text-[#6A5C70]">{venue.location}</p>
-                      {venue.przykladowe ? <EtykietaPrzykladu /> : null}
-                    </div>
-                    {venue.cena ? (
-                      <div className="@md:text-right @md:shrink-0 @md:max-w-[45%]">
-                        <div className="font-fraunces text-[20px] @md:text-[22px] font-medium leading-tight">
-                          {venue.cena.glowna}
-                        </div>
-                        {venue.cena.dopisek ? (
-                          <div className="text-[13px] text-[#6A5C70] mt-0.5">
-                            {venue.cena.dopisek}
-                          </div>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </div>
-
-                  {venue.zajawka ? (
-                    <p className="m-0 mt-1 text-[15px] leading-[1.6] text-[#3E3344] line-clamp-3">
-                      {venue.zajawka}
-                    </p>
-                  ) : null}
-
-                  <div className="flex gap-2 flex-wrap my-3.5">
-                    {venue.tags.map((t) => (
-                      <span
-                        key={t}
-                        className="text-[13px] text-[#3F5142] bg-[#E7EDE7] rounded-[8px] px-3 py-1.5"
-                      >
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="mt-auto pt-3 flex flex-wrap items-center gap-3.5 border-t border-[#EFE5DD]">
-                    {venue.isImported ? (
-                      <Link
-                        href={adresProfilu}
-                        className="text-[15px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-[10px] px-5 py-2.5 hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-transparent"
-                      >
-                        Zobacz wpis / Przejmij profil
-                      </Link>
-                    ) : (
-                      <Link
-                        href={adresProfilu}
-                        className="text-[15px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-[10px] px-5 py-2.5 hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-transparent"
-                      >
-                        Zapytaj o ofertę
-                      </Link>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => toggleShortlist({ slug: venue.slug, nazwa: venue.name })}
-                      className={`text-[15px] bg-transparent border-0 border-b pb-0.5 cursor-pointer transition-colors ${
-                        isShortlisted
-                          ? "text-[#3F5142] font-semibold border-[#3F5142]"
-                          : "text-[#3E3344] border-[#D9CCC2] hover:text-[#241C2B]"
-                      }`}
-                    >
-                      {isShortlisted ? "✓ Na krótkiej liście" : "Dodaj do krótkiej listy"}
-                    </button>
-                    <span className="ml-auto text-[13px] text-[#6A5C70]">{venue.details}</span>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+          {venues.map(kartaLokalu)}
 
           {adresWiecej ? (
             <div className="flex flex-col items-center gap-2 py-2">
@@ -306,6 +340,24 @@ export function LokaleScreen({
                 Widzisz {venues.length} z {wszystkich}
               </span>
             </div>
+          ) : null}
+
+          {kartyBezDanych.length > 0 ? (
+            <section className="mt-4 border-t border-[#E2D5CA] pt-6 flex flex-col gap-[18px]">
+              <div>
+                <h2 className="m-0 mb-1.5 font-fraunces font-medium text-[22px]">
+                  {kartyBezDanych.length}{" "}
+                  {odmiana(kartyBezDanych.length, "obiekt", "obiekty", "obiektów")} bez tej
+                  informacji
+                </h2>
+                <p className="m-0 text-[15px] leading-[1.6] text-[#3E3344] max-w-[70ch]">
+                  Te miejsca pasują do reszty Twoich kryteriów, ale nie podały jeszcze, czy mają{" "}
+                  {kryteria.udogodnienia.map(nazwaUdogodnienia).join(", ").toLowerCase()}. To nie
+                  znaczy, że nie mają. Zapytaj bezpośrednio, odpowiedź przyjdzie od lokalu.
+                </p>
+              </div>
+              {kartyBezDanych.map(kartaLokalu)}
+            </section>
           ) : null}
 
           <div className="border border-dashed border-[#D9CCC2] rounded-[16px] p-[26px] text-center bg-[#FBF7F4]">

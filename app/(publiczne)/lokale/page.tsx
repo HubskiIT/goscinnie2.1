@@ -30,7 +30,12 @@ export default async function Strona({ searchParams }: Props) {
    */
   const zBazy = await pobierzPubliczneLokale();
   const ile = odczytajIle(parametry);
-  const { lokale: znalezione, poszerzonyPromienKm } = wyszukajLokaleZPoszerzeniem(kryteria, zBazy);
+  const {
+    lokale: znalezione,
+    bezDanych,
+    poszerzonyPromienKm,
+    liczniki,
+  } = wyszukajLokaleZPoszerzeniem(kryteria, zBazy);
   const prawdziwe = znalezione.filter((l) => !l.przykladowe);
   const jsonLd = [
     okruszkiJsonLd([
@@ -56,6 +61,8 @@ export default async function Strona({ searchParams }: Props) {
         adresWiecej={adresNastepnejPorcji(TRASY.lokale, parametry, ile, znalezione.length)}
         kryteria={kryteria}
         poszerzonyPromienKm={poszerzonyPromienKm}
+        bezDanych={bezDanych}
+        liczniki={liczniki}
         /*
          * Wprost z kryteriów, bez przechodzenia przez rejestr: pole wyszukiwarki
          * przyjmuje nazwę wpisaną przez człowieka, nie slug. Na stronach

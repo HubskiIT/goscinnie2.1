@@ -729,6 +729,126 @@ export async function zasiej(): Promise<void> {
   );
 
   /*
+   * Trzy lokale pod filtr udogodnień, każdy w innym stanie wiedzy.
+   *
+   * PO CO OSOBNE FIRMY, SKORO W ZASIEWIE JEST ICH TRZYSTA. Bo filtr
+   * udogodnień ma trzy wyniki, nie dwa, i tylko zasiew ustawiony pod to
+   * rozróżnienie potrafi go sprawdzić:
+   *
+   *   lokal-z-noclegiem   wypełnił szczegóły i ma nocleg na miejscu
+   *   lokal-bez-noclegu   wypełnił szczegóły i **nie ma** noclegu
+   *   lokal-bez-szczegolow  nie wypełnił nic, więc nie wiadomo
+   *
+   * Bez drugiego z nich test „lokal bez noclegu wypada z wyników” przechodzi
+   * także wtedy, gdy zapytanie wycina wszystko, co nie jest pierwszym
+   * lokalem. Bez trzeciego nie da się odróżnić „nie ma” od „nie wiadomo”,
+   * czyli dokładnie tej reguły, dla której te pola powstały: wpisy
+   * z pozyskań mają `venue_details` puste i nie wolno ich po cichu usuwać
+   * z wyników.
+   *
+   * Wszystkie trzy stoją w jednym mieście i mają tę samą pojemność, żeby
+   * o wyniku filtru nie mogło rozstrzygnąć żadne inne kryterium.
+   */
+  const miastoFiltrow = miasta[0];
+  const wlascicielFiltrow = wlasciciele[0];
+  const kategoriaSal = kategorieWgSluga.get("sala-weselna");
+  if (!miastoFiltrow || !wlascicielFiltrow || !kategoriaSal) {
+    throw new Error("Zasiew: brak miasta, właściciela albo kategorii sal na lokale filtrów.");
+  }
+  const planSal = planyWgKategorii.get(kategoriaSal.id);
+  if (!planSal) throw new Error("Zasiew: brak planu Start dla sal weselnych.");
+
+  const lokaleFiltrow = await db
+    .insert(schema.companies)
+    .values(
+      ["lokal-z-noclegiem", "lokal-bez-noclegu", "lokal-bez-szczegolow"].map((slug, i) => ({
+        ownerUserId: wlascicielFiltrow.id,
+        name:
+          slug === "lokal-z-noclegiem"
+            ? "Dwór z Pokojami"
+            : slug === "lokal-bez-noclegu"
+              ? "Sala bez Pokoi"
+              : "Sala Milcząca",
+        slug,
+        cityId: miastoFiltrow.id,
+        point: { lon: miastoFiltrow.lon + i * 0.001, lat: miastoFiltrow.lat },
+        description: "Sala na sto osób pod uroczystości rodzinne.",
+        priceFrom: 20000,
+        capacityMin: 20,
+        capacityMax: 100,
+        status: "active" as const,
+        kind: "venue" as const,
+      })),
+    )
+    .returning();
+
+  await db
+    .insert(schema.companyCategories)
+    .values(lokaleFiltrow.map((f) => ({ companyId: f.id, categoryId: kategoriaSal.id })));
+
+  await db.insert(schema.moderationSubmissions).values(
+    lokaleFiltrow.map((f) => ({
+      subjectKind: "company" as const,
+      subjectId: f.id,
+      status: "approved" as const,
+      decidedAt: new Date(),
+    })),
+  );
+
+  await db.insert(schema.subscriptions).values(
+    lokaleFiltrow.map((f) => ({
+      companyId: f.id,
+      planId: planSal,
+      status: "active" as const,
+      expiresAt: zaRok,
+    })),
+  );
+
+  const [lokalZNoclegiem, lokalBezNoclegu] = lokaleFiltrow;
+  if (!lokalZNoclegiem || !lokalBezNoclegu) {
+    throw new Error("Zasiew: nie powstały lokale pod filtr udogodnień.");
+  }
+
+  /*
+   * Trzeci lokal celowo **nie dostaje wiersza** w `venue_details`. To jest
+   * jego cały udział w zasiewie i nie wolno go „uzupełnić dla porządku”:
+   * brak wiersza jest tu danymi, nie brakiem danych.
+   */
+  await db.insert(schema.venueDetails).values([
+    {
+      companyId: lokalZNoclegiem.id,
+      seatsSeated: 100,
+      lodging: "na-miejscu" as const,
+      lodgingRooms: 14,
+      parking: "bezplatny" as const,
+      parkingSpots: 40,
+      outdoor: "ogrod" as const,
+      kitchen: "wlasna" as const,
+      alcohol: "tak-z-korkowym" as const,
+      corkage: 3000,
+      exclusive: true,
+      kids: "plac-zabaw" as const,
+      airConditioning: true,
+      stepFreeEntrance: true,
+    },
+    {
+      companyId: lokalBezNoclegu.id,
+      seatsSeated: 100,
+      // Jawne „nie ma”, nie puste pole. Na tym stoi cały sens tego wariantu.
+      lodging: "brak" as const,
+      parking: "bezplatny" as const,
+      parkingSpots: 20,
+      outdoor: "brak" as const,
+      kitchen: "tylko-nasz" as const,
+      alcohol: "nie" as const,
+      exclusive: false,
+      kids: "brak" as const,
+      airConditioning: false,
+      stepFreeEntrance: false,
+    },
+  ]);
+
+  /*
    * Dwa zgłoszenia zmian, żeby kolejka moderacji miała na czym stanąć.
    *
    * Oba dotyczą firm **już przyjętych i widocznych w katalogu**, i to jest
@@ -1176,6 +1296,10 @@ export async function zasiej(): Promise<void> {
   console.log(
     "Wnioski o przejęcie: firma-8 oczekujący, firma-11 zatwierdzony, " +
       "firma-12 odrzucony, firma-13 dwa oczekujące od różnych osób.",
+  );
+  console.log(
+    "Filtr udogodnień: /f/lokal-z-noclegiem ma nocleg, /f/lokal-bez-noclegu jawnie go nie ma, " +
+      "/f/lokal-bez-szczegolow nie wypełnił szczegółów (stan „nie wiadomo”).",
   );
   console.log(
     "Pozyskania: dwa do publikacji w /moderacja/pozyskania (karczma z imprezą, DJ) i jedno wstrzymane.",

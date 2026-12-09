@@ -5,6 +5,7 @@ import {
   podpowiedzMiejscowosci,
 } from "@/content/miejscowosci";
 import { type Lokal, pobierzLokale } from "@/content/ogloszenia";
+import { UDOGODNIENIA } from "@/content/udogodnienia";
 import type { KryteriaLokali } from "@/lib/wyszukiwanie";
 
 /**
@@ -47,6 +48,59 @@ export function dopasujMiejscowosc(wartosc: string | null): Miejscowosc | null {
   return dokladne ?? podpowiedzMiejscowosci(wartosc, 1)[0] ?? null;
 }
 
+/** Kryteria bez udogodnień: rodzaj, pojemność i okolica. */
+function pasujePoza(
+  lokal: Lokal,
+  kryteria: KryteriaLokali,
+  szukana: Miejscowosc | null,
+  promienKm: number,
+): boolean {
+  if (kryteria.rodzaj !== null && lokal.rodzaj !== kryteria.rodzaj) return false;
+
+  if (kryteria.goscie !== null) {
+    if (lokal.pojemnoscMax !== null && lokal.pojemnoscMax < kryteria.goscie) return false;
+    if (lokal.pojemnoscMin !== null && lokal.pojemnoscMin > kryteria.goscie) return false;
+  }
+
+  if (szukana === null) return true;
+  if (promienKm === 0) return lokal.miejscowosc.slug === szukana.slug;
+
+  const tutaj = pobierzMiejscowosc(lokal.miejscowosc.slug);
+  if (
+    tutaj === undefined ||
+    tutaj.szerokosc === null ||
+    tutaj.dlugosc === null ||
+    szukana.szerokosc === null ||
+    szukana.dlugosc === null
+  ) {
+    // Brak współrzędnych po którejś stronie: nie wycinamy wpisu po cichu.
+    return true;
+  }
+  return (
+    odlegloscKm(szukana.szerokosc, szukana.dlugosc, tutaj.szerokosc, tutaj.dlugosc) <= promienKm
+  );
+}
+
+export interface WynikLokali {
+  /** Lokale spełniające wszystkie kryteria, łącznie z udogodnieniami. */
+  lokale: readonly Lokal[];
+  /**
+   * Lokale, które spełniają resztę kryteriów, a o zaznaczonych udogodnieniach
+   * **nic nie wiadomo**, bo firma nie wypełniła szczegółów.
+   *
+   * DLACZEGO NIE WYCINAMY ICH PO CICHU. Wszystkie wpisy z pierwszej fali
+   * pozyskań mają `venue_details` puste, bo moduł pozyskań zapisuje opis,
+   * zdjęcia i pojemność, a o parking nie pyta nikogo. W dniu, w którym filtr
+   * udogodnień zaczął działać naprawdę, wycięcie pustych pól skasowałoby
+   * z wyników niemal cały katalog, a odwiedzający zobaczyłby, że w jego
+   * mieście nie ma ani jednej sali z parkingiem. To nieprawda: nie wiadomo.
+   *
+   * Pusta lista, gdy nikt nie zaznaczył żadnego udogodnienia. Wtedy nie ma
+   * czego nie wiedzieć.
+   */
+  bezDanych: readonly Lokal[];
+}
+
 /**
  * @param zBazy firmy opublikowane przez kreator (lib/katalog.ts). Idą przed
  * przykładowymi ogłoszeniami, bo to one są prawdziwe.
@@ -54,43 +108,55 @@ export function dopasujMiejscowosc(wartosc: string | null): Miejscowosc | null {
 export function wyszukajLokale(
   kryteria: KryteriaLokali,
   zBazy: readonly Lokal[] = [],
-): readonly Lokal[] {
+  promienKm: number = kryteria.promienKm,
+): WynikLokali {
   const szukana = dopasujMiejscowosc(kryteria.miejscowosc);
+  const kandydaci = [...zBazy, ...pobierzLokale()].filter((lokal) =>
+    pasujePoza(lokal, kryteria, szukana, promienKm),
+  );
 
-  return [...zBazy, ...pobierzLokale()].filter((lokal) => {
-    if (kryteria.rodzaj !== null && lokal.rodzaj !== kryteria.rodzaj) return false;
+  if (kryteria.udogodnienia.length === 0) {
+    return { lokale: kandydaci, bezDanych: [] };
+  }
 
-    if (kryteria.goscie !== null) {
-      if (lokal.pojemnoscMax !== null && lokal.pojemnoscMax < kryteria.goscie) return false;
-      if (lokal.pojemnoscMin !== null && lokal.pojemnoscMin > kryteria.goscie) return false;
+  const lokale: Lokal[] = [];
+  const bezDanych: Lokal[] = [];
+  for (const lokal of kandydaci) {
+    if (kryteria.udogodnienia.every((u) => lokal.udogodnienia.includes(u))) {
+      lokale.push(lokal);
+    } else if (!lokal.szczegolyZnane) {
+      bezDanych.push(lokal);
     }
+  }
+  return { lokale, bezDanych };
+}
 
-    if (
-      kryteria.udogodnienia.length > 0 &&
-      !kryteria.udogodnienia.every((u) => lokal.udogodnienia.includes(u))
-    ) {
-      return false;
+/**
+ * Ile lokali ma dane udogodnienie, przy pozostałych kryteriach bez zmian.
+ *
+ * Po co: pigułka filtru, która da zero wyników, ma być widoczna jako zero,
+ * zanim ktoś w nią kliknie, a pigułka bez pokrycia w danych nie ma po co
+ * istnieć. Liczymy przy wyłączonym filtrze udogodnień, bo inaczej każda
+ * pigułka poza zaznaczonymi pokazywałaby zero i nie dałoby się dołożyć
+ * drugiego warunku.
+ */
+export function policzUdogodnienia(
+  kryteria: KryteriaLokali,
+  zBazy: readonly Lokal[] = [],
+  promienKm: number = kryteria.promienKm,
+): Record<string, number> {
+  const szukana = dopasujMiejscowosc(kryteria.miejscowosc);
+  const liczniki: Record<string, number> = {};
+  for (const udogodnienie of UDOGODNIENIA) liczniki[udogodnienie.slug] = 0;
+
+  for (const lokal of [...zBazy, ...pobierzLokale()]) {
+    if (!pasujePoza(lokal, kryteria, szukana, promienKm)) continue;
+    for (const slug of lokal.udogodnienia) {
+      const ile = liczniki[slug];
+      if (ile !== undefined) liczniki[slug] = ile + 1;
     }
-
-    if (szukana === null) return true;
-    if (kryteria.promienKm === 0) return lokal.miejscowosc.slug === szukana.slug;
-
-    const tutaj = pobierzMiejscowosc(lokal.miejscowosc.slug);
-    if (
-      tutaj === undefined ||
-      tutaj.szerokosc === null ||
-      tutaj.dlugosc === null ||
-      szukana.szerokosc === null ||
-      szukana.dlugosc === null
-    ) {
-      // Brak współrzędnych po którejś stronie: nie wycinamy wpisu po cichu.
-      return true;
-    }
-    return (
-      odlegloscKm(szukana.szerokosc, szukana.dlugosc, tutaj.szerokosc, tutaj.dlugosc) <=
-      kryteria.promienKm
-    );
-  });
+  }
+  return liczniki;
 }
 
 const PROMIENIE_ZAPASOWE_KM = [25, 50, 100] as const;
@@ -102,23 +168,36 @@ const PROMIENIE_ZAPASOWE_KM = [25, 50, 100] as const;
  * Klient szukający w małej gminie z promieniem „tylko tu” albo „10 km”
  * dostaje od razu najbliższe dostępne obiekty wraz z informacją o poszerzeniu,
  * zamiast pustej strony.
+ *
+ * Poszerzamy, gdy pusta jest **suma obu list**. Lokal bez wypełnionych
+ * szczegółów też jest obiektem w okolicy, więc poszerzanie promienia przy
+ * niepustej liście „nie wiadomo” odesłałoby człowieka sto kilometrów dalej
+ * mimo sali za rogiem.
  */
 export function wyszukajLokaleZPoszerzeniem(
   kryteria: KryteriaLokali,
   zBazy: readonly Lokal[] = [],
-): { lokale: readonly Lokal[]; poszerzonyPromienKm: number | null } {
+): WynikLokali & { poszerzonyPromienKm: number | null; liczniki: Record<string, number> } {
   const dokladne = wyszukajLokale(kryteria, zBazy);
-  if (dokladne.length > 0 || kryteria.miejscowosc === null) {
-    return { lokale: dokladne, poszerzonyPromienKm: null };
+  if (dokladne.lokale.length + dokladne.bezDanych.length > 0 || kryteria.miejscowosc === null) {
+    return {
+      ...dokladne,
+      poszerzonyPromienKm: null,
+      liczniki: policzUdogodnienia(kryteria, zBazy),
+    };
   }
 
   for (const zapasowyKm of PROMIENIE_ZAPASOWE_KM) {
     if (zapasowyKm <= kryteria.promienKm) continue;
-    const szersze = wyszukajLokale({ ...kryteria, promienKm: zapasowyKm }, zBazy);
-    if (szersze.length > 0) {
-      return { lokale: szersze, poszerzonyPromienKm: zapasowyKm };
+    const szersze = wyszukajLokale(kryteria, zBazy, zapasowyKm);
+    if (szersze.lokale.length + szersze.bezDanych.length > 0) {
+      return {
+        ...szersze,
+        poszerzonyPromienKm: zapasowyKm,
+        liczniki: policzUdogodnienia(kryteria, zBazy, zapasowyKm),
+      };
     }
   }
 
-  return { lokale: dokladne, poszerzonyPromienKm: null };
+  return { ...dokladne, poszerzonyPromienKm: null, liczniki: policzUdogodnienia(kryteria, zBazy) };
 }

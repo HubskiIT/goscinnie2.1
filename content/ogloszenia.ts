@@ -49,7 +49,14 @@ export interface Lokal {
   pojemnoscMin: number | null;
   pojemnoscMax: number | null;
   opis: string;
+  /** Slugi ze słownika content/udogodnienia.ts, nie napisy na ekran. */
   udogodnienia: readonly string[];
+  /**
+   * Czy lokal wypełnił szczegóły. `false` znaczy „nie wiadomo”, nie „nie ma”:
+   * taki lokal nie wypada z wyników po filtrze udogodnień, tylko schodzi
+   * pod nie. Patrz lib/wyszukiwanie-serwer.ts.
+   */
+  szczegolyZnane: boolean;
   /** Okazje, które lokal przyjmuje. Firma zaznacza je sama w kreatorze. */
   okazje: readonly string[];
   /**

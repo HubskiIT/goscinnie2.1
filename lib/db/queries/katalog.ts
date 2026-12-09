@@ -17,6 +17,7 @@
  */
 import { and, asc, desc, eq, exists, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { udogodnieniaLokalu } from "@/content/udogodnienia";
 import { db } from "@/lib/db";
 import type { StanWpisu } from "@/lib/db/queries/moderacja";
 import { pobierzZdjeciaFirmy } from "@/lib/db/queries/zdjecia";
@@ -25,6 +26,7 @@ import { cities } from "@/lib/db/schema/geografia";
 import { categories, companies, companyCategories, companyMembers } from "@/lib/db/schema/katalog";
 import { moderationSubmissions } from "@/lib/db/schema/moderacja";
 import { pozyskania } from "@/lib/db/schema/pozyskania";
+import { venueDetails } from "@/lib/db/schema/szczegoly";
 import { upewnijSieZeGalazUprawnienIstnieje, type Widz } from "@/lib/permissions";
 import { domena, opisBezDopisku } from "@/lib/pozyskania/opis";
 import { adresZdjecia } from "@/lib/zdjecia/skladowanie";
@@ -73,6 +75,22 @@ export type FirmaWKatalogu = {
    * `null`, gdy lokal nie ma żadnej przyszłej imprezy.
    */
   najblizszaImpreza: NajblizszaImpreza | null;
+  /**
+   * Slugi udogodnień ze słownika `content/udogodnienia.ts`, wyliczone
+   * z wiersza `venue_details`. Pusta lista przy lokalu, który nie ma
+   * żadnego z nich, i przy lokalu, który nie odpowiedział na nic.
+   */
+  udogodnienia: string[];
+  /**
+   * Czy lokal w ogóle wypełnił szczegóły, czyli czy ma wiersz `venue_details`.
+   *
+   * To nie to samo co pusta lista udogodnień i dlatego stoi osobno. „Nie ma
+   * parkingu” i „nie wiadomo, czy ma parking” prowadzą do dwóch różnych
+   * decyzji w wynikach wyszukiwania: pierwszy lokal odpada, drugi schodzi
+   * pod wyniki z adnotacją. Bez tego pola filtr noclegu w dniu włączenia
+   * wyciąłby wszystkie wpisy z pozyskań naraz, bo żaden nic nie wypełnił.
+   */
+  szczegolyZnane: boolean;
 };
 
 export type NajblizszaImpreza = {
@@ -195,6 +213,16 @@ const KOLUMNY = {
     order by e.event_date asc, e.ticket_price is null, e.starts_at asc
     limit 1
   )`,
+  szczegolyId: venueDetails.companyId,
+  nocleg: venueDetails.lodging,
+  parking: venueDetails.parking,
+  teren: venueDetails.outdoor,
+  dlaDzieci: venueDetails.kids,
+  kuchnia: venueDetails.kitchen,
+  alkohol: venueDetails.alcohol,
+  wylacznosc: venueDetails.exclusive,
+  klimatyzacja: venueDetails.airConditioning,
+  wejscieBezSchodow: venueDetails.stepFreeEntrance,
 };
 
 type Wiersz = {
@@ -214,6 +242,16 @@ type Wiersz = {
   dlugosc: number | null;
   sciezkaGlownegoZdjecia: string | null;
   najblizszaImprezaJson: string | null;
+  szczegolyId: string | null;
+  nocleg: string | null;
+  parking: string | null;
+  teren: string | null;
+  dlaDzieci: string | null;
+  kuchnia: string | null;
+  alkohol: string | null;
+  wylacznosc: boolean | null;
+  klimatyzacja: boolean | null;
+  wejscieBezSchodow: boolean | null;
 };
 
 const najblizszaImprezaSchemat = z.object({
@@ -258,6 +296,18 @@ function doFirmy(
     galeria,
     kontakt,
     najblizszaImpreza: najblizszaImprezaZJson(w.najblizszaImprezaJson),
+    udogodnienia: udogodnieniaLokalu({
+      lodging: w.nocleg,
+      parking: w.parking,
+      outdoor: w.teren,
+      kids: w.dlaDzieci,
+      kitchen: w.kuchnia,
+      alcohol: w.alkohol,
+      exclusive: w.wylacznosc,
+      airConditioning: w.klimatyzacja,
+      stepFreeEntrance: w.wejscieBezSchodow,
+    }),
+    szczegolyZnane: w.szczegolyId !== null,
   };
 }
 
@@ -284,6 +334,12 @@ export async function pobierzFirmyKatalogu(
       and(eq(companyCategories.companyId, companies.id), isNull(companyCategories.archivedAt)),
     )
     .innerJoin(categories, eq(categories.id, companyCategories.categoryId))
+    /*
+     * Szczegóły lokalu złączeniem lewym, bo usługodawca ich nie ma wcale,
+     * a lokal z pozyskania jeszcze nie ma. Brak wiersza znaczy „nie wiadomo”
+     * i tym się dalej zajmuje `szczegolyZnane`, nie to złączenie.
+     */
+    .leftJoin(venueDetails, eq(venueDetails.companyId, companies.id))
     .where(and(jestWKatalogu(), inArray(categories.slug, [...slugiKategorii])))
     /*
      * Najpierw wpisy, które mają co pokazać: zdjęcie i cenę (własną albo
@@ -406,6 +462,7 @@ export async function pobierzFirmeKatalogu(
       and(eq(companyCategories.companyId, companies.id), isNull(companyCategories.archivedAt)),
     )
     .innerJoin(categories, eq(categories.id, companyCategories.categoryId))
+    .leftJoin(venueDetails, eq(venueDetails.companyId, companies.id))
     .where(and(jestWKatalogu(), eq(companies.slug, slug)))
     .limit(1);
 
