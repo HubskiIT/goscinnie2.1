@@ -17,8 +17,12 @@
  * jest błąd: moderacja ocenia imprezę w chwili zgłoszenia, a zawieszenie
  * lokalu przychodzi później.
  */
-import { and, asc, eq, exists, gte, lte, sql } from "drizzle-orm";
-import { OKAZJA_INNA } from "@/content/okazje";
+import { and, asc, eq, exists, gte, inArray, lte, sql } from "drizzle-orm";
+import {
+  czyOkazjaImprezyOtwartej,
+  OKAZJA_INNA,
+  OKAZJE_IMPREZ_DOZWOLONE_SLOGI,
+} from "@/content/okazje";
 import { db } from "@/lib/db";
 import type { Wynik } from "@/lib/db/queries/wynik";
 import { subscriptions } from "@/lib/db/schema/abonament";
@@ -163,7 +167,11 @@ export async function pobierzImprezy(
 ): Promise<ImprezaPubliczna[]> {
   upewnijSieZeGalazUprawnienIstnieje(widz, "pobierzImprezy");
 
-  const warunki = [jestWidoczna(), sql`${events.eventDate} >= current_date`];
+  const warunki = [
+    jestWidoczna(),
+    sql`${events.eventDate} >= current_date`,
+    inArray(eventTypes.slug, [...OKAZJE_IMPREZ_DOZWOLONE_SLOGI]),
+  ];
 
   if (kryteria.okazja !== null) warunki.push(eq(eventTypes.slug, kryteria.okazja));
   if (kryteria.od !== null) warunki.push(gte(events.eventDate, kryteria.od));
@@ -285,7 +293,12 @@ export async function pobierzImprezyLokalu(
     .innerJoin(cities, eq(cities.id, companies.cityId))
     .innerJoin(eventTypes, eq(eventTypes.id, events.eventTypeId))
     .where(
-      and(jestWidoczna(), eq(companies.slug, slugLokalu), sql`${events.eventDate} >= current_date`),
+      and(
+        jestWidoczna(),
+        eq(companies.slug, slugLokalu),
+        sql`${events.eventDate} >= current_date`,
+        inArray(eventTypes.slug, [...OKAZJE_IMPREZ_DOZWOLONE_SLOGI]),
+      ),
     )
     .orderBy(asc(events.eventDate), asc(events.startsAt))
     .limit(6);
@@ -381,6 +394,10 @@ export async function utworzImpreze(
   const dostep = await czlonekLokalu(widz, companyId);
   if (!dostep.ok)
     return { ok: false, powod: dostep.powod === "nie-lokal" ? "nie-lokal" : "brak-dostepu" };
+
+  if (!czyOkazjaImprezyOtwartej(dane.okazja)) {
+    return { ok: false, powod: "nieznana-okazja" };
+  }
 
   const [okazja] = await db
     .select({ id: eventTypes.id })

@@ -6,6 +6,7 @@ import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
 import { PodgladZdjec, ZdjecieDoPowiekszenia } from "@/components/PodgladZdjec";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { dataDluga, dzienTygodnia, zlote } from "@/content/format";
+import { adresZapytaniaZImprezy } from "@/lib/kontekst-klienta";
 /**
  * Impreza i jej lokal w zakresie, jakiego potrzebuje ten ekran.
  *
@@ -201,7 +202,11 @@ export function ImprezaScreen({ impreza, lokal }: ImprezaScreenProps) {
             )}
 
             <Link
-              href={`/f/${lokal.slug}/zapytanie`}
+              href={adresZapytaniaZImprezy(lokal.slug, {
+                nazwaImprezy: impreza.nazwa,
+                data: impreza.data,
+                goscie: ticketCount,
+              })}
               className="block text-[16px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors border-0 rounded-[12px] p-4 cursor-pointer shadow-sm text-center"
             >
               Zapytaj o miejsca w lokalu

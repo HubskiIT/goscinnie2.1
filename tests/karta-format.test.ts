@@ -13,6 +13,7 @@ import { cenaNaKarcie, zajawka } from "@/content/format";
 import { adresNastepnejPorcji, odczytajIle, PORCJA } from "@/lib/porcje";
 
 const SYLWESTER = { okazja: "Sylwester", data: "2026-12-31", cenaGrosze: 49900 };
+const SYLWESTER_ZA_ZERO = { ...SYLWESTER, cenaGrosze: 0 };
 
 describe("cena na karcie lokalu", () => {
   it("własna cena od lokalu wygrywa z ceną imprezy", () => {
@@ -42,6 +43,15 @@ describe("cena na karcie lokalu", () => {
       najblizszaImpreza: { ...SYLWESTER, cenaGrosze: null },
     });
     expect(cena).toEqual({ glowna: "Sylwester, 31 grudnia", dopisek: "cena u lokalu" });
+  });
+
+  it("cena zero nie daje napisu „od 0 zł”, tylko datę", () => {
+    const cena = cenaNaKarcie({
+      cenaOdGrosze: null,
+      jednostkaCeny: "",
+      najblizszaImpreza: { ...SYLWESTER_ZA_ZERO },
+    });
+    expect(cena?.glowna).toBe("Sylwester, 31 grudnia");
   });
 
   it("bez ceny i bez imprezy karta nie dostaje żadnego napisu", () => {

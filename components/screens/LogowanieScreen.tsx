@@ -207,7 +207,7 @@ export function LogowanieScreen() {
               </span>
               <p className="m-0 font-fraunces font-normal text-[23px] sm:text-[27px] leading-[1.45] tracking-tight text-[#241C2B]">
                 Najlepsze spotkania zaczynają się od dobrego miejsca i życzliwych ludzi. My tylko
-                pomagamy im się odnaleźć — prosto, bezpośrednio i bez zbędnych pośredników.
+                pomagamy im się odnaleźć: prosto, bezpośrednio i bez zbędnych pośredników.
               </p>
             </div>
             <footer className="pt-5 border-t border-[#E2D5CA] flex flex-col gap-1">

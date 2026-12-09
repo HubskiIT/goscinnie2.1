@@ -1,16 +1,9 @@
 "use server";
 
 /**
- * Wystawienie zlecenia przez klienta.
- *
- * Co tu jest: walidacja wejścia, ustalenie widza i tłumaczenie wyniku na stan
- * formularza. SQL-u nie ma ani jednej linii, bo cały mieszka
- * w `lib/db/queries/requests.ts` — zasada 3 z CLAUDE.md.
- *
- * Bariery są dwie i każda działa sama: ta akcja odsyła anonima do rejestracji,
- * a `utworzZlecenie` odmawia mu, zanim dotknie bazy. Testy zdejmują je po
- * jednej, bo bariera, której nie da się sprawdzić osobno, znika przy pierwszym
- * refaktorze i nikt tego nie zauważy.
+ * Wystawienie zlecenia przez klienta z auto-moderacją czystych zgłoszeń,
+ * potwierdzeniem e-mail dla autora oraz celowanym powiadomieniem firm
+ * w okolicy dopiero po akceptacji zlecenia.
  */
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -18,15 +11,15 @@ import { adresAplikacji } from "@/lib/adres";
 import { widzZZadania } from "@/lib/auth/widz";
 import {
   type OdmowaZlecenia,
-  pobierzOdbiorcowPowiadomieniaOZleceniu,
+  pobierzDopasowaneFirmyDoZlecenia,
   utworzZlecenie,
 } from "@/lib/db/queries/requests";
 import { bledyZod, type StanFormularza } from "@/lib/formularze";
 import { pobierzNadawce } from "@/lib/poczta";
+import { noweZlecenieDlaFirmy, potwierdzenieZleceniaDlaKlienta } from "@/lib/poczta/szablony";
 import { TRASY } from "@/lib/trasy";
 import { daneNowegoZlecenia } from "@/lib/validators/zlecenia";
 
-/** Komunikaty odmowy z warstwy uprawnień i zapisu, w języku formularza. */
 const KOMUNIKAT_ODMOWY: Record<OdmowaZlecenia, string> = {
   "brak-dostepu": "Żeby wystawić zlecenie, musisz być zalogowany.",
   "brak-abonamentu": "Ta czynność wymaga aktywnego abonamentu.",
@@ -34,12 +27,6 @@ const KOMUNIKAT_ODMOWY: Record<OdmowaZlecenia, string> = {
   "limit-planu-wyczerpany": "Wyczerpałeś limit w swoim planie.",
   "zlecenie-nie-przyjmuje-ofert": "To zlecenie nie przyjmuje już zgłoszeń.",
   "nieznana-okazja": "Wybierz okazję z listy.",
-  /*
-   * Ten komunikat nie powinien się nigdy pokazać człowiekowi: formularz
-   * nie potrafi wysłać takiej pary, bo Zod odrzuca ją wcześniej. Zostaje
-   * dla wywołań spoza formularza i dlatego mówi, co jest nie tak, a nie
-   * "spróbuj ponownie".
-   */
   "niezgodna-wlasna-okazja":
     "Własną nazwę okazji podaje się tylko przy wyborze „Inna okazja”, i wtedy jest wymagana.",
   "miejscowosc-bez-wspolrzednych":
@@ -56,11 +43,6 @@ export async function dodajZlecenie(
 
   if (!wynik.success) return bledyZod(wynik.error, wejscie);
 
-  /*
-   * Pierwsza bariera. Anonim nie dostaje komunikatu w formularzu, tylko
-   * trafia na rozdroże rejestracji: wypełniony formularz czeka na niego
-   * w przeglądarce i wraca po założeniu konta.
-   */
   const widz = await widzZZadania(await headers());
   if (widz.rodzaj === "anonim") {
     redirect(`${TRASY.rejestracjaKlienta}?powrot=${encodeURIComponent(TRASY.dodajZlecenie)}`);
@@ -77,24 +59,57 @@ export async function dodajZlecenie(
     };
   }
 
+  const baza = adresAplikacji();
+
   try {
-    const odbiorcy = await pobierzOdbiorcowPowiadomieniaOZleceniu(widz, wynik.data.cityId);
-    if (odbiorcy.length > 0) {
-      const nadawca = await pobierzNadawce();
-      await Promise.allSettled(
-        odbiorcy.map((email) =>
-          nadawca.wyslij({
-            do: email,
-            temat: `Nowe zlecenie (${wynik.data.liczbaOsob} osób) w Twoim powiecie — Gościnnie`,
-            html: `<p>W Twoim powiecie pojawiło się nowe zlecenie na <strong>${wynik.data.liczbaOsob} osób</strong> (${wynik.data.dataWydarzenia}).</p><p><a href="${adresAplikacji()}/zlecenia/${zapis.dane.id}">Zobacz szczegóły i złóż ofertę</a></p>`,
+    const nadawca = await pobierzNadawce();
+    const wysylki: Promise<void>[] = [];
+
+    if (zapis.dane.autorEmail) {
+      wysylki.push(
+        nadawca.wyslij(
+          potwierdzenieZleceniaDlaKlienta({
+            do: zapis.dane.autorEmail,
+            okazja: zapis.dane.nazwaOkazji,
+            liczbaOsob: wynik.data.liczbaOsob,
+            dataWydarzenia: wynik.data.dataWydarzenia,
+            aktywneOdRazu: zapis.dane.zaakceptowane,
+            adresMoje: `${baza}${TRASY.moje}`,
           }),
         ),
       );
+    }
+
+    // Powiadomienia do firm wysyłamy wyłącznie wtedy, gdy zlecenie jest już
+    // widoczne na giełdzie (przeszło auto-moderację). Zlecenia zatrzymane do
+    // ręcznego sprawdzenia powiadomią firmy w chwili akceptacji przez moderatora.
+    if (zapis.dane.zaakceptowane) {
+      const dopasowanie = await pobierzDopasowaneFirmyDoZlecenia(widz, zapis.dane.id, 35);
+      if (dopasowanie && dopasowanie.emails.length > 0) {
+        const adresZlecenia = `${baza}/zlecenia/${zapis.dane.id}`;
+        for (const email of dopasowanie.emails) {
+          wysylki.push(
+            nadawca.wyslij(
+              noweZlecenieDlaFirmy({
+                do: email,
+                okazja: dopasowanie.okazja,
+                liczbaOsob: dopasowanie.liczbaOsob,
+                dataWydarzenia: dopasowanie.dataWydarzenia,
+                okolica: dopasowanie.okolica,
+                adresZlecenia,
+              }),
+            ),
+          );
+        }
+      }
+    }
+
+    if (wysylki.length > 0) {
+      await Promise.allSettled(wysylki);
     }
   } catch {
     // Awaria poczty nie cofa wystawionego zlecenia.
   }
 
-  // Poza blokiem warunkowym: przekierowanie w Next.js działa przez wyjątek.
   redirect(TRASY.moje);
 }

@@ -11,8 +11,10 @@
  * przeszłoby tam, utknęłoby w panelu ze zgodą, której nie da się użyć.
  */
 import { z } from "zod";
-import { OKAZJA_INNA } from "@/content/okazje";
+import { czyOkazjaImprezyOtwartej, OKAZJA_INNA } from "@/content/okazje";
 import { czyRodzajLokalu } from "@/content/rodzaje-lokali";
+import { kwotaZlotowkiOpcjonalna } from "@/lib/validators/kwoty";
+import { DOJAZDY, listaWCenie, MAKS_ZASIEG_KM } from "@/lib/validators/szczegoly";
 import { MAKS_ZDJEC } from "@/lib/zdjecia/granice";
 
 const godzina = z
@@ -26,6 +28,34 @@ function opcjonalny<T extends z.ZodType>(schemat: T) {
     (w) => (w === undefined || (typeof w === "string" && w.trim() === "") ? null : w),
     schemat.nullable(),
   );
+}
+
+function zlotowkiLubPuste(nazwa: string) {
+  return z.preprocess((w) => (w === null ? undefined : w), kwotaZlotowkiOpcjonalna(nazwa));
+}
+
+function liczbaCalkowitaOpcjonalna(nazwa: string, min: number, maks: number) {
+  return z
+    .preprocess(
+      (w) =>
+        w === null || w === undefined || (typeof w === "string" && w.trim() === "") ? undefined : w,
+      z.coerce
+        .number({ message: `${nazwa}: podaj liczbę.` })
+        .int(`${nazwa}: podaj liczbę całkowitą.`)
+        .min(min, `${nazwa}: ta wartość jest za mała.`)
+        .max(maks, `${nazwa}: ta wartość wygląda na pomyłkę.`)
+        .optional(),
+    )
+    .transform((w) => (w === undefined ? null : w));
+}
+
+function flagaOpcjonalna(nazwa: string) {
+  return z.preprocess((w) => {
+    if (w === undefined || w === null || (typeof w === "string" && w.trim() === "")) return null;
+    if (w === "tak" || w === true) return true;
+    if (w === "nie" || w === false) return false;
+    return w;
+  }, z.boolean({ message: `${nazwa}: wybierz tak albo nie.` }).nullable());
 }
 
 const adresHttp = z
@@ -76,6 +106,23 @@ export const daneNowegoPozyskania = z
       .trim()
       .min(20, "Opis firmy musi mieć co najmniej 20 znaków.")
       .max(2000, "Opis firmy jest za długi."),
+    cenaOd: zlotowkiLubPuste("Cena od"),
+    zasiegKm: liczbaCalkowitaOpcjonalna("Zasięg dojazdu", 1, MAKS_ZASIEG_KM),
+    dojazd: z
+      .preprocess(
+        (w) =>
+          w === null || w === undefined || (typeof w === "string" && w.trim() === "")
+            ? undefined
+            : w,
+        z.enum(DOJAZDY, { message: "Dojazd: wybierz jedną z możliwości." }).optional(),
+      )
+      .transform((w) => (w === undefined ? null : w)),
+    stawkaZaKm: zlotowkiLubPuste("Stawka za kilometr"),
+    godzinWPakiecie: liczbaCalkowitaOpcjonalna("Godziny w cenie", 1, 24 * 7),
+    cenaNadgodziny: zlotowkiLubPuste("Cena nadgodziny"),
+    materialPoTygodniach: liczbaCalkowitaOpcjonalna("Czas dostarczenia materiału", 1, 104),
+    fakturaVat: flagaOpcjonalna("Faktura VAT"),
+    wCenie: z.preprocess((w) => (w === undefined || w === null ? [] : w), listaWCenie),
 
     okazja: opcjonalny(
       z
@@ -160,6 +207,11 @@ export const daneNowegoPozyskania = z
     message: "Wybierz konkretną okazję. „Inna” nie jest tu obsługiwana.",
     path: ["okazja"],
   })
+  .refine((d) => d.okazja === null || czyOkazjaImprezyOtwartej(d.okazja), {
+    message:
+      "Do imprez otwartych pasują wyłącznie okazje biletowane (np. sylwester, andrzejki, wigilia firmowa).",
+    path: ["okazja"],
+  })
   .refine(
     (d) =>
       d.imprezaGodzinaDo === null ||
@@ -169,7 +221,11 @@ export const daneNowegoPozyskania = z
       message: "Koniec ma być po początku. Przy imprezie po północy zostaw to pole puste.",
       path: ["imprezaGodzinaDo"],
     },
-  );
+  )
+  .refine((d) => d.stawkaZaKm === null || d.dojazd === "platny", {
+    message: "Stawkę za kilometr podaje się tylko przy dojeździe płatnym.",
+    path: ["stawkaZaKm"],
+  });
 
 export type DaneNowegoPozyskania = z.infer<typeof daneNowegoPozyskania>;
 

@@ -50,6 +50,8 @@ export interface Lokal {
   pojemnoscMax: number | null;
   opis: string;
   udogodnienia: readonly string[];
+  /** Klucze cech do filtrowania na /lokale (np. „nocleg", „ogrod", „parking"). */
+  cechy?: readonly string[];
   /** Okazje, które lokal przyjmuje. Firma zaznacza je sama w kreatorze. */
   okazje: readonly string[];
   /**
@@ -81,6 +83,12 @@ export interface Uslugodawca {
   jednostkaCeny: string;
   opis: string;
   udogodnienia: readonly string[];
+  /** Klucze cech do filtrowania na /uslugodawcy (np. „dojazd-w-cenie", „faktura-vat"). */
+  cechy?: readonly string[];
+  /** Lista pozycji „co wchodzi w cenę" z `service_included_items`. */
+  wCenie?: readonly string[];
+  /** Okazje dopasowane z oferty i opisu usługodawcy. */
+  okazje?: readonly string[];
   /** Jak w `Lokal`: wypełniają je wyłącznie firmy z bazy. */
   zdjecie?: string | null;
 }

@@ -36,9 +36,18 @@ describe("skąd bierzemy adres", () => {
   it("APP_URL ma pierwszeństwo przed adresem wdrożenia", () => {
     const adres = adresAplikacji({
       APP_URL: "https://goscinnie.pl",
+      COOLIFY_URL: "https://tymczasowy.sslip.io",
       VERCEL_URL: "podglad-xyz.vercel.app",
     });
     expect(adres).toBe("https://goscinnie.pl");
+  });
+
+  it("bez APP_URL bierze COOLIFY_URL, także przy liście kilku domen rozdzielonej przecinkiem", () => {
+    expect(
+      adresAplikacji({
+        COOLIFY_URL: "https://goscinnie.pl,https://www.goscinnie.pl",
+      }),
+    ).toBe("https://goscinnie.pl");
   });
 
   it("bez APP_URL bierze adres wdrożenia, który Vercel podaje bez protokołu", () => {

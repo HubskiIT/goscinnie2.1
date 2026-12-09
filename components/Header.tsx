@@ -1,11 +1,15 @@
 "use client";
 
-import { Menu } from "lucide-react";
+import { Bookmark, ChevronDown, Menu } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useKrotkaLista } from "@/hooks/use-krotka-lista";
 import { wylogujSie } from "@/lib/akcje/logowanie";
+import { TRASY } from "@/lib/trasy";
 import { MobileSidebar } from "./MobileSidebar";
+import { PasekKategoriiUslugodawcow } from "./PasekKategoriiUslugodawcow";
 
 interface HeaderProps {
   variant?: "public" | "dashboard-firm" | "dashboard-client" | "simple";
@@ -44,7 +48,54 @@ export function Header({
 }: HeaderProps) {
   const sciezka = usePathname();
   const uzytyWariant = variant ?? wariantZeSciezki(sciezka);
+  const { lista: krotkaLista } = useKrotkaLista();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [pasekUslugodawcow, setPasekUslugodawcow] = useState(false);
+  const [aktywnaKategoria, setAktywnaKategoria] = useState<string | undefined>(undefined);
+  const naglowekRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    setPasekUslugodawcow(false);
+    if (sciezka.startsWith("/uslugodawcy/")) {
+      const segment = sciezka.split("/")[2];
+      setAktywnaKategoria(segment || undefined);
+      return;
+    }
+    if (sciezka === "/uslugodawcy") {
+      const kategoria = new URLSearchParams(window.location.search).get("kategoria");
+      setAktywnaKategoria(kategoria || undefined);
+      return;
+    }
+    setAktywnaKategoria(undefined);
+  }, [sciezka]);
+
+  useEffect(() => {
+    if (!pasekUslugodawcow) return;
+
+    if (sciezka === "/uslugodawcy") {
+      const kategoria = new URLSearchParams(window.location.search).get("kategoria");
+      setAktywnaKategoria(kategoria || undefined);
+    }
+
+    const zamknijPoKliknieciu = (zdarzenie: MouseEvent) => {
+      if (naglowekRef.current && !naglowekRef.current.contains(zdarzenie.target as Node)) {
+        setPasekUslugodawcow(false);
+      }
+    };
+
+    const zamknijPoEscape = (zdarzenie: KeyboardEvent) => {
+      if (zdarzenie.key === "Escape") {
+        setPasekUslugodawcow(false);
+      }
+    };
+
+    document.addEventListener("mousedown", zamknijPoKliknieciu);
+    window.addEventListener("keydown", zamknijPoEscape);
+    return () => {
+      document.removeEventListener("mousedown", zamknijPoKliknieciu);
+      window.removeEventListener("keydown", zamknijPoEscape);
+    };
+  }, [pasekUslugodawcow, sciezka]);
 
   if (uzytyWariant === "simple") {
     return (
@@ -277,156 +328,197 @@ export function Header({
   // Public header
   return (
     <>
-      <header className="h-[84px] shrink-0 box-border px-4 sm:px-6 md:px-[130px] flex items-center justify-between gap-4 md:gap-12 border-b border-[#EADFD6] bg-[#FBF7F4]">
-        <Link
-          href="/"
-          className="font-fraunces text-[25px] sm:text-[27px] font-semibold text-[#241C2B] tracking-tight bg-transparent border-0 cursor-pointer p-0"
-        >
-          Gościnnie
-        </Link>
-
-        <nav className="hidden lg:flex gap-[30px] grow items-center">
+      <header
+        ref={naglowekRef}
+        className="relative z-30 shrink-0 border-b border-[#EADFD6] bg-[#FBF7F4]"
+      >
+        <div className="w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-[110px] xl:px-[130px] h-[84px] box-border flex items-center justify-between gap-4 md:gap-10">
           <Link
-            href="/lokale"
-            className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 ${
-              sciezka.startsWith("/lokale")
-                ? "text-[#241C2B] font-bold border-b-2 border-[#241C2B]"
-                : "text-[#4A3D50] hover:text-[#241C2B]"
-            }`}
+            href="/"
+            onClick={() => setPasekUslugodawcow(false)}
+            className="font-fraunces text-[25px] sm:text-[27px] font-semibold text-[#241C2B] tracking-tight bg-transparent border-0 cursor-pointer p-0"
           >
-            Lokale
+            Gościnnie
           </Link>
-          <Link
-            href="/uslugodawcy"
-            className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 flex items-center gap-1 ${
-              sciezka.startsWith("/uslugodawcy")
-                ? "text-[#241C2B] font-bold border-b-2 border-[#241C2B]"
-                : "text-[#4A3D50] hover:text-[#241C2B]"
-            }`}
-          >
-            <span>Usługodawcy</span>
-            <svg
-              aria-hidden="true"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={
-                sciezka.startsWith("/uslugodawcy") ? "rotate-180 transition-transform" : ""
-              }
+
+          <nav className="hidden lg:flex gap-[30px] grow items-center">
+            <Link
+              href="/lokale"
+              onClick={() => setPasekUslugodawcow(false)}
+              className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 ${
+                sciezka.startsWith("/lokale")
+                  ? "text-[#241C2B] font-bold border-b-2 border-[#241C2B]"
+                  : "text-[#4A3D50] hover:text-[#241C2B]"
+              }`}
             >
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </Link>
-          <Link
-            href="/zlecenia"
-            className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 ${
-              sciezka.startsWith("/zlecenia")
-                ? "text-[#241C2B] font-bold border-b-2 border-[#241C2B]"
-                : "text-[#4A3D50] hover:text-[#241C2B]"
-            }`}
-          >
-            Zlecenia
-          </Link>
-          <Link
-            href="/imprezy"
-            className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 ${
-              sciezka.startsWith("/imprezy")
-                ? "text-[#241C2B] font-bold border-b-2 border-[#241C2B]"
-                : "text-[#4A3D50] hover:text-[#241C2B]"
-            }`}
-          >
-            Imprezy
-          </Link>
-          <Link
-            href="/dla-firm"
-            className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 ${
-              sciezka === "/dla-firm"
-                ? "text-[#241C2B] font-bold border-b-2 border-[#241C2B]"
-                : "text-[#4A3D50] hover:text-[#241C2B]"
-            }`}
-          >
-            Dla firm
-          </Link>
-        </nav>
+              Lokale
+            </Link>
+            <button
+              type="button"
+              onClick={() => setPasekUslugodawcow((otwarty) => !otwarty)}
+              aria-expanded={pasekUslugodawcow}
+              aria-controls="pasek-uslugodawcy"
+              className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 flex items-center gap-1 transition-colors ${
+                sciezka.startsWith("/uslugodawcy") || pasekUslugodawcow
+                  ? "text-[#241C2B] font-bold border-b-2 border-[#241C2B]"
+                  : "text-[#4A3D50] hover:text-[#241C2B]"
+              }`}
+            >
+              <span>Usługodawcy</span>
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  pasekUslugodawcow ? "rotate-180" : ""
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+            <Link
+              href="/zlecenia"
+              onClick={() => setPasekUslugodawcow(false)}
+              className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 ${
+                sciezka.startsWith("/zlecenia")
+                  ? "text-[#241C2B] font-bold border-b-2 border-[#241C2B]"
+                  : "text-[#4A3D50] hover:text-[#241C2B]"
+              }`}
+            >
+              Zlecenia
+            </Link>
+            <Link
+              href="/imprezy"
+              onClick={() => setPasekUslugodawcow(false)}
+              className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 ${
+                sciezka.startsWith("/imprezy")
+                  ? "text-[#241C2B] font-bold border-b-2 border-[#241C2B]"
+                  : "text-[#4A3D50] hover:text-[#241C2B]"
+              }`}
+            >
+              Imprezy
+            </Link>
+            <Link
+              href="/dla-firm"
+              onClick={() => setPasekUslugodawcow(false)}
+              className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 ${
+                sciezka === "/dla-firm"
+                  ? "text-[#241C2B] font-bold border-b-2 border-[#241C2B]"
+                  : "text-[#4A3D50] hover:text-[#241C2B]"
+              }`}
+            >
+              Dla firm
+            </Link>
+          </nav>
 
-        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-          {zalogowany ? (
-            <>
-              {moderator && (
+          <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
+            {krotkaLista.length > 0 && (
+              <Link
+                href={TRASY.krotkaLista}
+                onClick={() => setPasekUslugodawcow(false)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13.5px] font-semibold transition-colors ${
+                  sciezka === TRASY.krotkaLista
+                    ? "bg-[#241C2B] text-white border-[#241C2B]"
+                    : "bg-[#F2E9E2] text-[#241C2B] border-[#E2D5CA] hover:border-[#241C2B]"
+                }`}
+                title="Otwórz wybrane obiekty na krótkiej liście"
+              >
+                <Bookmark className="w-3.5 h-3.5 text-[#8A5405]" aria-hidden="true" />
+                <span className="hidden sm:inline">Krótka lista</span>
+                <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[#241C2B] text-white text-[11.5px] font-bold">
+                  {krotkaLista.length}
+                </span>
+              </Link>
+            )}
+            {zalogowany ? (
+              <>
+                {moderator && (
+                  <Link
+                    href="/moderacja"
+                    className="text-[14px] font-bold text-[#8A5405] bg-[#FEF4E4] hover:bg-[#FDE6BF] rounded-full px-3.5 py-1.5 transition-colors hidden sm:inline"
+                  >
+                    Moderacja
+                  </Link>
+                )}
                 <Link
-                  href="/moderacja"
-                  className="text-[14px] font-bold text-[#8A5405] bg-[#FEF4E4] hover:bg-[#FDE6BF] rounded-full px-3.5 py-1.5 transition-colors hidden sm:inline"
+                  href="/wiadomosci"
+                  className="text-[15px] text-[#4A3D50] hover:text-[#241C2B] cursor-pointer bg-transparent border-0 hidden md:inline"
                 >
-                  Moderacja
+                  Wiadomości
                 </Link>
-              )}
-              <Link
-                href="/wiadomosci"
-                className="text-[15px] text-[#4A3D50] hover:text-[#241C2B] cursor-pointer bg-transparent border-0 hidden md:inline"
-              >
-                Wiadomości
-              </Link>
-              <Link
-                href={maFirme ? "/panel" : "/moje"}
-                className="text-[15px] text-[#4A3D50] hover:text-[#241C2B] cursor-pointer bg-transparent border-0 hidden sm:inline"
-              >
-                {maFirme ? "Mój panel" : "Moje zlecenia"}
-              </Link>
-              {/*
+                <Link
+                  href={maFirme ? "/panel" : "/moje"}
+                  className="text-[15px] text-[#4A3D50] hover:text-[#241C2B] cursor-pointer bg-transparent border-0 hidden sm:inline"
+                >
+                  {maFirme ? "Mój panel" : "Moje zlecenia"}
+                </Link>
+                {/*
                 Wylogowanie formularzem, nie odnośnikiem: unieważnia sesję po
                 stronie serwera, więc musi być żądaniem POST. Odnośnik dałby się
                 wywołać podglądem linków w komunikatorze albo prefetchem.
               */}
-              <form action={wylogujSie}>
-                <button
-                  type="submit"
-                  className="text-[14px] sm:text-[15px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-full px-4 sm:px-5 py-2 sm:py-[10px] hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-transparent"
+                <form action={wylogujSie}>
+                  <button
+                    type="submit"
+                    className="text-[14px] sm:text-[15px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-full px-4 sm:px-5 py-2 sm:py-[10px] hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-transparent"
+                  >
+                    Wyloguj
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/logowanie"
+                  className="text-[15px] text-[#4A3D50] hover:text-[#241C2B] cursor-pointer bg-transparent border-0 hidden sm:inline"
                 >
-                  Wyloguj
-                </button>
-              </form>
-            </>
-          ) : (
-            <>
-              <Link
-                href="/logowanie"
-                className="text-[15px] text-[#4A3D50] hover:text-[#241C2B] cursor-pointer bg-transparent border-0 hidden sm:inline"
-              >
-                Zaloguj się
-              </Link>
-              <Link
-                href="/rejestracja"
-                className="text-[15px] font-semibold text-[#241C2B] hover:text-[#8A5405] cursor-pointer bg-transparent border-0 hidden md:inline"
-              >
-                Załóż konto
-              </Link>
-              <Link
-                href="/rejestracja-firmy"
-                className="text-[14px] sm:text-[15px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-full px-4 sm:px-5 py-2 sm:py-[10px] hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-transparent hidden lg:inline"
-              >
-                Dodaj swoją firmę
-              </Link>
-            </>
-          )}
+                  Zaloguj się
+                </Link>
+                <Link
+                  href="/rejestracja"
+                  className="text-[15px] font-semibold text-[#241C2B] hover:text-[#8A5405] cursor-pointer bg-transparent border-0 hidden md:inline"
+                >
+                  Załóż konto
+                </Link>
+                <Link
+                  href="/rejestracja-firmy"
+                  className="text-[14px] sm:text-[15px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-full px-4 sm:px-5 py-2 sm:py-[10px] hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-transparent hidden lg:inline"
+                >
+                  Dodaj swoją firmę
+                </Link>
+              </>
+            )}
 
-          {/* Mobile Hamburger Button to slide out the sidebar */}
-          <button
-            type="button"
-            onClick={() => setIsMobileMenuOpen(true)}
-            className="lg:hidden flex items-center gap-2 px-3 py-2 rounded-full border border-[#D9CCC2] bg-white text-[#241C2B] hover:bg-[#F2E9E2] transition-colors cursor-pointer shadow-xs"
-            aria-label="Wysuń pasek boczny"
-          >
-            <Menu className="w-5 h-5 text-[#241C2B]" />
-            <span className="text-[13px] font-bold">Menu</span>
-          </button>
+            {/* Mobile Hamburger Button to slide out the sidebar */}
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="lg:hidden flex items-center gap-2 px-3 py-2 rounded-full border border-[#D9CCC2] bg-white text-[#241C2B] hover:bg-[#F2E9E2] transition-colors cursor-pointer shadow-xs"
+              aria-label="Wysuń pasek boczny"
+            >
+              <Menu className="w-5 h-5 text-[#241C2B]" />
+              <span className="text-[13px] font-bold">Menu</span>
+            </button>
+          </div>
         </div>
-      </header>
 
+        <AnimatePresence>
+          {pasekUslugodawcow && (
+            <motion.div
+              id="pasek-uslugodawcy"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.18, ease: "easeOut" }}
+              className="hidden lg:block absolute left-0 right-0 top-full z-30 border-b border-[#E2D5CA] bg-[#FBF7F4] shadow-[0_22px_48px_-22px_rgba(36,28,43,0.22)]"
+            >
+              <div className="w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-[110px] xl:px-[130px] py-6">
+                <PasekKategoriiUslugodawcow
+                  aktywnaKategoria={aktywnaKategoria}
+                  poWyborze={() => setPasekUslugodawcow(false)}
+                  wariant="dropdown"
+                />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </header>
       <MobileSidebar
         isOpen={isMobileMenuOpen}
         onClose={() => setIsMobileMenuOpen(false)}

@@ -13,7 +13,7 @@
  * wyliczać, czego firma nie uzupełniła. Lista braków jest narzędziem
  * kreatora i moderacji, nie treścią dla gościa.
  */
-import { zlote } from "@/content/format";
+import { odmiana, zlote } from "@/content/format";
 import type { SzczegolyFirmy } from "@/lib/db/queries/szczegoly";
 
 export type Odpowiedz = { pytanie: string; odpowiedz: string };
@@ -176,12 +176,16 @@ function grupyUslugodawcy(u: Uslugodawca, wCenie: readonly string[]): readonly G
     dodaj(
       czas,
       "Gotowy materiał po",
-      u.materialPoTygodniach ? `${u.materialPoTygodniach} tygodniach` : null,
+      u.materialPoTygodniach
+        ? `${u.materialPoTygodniach} ${odmiana(u.materialPoTygodniach, "tygodniu", "tygodniach", "tygodniach")}`
+        : null,
     );
     dodaj(
       czas,
       "Rezerwacje na",
-      u.rezerwacjeNaMiesiecy ? `${u.rezerwacjeNaMiesiecy} miesięcy w przód` : null,
+      u.rezerwacjeNaMiesiecy
+        ? `${u.rezerwacjeNaMiesiecy} ${odmiana(u.rezerwacjeNaMiesiecy, "miesiąc", "miesiące", "miesięcy")} w przód`
+        : null,
     );
     dodaj(czas, "Wydarzeń dziennie", u.wydarzenDziennie ? String(u.wydarzenDziennie) : null);
 
@@ -194,7 +198,13 @@ function grupyUslugodawcy(u: Uslugodawca, wCenie: readonly string[]): readonly G
           ? `${u.wartoscZaliczki}% ceny`
           : zlote(u.wartoscZaliczki),
     );
-    dodaj(warunki, "Termin wpłaty", u.zaliczkaWDni ? `${u.zaliczkaWDni} dni od rezerwacji` : null);
+    dodaj(
+      warunki,
+      "Termin wpłaty",
+      u.zaliczkaWDni
+        ? `${u.zaliczkaWDni} ${odmiana(u.zaliczkaWDni, "dzień", "dni", "dni")} od rezerwacji`
+        : null,
+    );
     dodaj(warunki, "Zwrot zaliczki", u.zwrotZaliczki);
     dodaj(warunki, "Zastępstwo w razie choroby", takNie(u.zastepstwo));
     dodaj(warunki, "Faktura VAT", takNie(u.fakturaVat));

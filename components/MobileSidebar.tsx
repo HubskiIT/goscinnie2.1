@@ -397,7 +397,7 @@ export function MobileSidebar({
                     <button
                       type="submit"
                       onClick={onClose}
-                      className="flex items-center gap-1.5 text-[13px] font-medium text-[#6A5C70] hover:text-[#241C2B] bg-transparent border-0 cursor-pointer py-1.5 px-2.5 rounded-lg hover:bg-white"
+                      className="flex items-center gap-1.5 min-h-[44px] text-[13px] font-medium text-[#6A5C70] hover:text-[#241C2B] bg-transparent border-0 cursor-pointer py-1.5 px-2.5 rounded-lg hover:bg-white"
                     >
                       <LogOut className="w-4 h-4" />
                       <span>Wyloguj</span>

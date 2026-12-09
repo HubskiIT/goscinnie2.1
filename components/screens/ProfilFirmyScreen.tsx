@@ -1,4 +1,9 @@
 import Link from "next/link";
+import {
+  type DomyslneWartosciZapytania,
+  FormularzZapytania,
+} from "@/components/FormularzZapytania";
+import { PasekAkcjiLokalu, PrzyciskKrotkiejListy } from "@/components/PasekAkcjiLokalu";
 import { PodgladZdjec, ZdjecieDoPowiekszenia } from "@/components/PodgladZdjec";
 import { PrzejmijProfilBox } from "@/components/PrzejmijProfilBox";
 import { UdostepnijPrzycisk } from "@/components/UdostepnijPrzycisk";
@@ -25,6 +30,10 @@ interface ProfilFirmyScreenProps {
   wezwanieDoPrzejecia?: boolean;
   /** Zapowiedziane imprezy tego lokalu, od najbliższej. */
   imprezy?: readonly ImprezaPubliczna[];
+  /** Czy ktoś jest zalogowany: formularz zapytania wymaga konta. */
+  zalogowany?: boolean;
+  /** Domyślne wartości formularza zapytania z konta klienta i kontekstu adresu. */
+  domyslneZapytanie?: DomyslneWartosciZapytania;
 }
 
 /**
@@ -45,6 +54,8 @@ export function ProfilFirmyScreen({
   wolneTerminy = [],
   wezwanieDoPrzejecia = false,
   imprezy = [],
+  zalogowany = false,
+  domyslneZapytanie,
 }: ProfilFirmyScreenProps) {
   const rodzajLokalu = pobierzRodzajLokalu(firma.kategoria);
   const kategoria = rodzajLokalu ?? pobierzKategorie_(firma.kategoria);
@@ -286,45 +297,64 @@ export function ProfilFirmyScreen({
           </PodgladZdjec>
         </main>
 
+        {/*
+         * "Zapytaj o termin" stoi przed kontaktem, na kazdej szerokosci.
+         *
+         * Wczesniej numer telefonu lokalu byl na telefonie na ekranie 1,7,
+         * a formularz zapytania dopiero na 2,1: oddawalismy ruch na zewnatrz,
+         * zanim pokazalismy wlasny kanal. Kolejnosc jest zmieniona w DOM,
+         * nie klasa `flex-col-reverse`, zeby czytnik ekranu i klawisz Tab
+         * szly tak samo jak oko.
+         */}
         <aside className="w-full lg:w-[360px] shrink-0 flex flex-col gap-5">
-          {firma.kontakt ? <PanelKontaktu kontakt={firma.kontakt} /> : null}
-          <div className="border border-[#E2D5CA] rounded-[20px] bg-white p-6">
+          <div
+            id="zapytanie"
+            className="border border-[#E2D5CA] rounded-[20px] bg-white p-6 scroll-mt-4"
+          >
             <h2 className="m-0 mb-2 font-fraunces font-medium text-[22px]">Zapytaj o termin</h2>
             <p className="m-0 mb-5 text-[15px] leading-[1.6] text-[#6A5C70]">
               Wyślij bezpłatne zapytanie bezpośrednio do {firma.nazwa}. Zero prowizji.
             </p>
-            <div className="flex flex-col gap-3">
-              <Link
-                href={`/f/${firma.slug}/zapytanie`}
-                className="block text-center text-[15px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors rounded-[12px] px-5 py-3.5"
-              >
-                Zapytaj o termin i wycenę
-              </Link>
+            {/*
+             * Formularz stoi tutaj, a nie za odnośnikiem do /f/slug/zapytanie.
+             * Przekierowanie w środku ścieżki konwersyjnej to przeładowanie
+             * i kolejna okazja do porzucenia. Osobna strona zostaje: trafiają
+             * na nią linki z zewnątrz i wyniki wyszukiwania.
+             */}
+            <FormularzZapytania
+              firma={{ slug: firma.slug, nazwa: firma.nazwa }}
+              zalogowany={zalogowany}
+              kompaktowy
+              adresPowrotu={`/f/${firma.slug}#zapytanie`}
+              domyslneWartosci={domyslneZapytanie}
+              czyUslugodawca={Boolean(kategoria)}
+              wolneTerminy={wolneTerminy}
+            />
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <PrzyciskKrotkiejListy
+                slug={firma.slug}
+                nazwa={firma.nazwa}
+                cena={firma.cenaOd === null ? null : `od ${zlote(firma.cenaOd)}`}
+                zdjecie={firma.glowneZdjecie}
+                lokalizacja={firma.miejscowosc.nazwa}
+              />
               <UdostepnijPrzycisk tytul={firma.nazwa} />
             </div>
-
-            {wolneTerminy.length > 0 && (
-              <div className="mt-6 pt-5 border-t border-[#EFE5DD]">
-                <div className="text-[13px] font-bold uppercase tracking-wider text-[#6A5C70] mb-2.5">
-                  Najbliższe wolne terminy
-                </div>
-                <ul className="m-0 p-0 list-none flex flex-wrap gap-2">
-                  {wolneTerminy.map((termin) => (
-                    <li
-                      key={termin}
-                      className="text-[13px] font-semibold text-[#3F5142] bg-[#E7EDE7] rounded-[8px] px-3 py-1"
-                    >
-                      {dataDluga(termin)}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
 
           {wezwanieDoPrzejecia && <PrzejmijProfilBox slug={firma.slug} nazwaFirmy={firma.nazwa} />}
+          {firma.kontakt ? (
+            <PanelKontaktu kontakt={firma.kontakt} czyLokal={Boolean(rodzajLokalu)} />
+          ) : null}
         </aside>
       </div>
+      <PasekAkcjiLokalu
+        slug={firma.slug}
+        nazwa={firma.nazwa}
+        cena={firma.cenaOd === null ? null : `od ${zlote(firma.cenaOd)}`}
+        zdjecie={firma.glowneZdjecie}
+        lokalizacja={firma.miejscowosc.nazwa}
+      />
     </div>
   );
 }
@@ -353,7 +383,7 @@ function domenaStrony(adres: string): string | null {
  * numeru nie dało się kliknąć, żeby zadzwonić, a adres strony wyświetlał się
  * z „https://”. Panel pokazuje tylko to, co jest. Pustych wierszy nie ma.
  */
-function PanelKontaktu({ kontakt }: { kontakt: KontaktFirmy }) {
+function PanelKontaktu({ kontakt, czyLokal }: { kontakt: KontaktFirmy; czyLokal: boolean }) {
   const zeStronyLokalu =
     kontakt.www !== null && kontakt.zrodlo !== null && domenaStrony(kontakt.www) === kontakt.zrodlo;
 
@@ -412,7 +442,9 @@ function PanelKontaktu({ kontakt }: { kontakt: KontaktFirmy }) {
       {kontakt.zrodlo ? (
         <p className="m-0 mt-5 pt-4 border-t border-[#EFE5DD] text-[13px] leading-[1.5] text-[#6A5C70]">
           {zeStronyLokalu
-            ? "Informacje ze strony internetowej lokalu."
+            ? czyLokal
+              ? "Informacje ze strony internetowej lokalu."
+              : "Informacje ze strony internetowej firmy."
             : `Informacje na podstawie ogłoszenia w serwisie ${kontakt.zrodlo}.`}
         </p>
       ) : null}

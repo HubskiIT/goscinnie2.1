@@ -15,6 +15,8 @@ import {
   pobierzPubliczneSzczegolyFirmy,
 } from "@/lib/cache-katalog";
 import { pobierzProfilFirmy } from "@/lib/db/queries/firmy";
+import { pobierzProfilKlienta } from "@/lib/db/queries/konto";
+import { odczytajKontekstZapytania } from "@/lib/kontekst-klienta";
 import { metadaneBezIndeksu, metadaneStrony } from "@/lib/metadane";
 import { datyWydarzeniaJsonLd, okruszkiJsonLd } from "@/lib/seo";
 import { szczegolyNaProfil } from "@/lib/szczegoly-profil";
@@ -28,6 +30,7 @@ import {
 
 interface Props {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 /**
@@ -73,7 +76,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function Strona({ params }: Props) {
+export default async function Strona({ params, searchParams }: Props) {
   const { slug } = await params;
   const wynik = await znajdz(slug);
   if (!wynik) notFound();
@@ -84,12 +87,14 @@ export default async function Strona({ params }: Props) {
      * przy każdym wejściu na adres przykładowego ogłoszenia i przy każdym
      * trafieniu w nieistniejący slug.
      */
-    const widz = await widzZZadania(await headers());
-    const [szczegoly, profil, imprezy] = await Promise.all([
+    const [widz, parametry] = await Promise.all([widzZZadania(await headers()), searchParams]);
+    const kontekstZapytania = odczytajKontekstZapytania(parametry);
+    const [szczegoly, profil, imprezy, profilKlienta] = await Promise.all([
       pobierzPubliczneSzczegolyFirmy(wynik.firma.slug),
       // Na żywo, bo zależy od widza: właściciel widzi swój profil inaczej.
       pobierzProfilFirmy(widz, wynik.firma.slug),
       pobierzPubliczneImprezyLokalu(wynik.firma.slug),
+      pobierzProfilKlienta(widz),
     ]);
 
     const f = wynik.firma;
@@ -184,6 +189,14 @@ export default async function Strona({ params }: Props) {
           wolneTerminy={profil?.wolneTerminy ?? []}
           wezwanieDoPrzejecia={profil?.widocznosc.wezwanieDoPrzejecia ?? false}
           imprezy={imprezy}
+          zalogowany={widz.rodzaj !== "anonim"}
+          domyslneZapytanie={{
+            imie: profilKlienta?.imie ?? "",
+            telefon: profilKlienta?.telefon ?? "",
+            dataWydarzenia: kontekstZapytania.termin ?? "",
+            liczbaOsob: kontekstZapytania.goscie !== null ? String(kontekstZapytania.goscie) : "",
+            wiadomosc: kontekstZapytania.wiadomosc ?? "",
+          }}
         />
       </>
     );

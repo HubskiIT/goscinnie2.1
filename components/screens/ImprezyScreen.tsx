@@ -64,9 +64,9 @@ export function ImprezyScreen({ imprezy, wszystkich, adresWiecej, kryteria }: Im
               Imprezy, na które można po prostu przyjść
             </h1>
             <p className="hidden sm:block m-0 text-[17px] leading-[1.6] text-[#3E3344] max-w-[72ch]">
-              Andrzejki, mikołajki, sylwester, karnawał, walentynki. Tu nie szukasz sali dla siebie,
-              tylko kupujesz miejsce na imprezie, którą organizuje ktoś inny. Lokal wystawia termin,
-              cenę i liczbę miejsc, serwis nie bierze prowizji od wejściówki.
+              Andrzejki, mikołajki, sylwester, karnawał, walentynki, koncerty i kolacje tematyczne.
+              Tu nie szukasz sali dla siebie, tylko kupujesz miejsce na imprezie otwartej, którą
+              organizuje lokal. Serwis nie bierze prowizji od wejściówki.
             </p>
           </div>
           <div className="shrink-0 text-left md:text-right">
@@ -93,7 +93,7 @@ export function ImprezyScreen({ imprezy, wszystkich, adresWiecej, kryteria }: Im
               {
                 nazwa: PARAMETRY_IMPREZ.okazja,
                 etykieta: "Okazja",
-                rodzaj: "okazja",
+                rodzaj: "okazja-imprezy",
                 wartosc: kryteria.okazja ?? "",
               },
               {

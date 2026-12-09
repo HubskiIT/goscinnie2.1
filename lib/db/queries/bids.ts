@@ -18,7 +18,8 @@ import { and, count, countDistinct, desc, eq, gte, inArray, sql } from "drizzle-
 import { db } from "@/lib/db";
 import { plans, subscriptions } from "@/lib/db/schema/abonament";
 import { bids, requests, shortlist } from "@/lib/db/schema/gielda";
-import { companies } from "@/lib/db/schema/katalog";
+import { companies, eventTypes } from "@/lib/db/schema/katalog";
+import { users } from "@/lib/db/schema/tozsamosc";
 import {
   MAKS_OFERT_NA_ZLECENIE,
   mozeWycofacOferte,
@@ -373,7 +374,10 @@ export async function pobierzOfertyZlecenia(
  * Wyłącznie autor zlecenia. Odblokowanie dotyczy **tej jednej oferty**, więc
  * pozostałe firmy na tym samym zleceniu nadal nie mają kontaktu.
  */
-export async function dodajDoKrotkiejListy(widz: Widz, bidId: string): Promise<Wynik<null>> {
+export async function dodajDoKrotkiejListy(
+  widz: Widz,
+  bidId: string,
+): Promise<Wynik<{ nowoDodana: boolean }>> {
   const rozstrzygniecie = mozeZarzadzacKrotkaLista(widz);
   if (!rozstrzygniecie.wolno) return { ok: false, powod: rozstrzygniecie.powod };
   if (widz.rodzaj !== "autor") throw new Error("dodajDoKrotkiejListy: zgoda dla nie-autora.");
@@ -409,7 +413,7 @@ export async function dodajDoKrotkiejListy(widz: Widz, bidId: string): Promise<W
         .where(eq(bids.id, bidId));
     }
 
-    return { ok: true, dane: null };
+    return { ok: true, dane: { nowoDodana: !juz } };
   });
 }
 
@@ -466,4 +470,98 @@ export async function czyKontaktOdblokowany(
     .limit(1);
 
   return { ok: true, dane: Boolean(wpis) };
+}
+
+export type PowiadomienieONowejOfercie = {
+  autorEmail: string;
+  nazwaFirmy: string;
+  okazja: string;
+  cena: number;
+  wiadomosc: string;
+  requestId: string;
+};
+
+/**
+ * Dane do powiadomienia e-mail autora zlecenia po złożeniu oferty przez firmę.
+ * Adres autora zostaje wyłącznie po stronie serwera do wysyłki wiadomości.
+ */
+export async function pobierzPowiadomienieONowejOfercie(
+  widz: Widz,
+  bidId: string,
+): Promise<PowiadomienieONowejOfercie | null> {
+  upewnijSieZeGalazUprawnienIstnieje(widz, "pobierzPowiadomienieONowejOfercie");
+  if (widz.rodzaj !== "firma") return null;
+
+  const [wiersz] = await db
+    .select({
+      autorEmail: users.email,
+      nazwaFirmy: companies.name,
+      okazja: sql<string>`coalesce(${requests.customEventName}, ${eventTypes.name})`,
+      cena: bids.price,
+      wiadomosc: bids.message,
+      requestId: bids.requestId,
+    })
+    .from(bids)
+    .innerJoin(companies, eq(companies.id, bids.companyId))
+    .innerJoin(requests, eq(requests.id, bids.requestId))
+    .innerJoin(eventTypes, eq(eventTypes.id, requests.eventTypeId))
+    .innerJoin(users, eq(users.id, requests.authorUserId))
+    .where(and(eq(bids.id, bidId), eq(bids.companyId, widz.companyId)))
+    .limit(1);
+
+  return wiersz ?? null;
+}
+
+export type PowiadomienieOKrotkiejLiscie = {
+  wlascicielFirmyEmail: string;
+  nazwaFirmy: string;
+  okazja: string;
+  imieKlienta: string;
+  emailKlienta: string;
+  telefonKlienta: string | null;
+  requestId: string;
+};
+
+/**
+ * Dane do powiadomienia firmy w momencie, gdy autor zlecenia dodaje jej ofertę
+ * do krótkiej listy (odsłania swoje dane kontaktowe tej jednej firmie).
+ */
+export async function pobierzPowiadomienieOKrotkiejLiscie(
+  widz: Widz,
+  bidId: string,
+): Promise<PowiadomienieOKrotkiejLiscie | null> {
+  upewnijSieZeGalazUprawnienIstnieje(widz, "pobierzPowiadomienieOKrotkiejLiscie");
+  if (widz.rodzaj !== "autor") return null;
+
+  const [klient] = await db
+    .select({ imie: users.name, email: users.email, telefon: users.phone })
+    .from(users)
+    .where(eq(users.id, widz.userId))
+    .limit(1);
+  if (!klient) return null;
+
+  const [wiersz] = await db
+    .select({
+      wlascicielFirmyEmail: users.email,
+      nazwaFirmy: companies.name,
+      okazja: sql<string>`coalesce(${requests.customEventName}, ${eventTypes.name})`,
+      requestId: requests.id,
+    })
+    .from(shortlist)
+    .innerJoin(bids, eq(bids.id, shortlist.bidId))
+    .innerJoin(requests, eq(requests.id, shortlist.requestId))
+    .innerJoin(eventTypes, eq(eventTypes.id, requests.eventTypeId))
+    .innerJoin(companies, eq(companies.id, bids.companyId))
+    .innerJoin(users, eq(users.id, companies.ownerUserId))
+    .where(and(eq(shortlist.bidId, bidId), eq(requests.authorUserId, widz.userId)))
+    .limit(1);
+
+  if (!wiersz) return null;
+
+  return {
+    ...wiersz,
+    imieKlienta: klient.imie,
+    emailKlienta: klient.email,
+    telefonKlienta: klient.telefon,
+  };
 }

@@ -9,7 +9,9 @@ export const TRASY = {
   uslugodawcy: "/uslugodawcy",
   zlecenia: "/zlecenia",
   dodajZlecenie: "/dodaj-zlecenie",
+  krotkaLista: "/krotka-lista",
   imprezy: "/imprezy",
+  poradnik: "/poradnik",
   dlaFirm: "/dla-firm",
   cennik: "/cennik",
   kontakt: "/kontakt",
@@ -59,9 +61,11 @@ export function bezpiecznyPowrot(wartosc: unknown): string | null {
 export const firma = (slug: string) => `/f/${slug}`;
 export const zapytanieDoFirmy = (slug: string) => `/f/${slug}/zapytanie`;
 export const impreza = (slug: string) => `/imprezy/${slug}`;
+export const wpisPoradnika = (slug: string) => `/poradnik/${slug}`;
 export const zlecenie = (id: string) => `/zlecenia/${id}`;
 export const okazja = (nazwa: string) => `/okazje/${nazwa}`;
 export const okazjaWg = (nazwa: string, miejscowosc: string) => `/okazje/${nazwa}/${miejscowosc}`;
 export const lokaleWg = (rodzaj: string, miejscowosc: string) => `/lokale/${rodzaj}/${miejscowosc}`;
+export const uslugodawcyKategoria = (kategoria: string) => `/uslugodawcy/${kategoria}`;
 export const uslugodawcyWg = (kategoria: string, miejscowosc: string) =>
   `/uslugodawcy/${kategoria}/${miejscowosc}`;

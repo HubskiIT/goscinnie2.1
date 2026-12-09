@@ -112,7 +112,10 @@ Nie wiadomo, której ceny dotyczy oferta: `null`.
 Impreza jest cała albo wcale. Brakuje godziny rozpoczęcia lub innego wymaganego pola:
 dodaj sam lokal i wpisz powód w raporcie.
 
-Nie ma pól na pojemność ani cenę lokalu lub usługi. Jeśli firma je podaje, wpisz je w opisie.
+Dla lokali nie ma pól na pojemność ani cenę lokalu. Dla usługodawców można opcjonalnie
+podać `cenaOd` (w złotych) oraz szczegóły usługi (`zasiegKm`, `dojazd`, `stawkaZaKm`,
+`godzinWPakiecie`, `cenaNadgodziny`, `materialPoTygodniach`, `fakturaVat`, `wCenie`).
+Szczegóły, których nie ma w strukturze, wpisz w opisie.
 Nie wklejaj do opisu adresu, telefonu i strony: import dokleja je sam, a profil
 pokazuje je w panelu bocznym.
 
@@ -159,6 +162,11 @@ To wzór formatu. PONTI już jest w katalogu.
     "telefon": null,
     "www": "https://przyklad.pl",
     "opisFirmy": "Opis z faktów podanych na stronie firmy, co najmniej 20 znaków.",
+    "cenaOd": 4000,
+    "zasiegKm": 30,
+    "dojazd": "w-cenie-do-limitu",
+    "godzinWPakiecie": 12,
+    "wCenie": ["Prywatna galeria online", "Krótka sesja w dniu ślubu"],
     "zdjecia": ["https://przyklad.pl/zdjecia/sesja.jpg"]
   }
 ]

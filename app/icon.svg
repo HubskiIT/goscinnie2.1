@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Gościnnie</title>
+  <rect width="64" height="64" rx="15" fill="#241C2B"/>
+  <path d="M19 44V31.5a13 13 0 0 1 26 0V44z" fill="#F0A62E"/>
+  <rect x="13" y="44" width="38" height="6" rx="3" fill="#FBF7F4"/>
+</svg>

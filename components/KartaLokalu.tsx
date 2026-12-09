@@ -8,12 +8,12 @@ import type { Lokal } from "@/content/ogloszenia";
  * Karta lokalu w sekcjach wizytówkowych (strona główna, strony okazji).
  * Lista wyników wyszukiwania ma własną, poziomą kartę w LokaleScreen.
  */
-export function KartaLokalu({ lokal }: { lokal: Lokal }) {
+export function KartaLokalu({ lokal, className = "" }: { lokal: Lokal; className?: string }) {
   const cena = cenaNaKarcie(lokal);
   return (
     <Link
       href={`/f/${lokal.slug}`}
-      className="text-left border border-[#E2D5CA] rounded-[16px] overflow-hidden bg-white flex flex-col hover:shadow-lg transition-all"
+      className={`text-left border border-[#E2D5CA] rounded-[16px] overflow-hidden bg-white flex flex-col hover:shadow-lg transition-all ${className}`.trim()}
     >
       <ZdjecieFirmy
         adres={lokal.zdjecie ?? null}

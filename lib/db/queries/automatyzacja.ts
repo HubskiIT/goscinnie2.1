@@ -1,0 +1,296 @@
+/**
+ * Zapytania obsługujące automatycznego opiekuna klienta (Vercel Cron).
+ *
+ * KONWENCJA MODUŁU: każda eksportowana funkcja przyjmuje widza jako pierwszy
+ * argument i odmawia, zanim dotknie pozostałych. Pilnuje tego
+ * tests/konwencja-zapytan.test.ts.
+ */
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { rozstrzygnijOdbiorceFirm } from "@/lib/db/odbiorcy-firm";
+import type { Wynik } from "@/lib/db/queries/wynik";
+import { automationEvents } from "@/lib/db/schema/automatyzacja";
+import { cities } from "@/lib/db/schema/geografia";
+import { bids, requests, shortlist } from "@/lib/db/schema/gielda";
+import { companies, eventTypes } from "@/lib/db/schema/katalog";
+import { moderationSubmissions } from "@/lib/db/schema/moderacja";
+import { users } from "@/lib/db/schema/tozsamosc";
+import { inquiries } from "@/lib/db/schema/zapytania";
+import { mozeModerowac, type Widz } from "@/lib/permissions";
+
+/**
+ * Rezerwuje jednorazowy klucz zdarzenia automatyzacji.
+ * Zwraca `true` wyłącznie przy pierwszym wykonaniu dla danego klucza.
+ */
+export async function zarezerwujZdarzenieAutomatyzacji(
+  widz: Widz,
+  klucz: string,
+): Promise<Wynik<boolean>> {
+  const rozstrzygniecie = mozeModerowac(widz);
+  if (!rozstrzygniecie.wolno) return { ok: false, powod: rozstrzygniecie.powod };
+
+  const wstawione = await db
+    .insert(automationEvents)
+    .values({ eventKey: klucz })
+    .onConflictDoNothing()
+    .returning({ id: automationEvents.id });
+
+  return { ok: true, dane: wstawione.length > 0 };
+}
+
+/**
+ * Przestawia otwarte zlecenia po dacie wygaśnięcia na status `expired`
+ * (zgodnie z zasadą 5 — żadnego usuwania wierszy).
+ */
+export async function wygasPrzeterminowaneZlecenia(widz: Widz): Promise<Wynik<number>> {
+  const rozstrzygniecie = mozeModerowac(widz);
+  if (!rozstrzygniecie.wolno) return { ok: false, powod: rozstrzygniecie.powod };
+
+  const zmienione = await db
+    .update(requests)
+    .set({ status: "expired", updatedAt: new Date() })
+    .where(and(eq(requests.status, "open"), sql`${requests.expiresAt} <= now()`))
+    .returning({ id: requests.id });
+
+  return { ok: true, dane: zmienione.length };
+}
+
+export type ZapytanieBezOdpowiedzi = {
+  id: string;
+  imieKlienta: string;
+  emailKlienta: string;
+  telefonKlienta: string | null;
+  dataWydarzenia: string | null;
+  liczbaOsob: number | null;
+  wiadomosc: string;
+  nazwaFirmy: string;
+  firmaSlug: string;
+  miejscowoscFirmy: string;
+  wlascicielEmail: string;
+  nieprzejetyProfil: boolean;
+};
+
+/**
+ * Zapytania z kart lokali starsze niż 24 godziny, na które lokal jeszcze
+ * nie odpowiedział i dla których nie wysłaliśmy jeszcze przypomnienia.
+ */
+export async function pobierzZapytaniaBezOdpowiedziDoEskalacji(
+  widz: Widz,
+): Promise<Wynik<ZapytanieBezOdpowiedzi[]>> {
+  const rozstrzygniecie = mozeModerowac(widz);
+  if (!rozstrzygniecie.wolno) return { ok: false, powod: rozstrzygniecie.powod };
+
+  const wiersze = await db
+    .select({
+      id: inquiries.id,
+      companyId: companies.id,
+      imieKlienta: inquiries.senderName,
+      emailKlienta: inquiries.senderEmail,
+      telefonKlienta: inquiries.senderPhone,
+      dataWydarzenia: inquiries.eventDate,
+      liczbaOsob: inquiries.guests,
+      wiadomosc: inquiries.message,
+      nazwaFirmy: companies.name,
+      firmaSlug: companies.slug,
+      miejscowoscFirmy: cities.name,
+      wlascicielEmail: users.email,
+    })
+    .from(inquiries)
+    .innerJoin(companies, eq(companies.id, inquiries.companyId))
+    .innerJoin(cities, eq(cities.id, companies.cityId))
+    .innerJoin(users, eq(users.id, companies.ownerUserId))
+    .where(
+      and(
+        isNull(inquiries.repliedAt),
+        ne(companies.status, "suspended"),
+        sql`${inquiries.createdAt} <= now() - interval '24 hours'`,
+        sql`${inquiries.createdAt} > now() - interval '14 days'`,
+        sql`not exists (
+          select 1 from ${automationEvents}
+          where ${automationEvents.eventKey} = ('zapytanie-24h:' || ${inquiries.id}::text)
+        )`,
+      ),
+    )
+    .limit(30);
+
+  const mapaOdbiorcow = await rozstrzygnijOdbiorceFirm(
+    wiersze.map((w) => ({ id: w.companyId, wlascicielEmail: w.wlascicielEmail })),
+  );
+
+  const dane: ZapytanieBezOdpowiedzi[] = wiersze.map((w) => {
+    const odbiorca = mapaOdbiorcow.get(w.companyId);
+    return {
+      id: w.id,
+      imieKlienta: w.imieKlienta,
+      emailKlienta: w.emailKlienta,
+      telefonKlienta: w.telefonKlienta,
+      dataWydarzenia: w.dataWydarzenia,
+      liczbaOsob: w.liczbaOsob,
+      wiadomosc: w.wiadomosc,
+      nazwaFirmy: w.nazwaFirmy,
+      firmaSlug: w.firmaSlug,
+      miejscowoscFirmy: w.miejscowoscFirmy,
+      wlascicielEmail: odbiorca?.email ?? w.wlascicielEmail,
+      nieprzejetyProfil: odbiorca?.nieprzejetyProfil ?? false,
+    };
+  });
+
+  return { ok: true, dane };
+}
+
+export type ZlecenieDoPoszerzenia = {
+  id: string;
+  autorEmail: string;
+  okazja: string;
+  liczbaOsob: number;
+  dataWydarzenia: string;
+  miasto: string;
+  powiat: string;
+};
+
+/**
+ * Otwarte, zaakceptowane zlecenia starsze niż 24 godziny, które nadal nie mają
+ * żadnej aktywnej oferty — kandydaci do automatycznego poszerzenia zasięgu do 65 km.
+ */
+export async function pobierzZleceniaBezOfertDoPoszerzenia(
+  widz: Widz,
+): Promise<Wynik<ZlecenieDoPoszerzenia[]>> {
+  const rozstrzygniecie = mozeModerowac(widz);
+  if (!rozstrzygniecie.wolno) return { ok: false, powod: rozstrzygniecie.powod };
+
+  const wiersze = await db
+    .select({
+      id: requests.id,
+      autorEmail: users.email,
+      okazja: sql<string>`coalesce(${requests.customEventName}, ${eventTypes.name})`,
+      liczbaOsob: requests.guests,
+      dataWydarzenia: requests.eventDate,
+      miasto: cities.name,
+      powiat: cities.powiat,
+    })
+    .from(requests)
+    .innerJoin(users, eq(users.id, requests.authorUserId))
+    .innerJoin(eventTypes, eq(eventTypes.id, requests.eventTypeId))
+    .innerJoin(cities, eq(cities.id, requests.cityId))
+    .where(
+      and(
+        eq(requests.status, "open"),
+        sql`${requests.expiresAt} > now()`,
+        sql`${requests.createdAt} <= now() - interval '24 hours'`,
+        sql`exists (
+          select 1 from ${moderationSubmissions}
+          where ${moderationSubmissions.subjectKind} = 'request'
+            and ${moderationSubmissions.subjectId} = ${requests.id}
+            and ${moderationSubmissions.status} = 'approved'
+        )`,
+        sql`not exists (
+          select 1 from ${bids}
+          where ${bids.requestId} = ${requests.id}
+            and ${bids.status} in ('sent', 'shortlisted')
+        )`,
+        sql`not exists (
+          select 1 from ${automationEvents}
+          where ${automationEvents.eventKey} = ('zlecenie-poszerzenie:' || ${requests.id}::text)
+        )`,
+      ),
+    )
+    .limit(25);
+
+  return { ok: true, dane: wiersze };
+}
+
+/**
+ * Adresy e-mail firm w poszerzonym pasie (od `odKm` do `doKm`), żeby przy
+ * poszerzeniu zasięgu nie wysyłać drugiego takiego samego maila firmom
+ * powiadomionym już w pierwszym pierścieniu 35 km.
+ */
+export async function pobierzFirmyWPoszerzonymPasie(
+  widz: Widz,
+  requestId: string,
+  liczbaOsob: number,
+  odKm = 35,
+  doKm = 65,
+): Promise<Wynik<string[]>> {
+  const rozstrzygniecie = mozeModerowac(widz);
+  if (!rozstrzygniecie.wolno) return { ok: false, powod: rozstrzygniecie.powod };
+
+  const odMetrow = odKm * 1000;
+  const doMetrow = doKm * 1000;
+
+  const firmy = await db
+    .select({ email: users.email })
+    .from(companies)
+    .innerJoin(users, eq(users.id, companies.ownerUserId))
+    .where(
+      and(
+        eq(companies.status, "active"),
+        sql`${companies.point} is not null`,
+        sql`(${companies.capacityMax} is null or ${companies.capacityMax} >= ${liczbaOsob})`,
+        sql`ST_DWithin(${companies.point}, (select ${requests.point} from ${requests} where ${requests.id} = ${requestId}), ${doMetrow})`,
+        sql`not ST_DWithin(${companies.point}, (select ${requests.point} from ${requests} where ${requests.id} = ${requestId}), ${odMetrow})`,
+      ),
+    )
+    .limit(25);
+
+  return { ok: true, dane: [...new Set(firmy.map((f) => f.email))] };
+}
+
+export type ZlecenieZOfertamiBezDecyzji = {
+  id: string;
+  autorEmail: string;
+  okazja: string;
+  liczbaOfert: number;
+  najnizszaCenaGrosze: number;
+};
+
+/**
+ * Zlecenia otwarte, na których od co najmniej 72 godzin czekają oferty,
+ * a autor żadnej jeszcze nie dodał do krótkiej listy.
+ */
+export async function pobierzZleceniaZOfertamiBezWyboru(
+  widz: Widz,
+): Promise<Wynik<ZlecenieZOfertamiBezDecyzji[]>> {
+  const rozstrzygniecie = mozeModerowac(widz);
+  if (!rozstrzygniecie.wolno) return { ok: false, powod: rozstrzygniecie.powod };
+
+  const wiersze = await db
+    .select({
+      id: requests.id,
+      autorEmail: users.email,
+      okazja: sql<string>`coalesce(${requests.customEventName}, ${eventTypes.name})`,
+      liczbaOfert: sql<number>`(
+        select count(*)::int from ${bids}
+        where ${bids.requestId} = ${requests.id} and ${bids.status} = 'sent'
+      )`,
+      najnizszaCenaGrosze: sql<number>`coalesce((
+        select min(${bids.price})::int from ${bids}
+        where ${bids.requestId} = ${requests.id} and ${bids.status} = 'sent'
+      ), 0)`,
+    })
+    .from(requests)
+    .innerJoin(users, eq(users.id, requests.authorUserId))
+    .innerJoin(eventTypes, eq(eventTypes.id, requests.eventTypeId))
+    .where(
+      and(
+        eq(requests.status, "open"),
+        sql`${requests.expiresAt} > now()`,
+        sql`exists (
+          select 1 from ${bids}
+          where ${bids.requestId} = ${requests.id}
+            and ${bids.status} = 'sent'
+            and ${bids.createdAt} <= now() - interval '72 hours'
+        )`,
+        sql`not exists (
+          select 1 from ${shortlist}
+          where ${shortlist.requestId} = ${requests.id}
+        )`,
+        sql`not exists (
+          select 1 from ${automationEvents}
+          where ${automationEvents.eventKey} = ('zlecenie-oferty-72h:' || ${requests.id}::text)
+        )`,
+      ),
+    )
+    .limit(25);
+
+  return { ok: true, dane: wiersze };
+}

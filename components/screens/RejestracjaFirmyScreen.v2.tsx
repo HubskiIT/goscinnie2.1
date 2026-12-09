@@ -1019,7 +1019,7 @@ export function RejestracjaFirmyScreen({
                     <strong className="text-[#241C2B]">
                       {/^\d+([.,]\d+)?$/.test(priceFrom.trim())
                         ? `${priceFrom.trim()} zł`
-                        : priceFrom || "—"}
+                        : priceFrom || "-"}
                     </strong>
                   </div>
                   {accountType === "lokal" ? (

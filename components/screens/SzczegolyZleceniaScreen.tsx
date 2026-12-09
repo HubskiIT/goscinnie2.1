@@ -80,7 +80,7 @@ export function SzczegolyZleceniaScreen({
         ok: true,
         tekst: jestNaLiscie
           ? "Usunięto ofertę z krótkiej listy."
-          : "Dodano do krótkiej listy — firma zobaczyła Twoje dane kontaktowe.",
+          : "Dodano do krótkiej listy. Firma zobaczyła Twoje dane kontaktowe.",
       });
       router.refresh();
     } else {
@@ -121,7 +121,7 @@ export function SzczegolyZleceniaScreen({
             <div className="text-[12px] text-[#6A5C70]">Budżet</div>
             <div className="text-[15px] font-semibold">
               {budzetMin !== null || budzetMax !== null
-                ? `${budzetMin !== null ? zlote(budzetMin) : "—"} – ${budzetMax !== null ? zlote(budzetMax) : "—"}`
+                ? `${budzetMin !== null ? zlote(budzetMin) : "od 0 zł"} – ${budzetMax !== null ? zlote(budzetMax) : "bez limitu"}`
                 : "ukryty / nie podano"}
             </div>
           </div>

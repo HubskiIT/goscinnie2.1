@@ -6,7 +6,7 @@ import { BladPola, idBledu, maBlad } from "@/components/BladPola";
 import { KomunikatFormularza } from "@/components/KomunikatFormularza";
 import { PytaniaPomocnicze, type PytaniePomocnicze } from "@/components/PytaniaPomocnicze";
 import { dataDluga } from "@/content/format";
-import { MAKS_ZNAKOW_INNEJ_OKAZJI, OKAZJA_INNA, OKAZJE } from "@/content/okazje";
+import { MAKS_ZNAKOW_INNEJ_OKAZJI, OKAZJA_INNA, OKAZJE_IMPREZ } from "@/content/okazje";
 import { dodajImpreze } from "@/lib/akcje/imprezy";
 import type { ImprezaWPanelu } from "@/lib/db/queries/imprezy";
 import { STAN_POCZATKOWY } from "@/lib/formularze";
@@ -180,7 +180,7 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
               className={KLASA_POLA}
             >
               <option value="">Wybierz okazję</option>
-              {OKAZJE.map((o) => (
+              {OKAZJE_IMPREZ.map((o) => (
                 <option key={o.slug} value={o.slug}>
                   {o.nazwa}
                 </option>
@@ -203,7 +203,7 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
                 maxLength={MAKS_ZNAKOW_INNEJ_OKAZJI}
                 value={innaOkazja}
                 onChange={(e) => setInnaOkazja(e.currentTarget.value)}
-                placeholder="np. wieczór jazzowy, turniej skata"
+                placeholder="np. bal karnawałowy, walentynki, wieczór jazzowy"
                 aria-invalid={maBlad(stan, "innaOkazja")}
                 aria-describedby={maBlad(stan, "innaOkazja") ? idBledu("innaOkazja") : undefined}
                 className={KLASA_POLA}
@@ -329,7 +329,7 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
           <div className="flex flex-col gap-3">
             <PytaniaPomocnicze
               tytul="Pytania pomocnicze do opisu imprezy (opcjonalnie)"
-              opis="Zaznacz, co goście dostają w cenie — dopisze się do opisu."
+              opis="Zaznacz, co goście dostają w cenie. Wybrane punkty dopiszą się do opisu."
               pytania={PYTANIA_IMPREZY}
               onDopisz={(linia) =>
                 setOpis((prev) => (prev.trim() ? `${prev.trim()}\n• ${linia}` : `• ${linia}`))

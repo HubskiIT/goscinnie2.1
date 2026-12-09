@@ -18,6 +18,7 @@ import { bids, requests } from "@/lib/db/schema/gielda";
 import { companies, eventTypes } from "@/lib/db/schema/katalog";
 import { moderationSubmissions } from "@/lib/db/schema/moderacja";
 import { users } from "@/lib/db/schema/tozsamosc";
+import { ocenZlecenieDoAutoAkceptacji } from "@/lib/moderacja-zlecen";
 import {
   mozeDodacZlecenie,
   type PowodOdmowy,
@@ -454,31 +455,27 @@ export type DaneNowegoZlecenia = {
  * 3. **daty wygaśnięcia** — liczy ją baza. Wszystkie odczyty porównują
  *    z `now()` bazy, więc policzenie tego w Node wprowadziłoby drugi zegar.
  */
+export type UtworzoneZlecenie = {
+  id: string;
+  zaakceptowane: boolean;
+  autorEmail: string;
+  nazwaOkazji: string;
+  miejscowoscNazwa: string;
+};
+
+const MAKS_AUTO_ZLECEN_NA_DOBE = 3;
+
 export async function utworzZlecenie(
   widz: Widz,
   dane: DaneNowegoZlecenia,
-): Promise<{ ok: true; dane: { id: string } } | { ok: false; powod: OdmowaZlecenia }> {
+): Promise<{ ok: true; dane: UtworzoneZlecenie } | { ok: false; powod: OdmowaZlecenia }> {
   const rozstrzygniecie = mozeDodacZlecenie(widz);
   if (!rozstrzygniecie.wolno) return { ok: false, powod: rozstrzygniecie.powod };
 
-  /*
-   * Zawężenie typu: TypeScript nie wie, że `mozeDodacZlecenie` odrzuciło już
-   * anonima, a `widz.userId` istnieje dopiero po tym warunku.
-   *
-   * Przy okazji jest to siatka pod regułą uprawnień i to sprawdzone, nie
-   * deklarowane: po przepuszczeniu anonima w `mozeDodacZlecenie` test
-   * „anonim dostaje odmowę i nie powstaje żaden wiersz” dalej przechodzi,
-   * bo zatrzymuje go ten warunek.
-   *
-   * Czego ta linia NIE jest: samodzielnie sprawdzalną barierą. Zdjęta sama,
-   * przy działającej regule uprawnień, jest nieosiągalna i żaden test tego
-   * nie zauważy. Nie dopisuj tu więcej takich warunków w przekonaniu, że
-   * każdy coś chroni.
-   */
   if (widz.rodzaj === "anonim") return { ok: false, powod: "brak-dostepu" };
 
   const [okazja] = await db
-    .select({ id: eventTypes.id })
+    .select({ id: eventTypes.id, nazwa: eventTypes.name })
     .from(eventTypes)
     .where(eq(eventTypes.slug, dane.okazja))
     .limit(1);
@@ -486,41 +483,51 @@ export async function utworzZlecenie(
   // Okazja spoza słownika to odmowa, nie zlecenie z przypadkową okazją.
   if (!okazja) return { ok: false, powod: "nieznana-okazja" };
 
-  /*
-   * Druga bariera pod regułą „własna nazwa dokładnie przy okazji `inna`”.
-   *
-   * Pierwsza stoi w Zodzie na granicy formularza. Ta stoi tutaj, bo to
-   * jedyna ścieżka zapisu do `requests` i jedyne miejsce, przez które
-   * przechodzą też wywołania spoza formularza: API, import, przyszła
-   * akcja wystawiania zlecenia z panelu. Warunku nie da się zapisać jako
-   * CHECK w bazie, bo sięga przez klucz obcy do `event_types`, więc bez
-   * tej linii schemat przyjąłby zlecenie z dwiema nazwami okazji naraz.
-   *
-   * Obie bariery sprawdza osobny test: każda ma przypadek, który pada po
-   * zdjęciu wyłącznie jej.
-   */
   const wlasnaNazwa = dane.innaOkazja?.trim() || null;
   if ((dane.okazja === OKAZJA_INNA.slug) !== (wlasnaNazwa !== null)) {
     return { ok: false, powod: "niezgodna-wlasna-okazja" };
   }
 
   const [miejscowosc] = await db
-    .select({ id: cities.id, maPunkt: sql<boolean>`${cities.point} is not null` })
+    .select({
+      id: cities.id,
+      nazwa: cities.name,
+      maPunkt: sql<boolean>`${cities.point} is not null`,
+    })
     .from(cities)
     .where(eq(cities.id, dane.cityId))
     .limit(1);
 
   if (!miejscowosc) return { ok: false, powod: "brak-dostepu" };
 
-  /*
-   * 533 miejscowości z PRNG nie mają współrzędnych. Zlecenia bez punktu nie
-   * znajdzie żadne wyszukiwanie po promieniu, a punkt zerowy wysyła je na
-   * Zatokę Gwinejską i do wyników każdego promienia liczonego od zera.
-   * To samo uzasadnienie co przy lokalizacji firmy w kreatorze.
-   */
   if (!miejscowosc.maPunkt) return { ok: false, powod: "miejscowosc-bez-wspolrzednych" };
 
-  const [wstawione] = await db.transaction(async (tx) => {
+  const [autor] = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, widz.userId))
+    .limit(1);
+
+  const ocena = ocenZlecenieDoAutoAkceptacji({
+    opis: dane.opis,
+    innaOkazja: wlasnaNazwa,
+    liczbaOsob: dane.liczbaOsob,
+  });
+
+  const wynikTransakcji = await db.transaction(async (tx) => {
+    const [licznikOstatniejDoby] = await tx
+      .select({ ile: count() })
+      .from(requests)
+      .where(
+        and(
+          eq(requests.authorUserId, widz.userId),
+          sql`${requests.createdAt} > now() - interval '24 hours'`,
+        ),
+      );
+
+    const zaakceptowane =
+      ocena.autoAkceptacja && (licznikOstatniejDoby?.ile ?? 0) < MAKS_AUTO_ZLECEN_NA_DOBE;
+
     const wiersze = await tx
       .insert(requests)
       .values({
@@ -534,10 +541,6 @@ export async function utworzZlecenie(
         description: dane.opis,
         budgetMin: dane.budzetMin,
         budgetMax: dane.budzetMax,
-        /*
-         * Dwa warunki naraz: zlecenie nie wisi dłużej niż miesiąc i nie wisi
-         * po dacie wydarzenia. `least` bierze wcześniejszy z nich.
-         */
         expiresAt: sql`least(
           (${dane.dataWydarzenia}::date + interval '1 day')::timestamptz,
           now() + make_interval(days => ${WAZNOSC_ZLECENIA_DNI})
@@ -548,27 +551,29 @@ export async function utworzZlecenie(
     const nowe = wiersze[0];
     if (!nowe) throw new Error("utworzZlecenie: zapis nie zwrócił wiersza.");
 
-    /*
-     * ZGŁOSZENIE DO MODERACJI W TEJ SAMEJ TRANSAKCJI CO ZAPIS.
-     *
-     * Przy imprezie zgłoszenie idzie osobno, bo impreza bez zgłoszenia
-     * jest po prostu niewidoczna i lokal ma ją u siebie. Tu jest inaczej:
-     * zlecenie bez zgłoszenia nie trafi do żadnej firmy i nie ma ekranu,
-     * z którego dałoby się je zgłosić ponownie, więc klient czekałby
-     * na oferty, które nigdy nie przyjdą, nie wiedząc dlaczego.
-     * Albo powstaje jedno i drugie, albo nic.
-     */
     await tx
       .insert(moderationSubmissions)
-      .values({ subjectKind: "request", subjectId: nowe.id })
+      .values({
+        subjectKind: "request",
+        subjectId: nowe.id,
+        status: zaakceptowane ? "approved" : "pending",
+        decidedAt: zaakceptowane ? new Date() : null,
+      })
       .onConflictDoNothing();
 
-    return [nowe];
+    return { id: nowe.id, zaakceptowane };
   });
 
-  if (!wstawione) return { ok: false, powod: "brak-dostepu" };
-
-  return { ok: true, dane: { id: wstawione.id } };
+  return {
+    ok: true,
+    dane: {
+      id: wynikTransakcji.id,
+      zaakceptowane: wynikTransakcji.zaakceptowane,
+      autorEmail: autor?.email ?? "",
+      nazwaOkazji: wlasnaNazwa ?? okazja.nazwa,
+      miejscowoscNazwa: miejscowosc.nazwa,
+    },
+  };
 }
 
 /**
@@ -649,4 +654,114 @@ export async function pobierzOdbiorcowPowiadomieniaOZleceniu(
     .limit(20);
 
   return [...new Set(firmy.map((f) => f.email))];
+}
+
+export type DopasowanieZleceniaDlaFirm = {
+  emails: string[];
+  okazja: string;
+  liczbaOsob: number;
+  dataWydarzenia: string;
+  okolica: string;
+};
+
+/**
+ * Szuka aktywnych firm pasujących do zaakceptowanego zlecenia po promieniu
+ * PostGIS (domyślnie 35 km) i pojemności (`capacity_max >= guests`).
+ */
+export async function pobierzDopasowaneFirmyDoZlecenia(
+  widz: Widz,
+  requestId: string,
+  promienKm = 35,
+): Promise<DopasowanieZleceniaDlaFirm | null> {
+  upewnijSieZeGalazUprawnienIstnieje(widz, "pobierzDopasowaneFirmyDoZlecenia");
+  if (widz.rodzaj === "anonim") return null;
+
+  const [zlecenie] = await db
+    .select({
+      id: requests.id,
+      okazja: sql<string>`coalesce(${requests.customEventName}, ${eventTypes.name})`,
+      liczbaOsob: requests.guests,
+      dataWydarzenia: requests.eventDate,
+      powiat: cities.powiat,
+      miasto: cities.name,
+    })
+    .from(requests)
+    .innerJoin(eventTypes, eq(eventTypes.id, requests.eventTypeId))
+    .innerJoin(cities, eq(cities.id, requests.cityId))
+    .where(eq(requests.id, requestId))
+    .limit(1);
+
+  if (!zlecenie) return null;
+
+  const metry = Math.max(5, promienKm) * 1000;
+
+  const firmy = await db
+    .select({ email: users.email })
+    .from(companies)
+    .innerJoin(cities, eq(cities.id, companies.cityId))
+    .innerJoin(users, eq(users.id, companies.ownerUserId))
+    .where(
+      and(
+        eq(companies.status, "active"),
+        sql`(${companies.capacityMax} is null or ${companies.capacityMax} >= ${zlecenie.liczbaOsob})`,
+        sql`(
+          (${companies.point} is not null and ST_DWithin(${companies.point}, (select ${requests.point} from ${requests} where ${requests.id} = ${requestId}), ${metry}))
+          or (${companies.point} is null and ${cities.powiat} = ${zlecenie.powiat})
+        )`,
+      ),
+    )
+    .limit(30);
+
+  return {
+    emails: [...new Set(firmy.map((f) => f.email))],
+    okazja: zlecenie.okazja,
+    liczbaOsob: zlecenie.liczbaOsob,
+    dataWydarzenia: zlecenie.dataWydarzenia,
+    okolica: `${zlecenie.miasto}, pow. ${zlecenie.powiat}`,
+  };
+}
+
+/**
+ * Dopasowuje miejscowość z parametru adresu (slug albo nazwa wpisana w wyszukiwarce)
+ * do rekordu `cities` ze współrzędnymi, aby formularz `/dodaj-zlecenie` mógł
+ * automatycznie podstawić `cityId` i nazwę bez ponownego wybierania z listy.
+ */
+export async function znajdzMiejscowoscDoZlecenia(
+  widz: Widz,
+  fraza: string,
+): Promise<{ id: string; nazwa: string } | null> {
+  upewnijSieZeGalazUprawnienIstnieje(widz, "znajdzMiejscowoscDoZlecenia");
+
+  const szukana = fraza.trim();
+  if (szukana.length < 2) return null;
+
+  const poSlugu = await db
+    .select({ id: cities.id, nazwa: cities.name })
+    .from(cities)
+    .where(and(eq(cities.slug, szukana.toLowerCase()), sql`${cities.point} is not null`))
+    .limit(1);
+
+  if (poSlugu[0]) return poSlugu[0];
+
+  const nazwaBezZnakow = sql`translate(lower(${cities.name}), 'ąćęłńóśźż', 'acelnoszz')`;
+  const frazaBezZnakow = sql`translate(lower(${szukana}), 'ąćęłńóśźż', 'acelnoszz')`;
+
+  const [najlepsza] = await db
+    .select({ id: cities.id, nazwa: cities.name })
+    .from(cities)
+    .where(
+      and(
+        sql`${cities.point} is not null`,
+        sql`${nazwaBezZnakow} like '%' || ${frazaBezZnakow} || '%'`,
+      ),
+    )
+    .orderBy(
+      sql`case when ${nazwaBezZnakow} = ${frazaBezZnakow} then 0 when ${nazwaBezZnakow} like ${frazaBezZnakow} || '%' then 1 else 2 end`,
+      sql`case ${cities.rodzaj} when 'miasto' then 0 when 'wieś' then 1 else 2 end`,
+      sql`length(${cities.name})`,
+      cities.name,
+    )
+    .limit(1);
+
+  return najlepsza ?? null;
 }

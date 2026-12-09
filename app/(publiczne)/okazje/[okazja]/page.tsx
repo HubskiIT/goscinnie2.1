@@ -13,7 +13,7 @@ import {
 } from "@/content/format";
 import { pobierzKategorie } from "@/content/kategorie";
 import type { Lokal } from "@/content/ogloszenia";
-import { OKAZJE, pobierzOkazje_ } from "@/content/okazje";
+import { czyOkazjaImprezyOtwartej, OKAZJE, pobierzOkazje_ } from "@/content/okazje";
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
 import {
   pobierzPubliczneAktywneTrasy,
@@ -67,7 +67,9 @@ export default async function Strona({ params }: Props) {
     const [trasy, wszystkieLokale, zapowiedziane] = await Promise.all([
       pobierzPubliczneAktywneTrasy(),
       pobierzPubliczneLokale(),
-      pobierzPubliczneImprezyWg(okazja.slug, null),
+      czyOkazjaImprezyOtwartej(okazja.slug)
+        ? pobierzPubliczneImprezyWg(okazja.slug, null)
+        : Promise.resolve([]),
     ]);
     aktywneMiasta = aktywneTrasyOkazji(trasy)
       .filter((t) => t.okazja === okazja.slug)

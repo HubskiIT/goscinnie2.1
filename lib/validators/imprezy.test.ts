@@ -150,3 +150,19 @@ describe("pole wyboru dla dorosłych", () => {
     expect(wynik.success && wynik.data.dlaDoroslych).toBe(true);
   });
 });
+
+describe("okazje dozwolone w sekcji Imprezy", () => {
+  it("przepuszcza imprezy otwarte (sylwester, andrzejki, wigilia-firmowa)", () => {
+    for (const okazja of ["sylwester", "andrzejki", "wigilia-firmowa"]) {
+      expect(sprawdz({ okazja }).success, `powinno przejść dla ${okazja}`).toBe(true);
+    }
+  });
+
+  it("odrzuca uroczystości prywatne, takie jak stypa, wesele, komunia czy chrzciny", () => {
+    for (const okazja of ["stypa", "wesele", "komunia", "chrzciny", "spotkanie-firmowe"]) {
+      const wynik = sprawdz({ okazja });
+      expect(wynik.success, `powinno odpaść dla ${okazja}`).toBe(false);
+      expect(bledyPola(wynik, "okazja")).toBe(1);
+    }
+  });
+});
