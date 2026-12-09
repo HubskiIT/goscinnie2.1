@@ -78,6 +78,12 @@ płatnościami, zdjęciami i opiniami.
    Pilnuje tego pierwszy krok `pnpm check`.
 7. **Kolory i typografia tylko z tokenów** z `docs/tokeny.md`. Nie wymyślaj wartości hex.
 8. **Kod czytelny ponad sprytny.** Ten projekt może przejąć człowiek. Konwencjonalne rozwiązanie wygrywa z eleganckim.
+9. **Naturalna polszczyzna i zero długiej pauzy (`—`).** Wszystkie treści na stronie,
+   w opisach firm, komunikatach, e-mailach i poradnikach piszemy w całości
+   poprawną polszczyzną: z polską gramatyką, odmianą, interpunkcją i spójnym
+   stylem w całym serwisie (bez zbędnych anglicyzmów i kalek językowych).
+   Nie używamy długiej pauzy (znaku `—`). Zamiast wtrąceń z pauzą dzielimy
+   wypowiedź naturalnie kropką, przecinkiem, dwukropkiem albo nawiasem.
 
 ## Reguła "co kto widzi", najważniejsza rzecz w tym projekcie
 

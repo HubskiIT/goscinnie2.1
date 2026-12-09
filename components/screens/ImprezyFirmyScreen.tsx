@@ -329,7 +329,7 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
           <div className="flex flex-col gap-3">
             <PytaniaPomocnicze
               tytul="Pytania pomocnicze do opisu imprezy (opcjonalnie)"
-              opis="Zaznacz, co goście dostają w cenie — dopisze się do opisu."
+              opis="Zaznacz, co goście dostają w cenie. Wybrane punkty dopiszą się do opisu."
               pytania={PYTANIA_IMPREZY}
               onDopisz={(linia) =>
                 setOpis((prev) => (prev.trim() ? `${prev.trim()}\n• ${linia}` : `• ${linia}`))

@@ -178,7 +178,7 @@ export function UslugodawcyScreen({
                 : "Usługodawcy na każdą okazję"}
             </h1>
             <p className="m-0 text-[16.5px] leading-[1.6] text-[#3E3344] max-w-[74ch]">
-              Wpisz czego szukasz, dobierz okazję, budżet albo zaznacz termin imprezy — jednym
+              Wpisz, czego szukasz, dobierz okazję, budżet albo zaznacz termin imprezy. Jednym
               kliknięciem przeniesiesz wybraną datę do wiadomości.
             </p>
           </div>
@@ -341,41 +341,50 @@ export function UslugodawcyScreen({
           </div>
 
           {/* Cechy uniwersalne + kontekstowe dla wybranej kategorii */}
-          <div className="px-4 py-2.5 border-t border-[#EFE5DD] bg-[#FBF7F4]/65 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-[#6A5C70] mr-1">
-              <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-              Filtry:
-            </span>
+          {(() => {
+            const widoczneCechy = dostepneCechy.filter(
+              (cecha) => wybraneCechy.includes(cecha.slug) || (licznikiCech[cecha.slug] ?? 0) > 0,
+            );
+            if (widoczneCechy.length === 0) return null;
 
-            {dostepneCechy.map((cecha) => {
-              const aktywna = wybraneCechy.includes(cecha.slug);
-              const ile = licznikiCech[cecha.slug] ?? 0;
-              const niedostepna = !aktywna && ile === 0;
+            return (
+              <div className="px-4 py-2.5 border-t border-[#EFE5DD] bg-[#FBF7F4]/65 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-[#6A5C70] mr-1">
+                  <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+                  Filtry:
+                </span>
 
-              return (
-                <button
-                  key={cecha.slug}
-                  type="button"
-                  disabled={niedostepna}
-                  onClick={() => przelaczCeche(cecha.slug)}
-                  aria-pressed={aktywna}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] border transition-colors ${
-                    aktywna
-                      ? "bg-[#241C2B] text-white border-[#241C2B] font-semibold cursor-pointer"
-                      : niedostepna
-                        ? "bg-white/60 text-[#6A5C70]/50 border-[#E2D5CA]/60 cursor-not-allowed"
-                        : "bg-white text-[#3E3344] border-[#E2D5CA] hover:border-[#241C2B] cursor-pointer"
-                  }`}
-                >
-                  {aktywna && <Check className="w-3.5 h-3.5 text-[#F0A62E]" aria-hidden="true" />}
-                  <span>{cecha.nazwa}</span>
-                  <span className={`text-[11px] ${aktywna ? "text-[#D8CFDC]" : "text-[#6A5C70]"}`}>
-                    ({ile})
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                {widoczneCechy.map((cecha) => {
+                  const aktywna = wybraneCechy.includes(cecha.slug);
+                  const ile = licznikiCech[cecha.slug] ?? 0;
+
+                  return (
+                    <button
+                      key={cecha.slug}
+                      type="button"
+                      onClick={() => przelaczCeche(cecha.slug)}
+                      aria-pressed={aktywna}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] border transition-colors cursor-pointer ${
+                        aktywna
+                          ? "bg-[#241C2B] text-white border-[#241C2B] font-semibold"
+                          : "bg-white text-[#3E3344] border-[#E2D5CA] hover:border-[#241C2B]"
+                      }`}
+                    >
+                      {aktywna && (
+                        <Check className="w-3.5 h-3.5 text-[#F0A62E]" aria-hidden="true" />
+                      )}
+                      <span>{cecha.nazwa}</span>
+                      <span
+                        className={`text-[11px] ${aktywna ? "text-[#D8CFDC]" : "text-[#6A5C70]"}`}
+                      >
+                        ({ile})
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
 
           <AnimatePresence initial={false}>
             {kategorieOtwarte && (

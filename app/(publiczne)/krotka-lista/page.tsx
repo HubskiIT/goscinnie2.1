@@ -12,7 +12,7 @@ import { odczytajKontekstZapytania } from "@/lib/kontekst-klienta";
 import { metadaneBezIndeksu } from "@/lib/metadane";
 
 export const metadata: Metadata = metadaneBezIndeksu(
-  "Krótka lista — zapytaj wybrane obiekty",
+  "Krótka lista: zapytaj wybrane obiekty",
   "Wyślij jedno zapytanie do wszystkich odłożonych lokali i usługodawców naraz.",
 );
 

@@ -156,8 +156,8 @@ export function LokaleScreen({
         <div className="grow w-full flex flex-col gap-[18px]">
           {poszerzonyPromienKm !== null && okolica !== null ? (
             <div className="rounded-[14px] border border-[#E2D5CA] bg-[#FEF4E4] px-5 py-3.5 text-[14px] leading-[1.6] text-[#3E3344]">
-              W samym wybranym zasięgu wokół <strong>{okolica}</strong> nie mamy jeszcze obiektów —
-              automatycznie poszerzyliśmy wyszukiwanie do <strong>{poszerzonyPromienKm} km</strong>,
+              W samym wybranym zasięgu wokół <strong>{okolica}</strong> nie mamy jeszcze obiektów.
+              Automatycznie poszerzyliśmy wyszukiwanie do <strong>{poszerzonyPromienKm} km</strong>,
               żeby pokazać najbliższe dostępne miejsca.
             </div>
           ) : null}
@@ -166,7 +166,7 @@ export function LokaleScreen({
             <div className="m-0 rounded-[18px] border border-dashed border-[#D9CCC2] bg-white p-8 text-center text-[15px] leading-[1.7] text-[#6A5C70]">
               <p className="m-0 mb-2 text-[17px] font-semibold text-[#241C2B]">
                 {czySaFiltry(kryteria)
-                  ? "Nie znaleźliśmy obiektów dla tych filtrów — możemy zebrać oferty za Ciebie."
+                  ? "Nie znaleźliśmy obiektów dla tych filtrów, ale możemy zebrać oferty za Ciebie."
                   : "Katalog w tej okolicy właśnie rośnie."}
               </p>
               <p className="m-0 mb-5">

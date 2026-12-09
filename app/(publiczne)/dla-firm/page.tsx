@@ -6,7 +6,7 @@ import { CZYM_JESTESMY } from "@/lib/serwis";
 import { TRASY } from "@/lib/trasy";
 
 export const metadata: Metadata = metadaneStrony({
-  tytul: "Dla firm — dodaj lokal lub usługę bezpłatnie",
+  tytul: "Dla firm: dodaj lokal lub usługę bezpłatnie",
   opis: "Pozyskuj klientów na wesela, komunie, chrzciny i imprezy firmowe bez prowizji od umów. Dodanie i prowadzenie profilu jest bezpłatne.",
   sciezka: TRASY.dlaFirm,
 });
@@ -56,7 +56,7 @@ const FAQ = [
   },
   {
     q: "Co jeśli mój lokal jest już w katalogu jako wizytówka?",
-    a: "Wejdź na stronę swojego lokalu i kliknij „Przejmij ten profil” — po szybkiej weryfikacji przekażemy Ci pełny dostęp.",
+    a: "Wejdź na stronę swojego lokalu i kliknij „Przejmij ten profil”. Po szybkiej weryfikacji przekażemy Ci pełny dostęp.",
   },
 ] as const;
 

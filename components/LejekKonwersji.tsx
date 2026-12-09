@@ -37,7 +37,7 @@ export function LejekKonwersji() {
             </h2>
             <p className="m-0 text-[15px] leading-[1.6] text-[#55485A]">
               Dodaj swój profil w 3 minuty. Odbieraj zapytania od klientów i zapowiadaj imprezy
-              otwarte — 0 zł na start i 0% prowizji.
+              otwarte. 0 zł na start i 0% prowizji.
             </p>
           </div>
           <div>

@@ -10,6 +10,7 @@ import {
   wyczyscOdpowiedzZMaila,
 } from "@/lib/poczta/odpowiedzi";
 import { odpowiedzNaZapytanieDlaKlienta } from "@/lib/poczta/szablony";
+import { KONTAKT_EMAIL } from "@/lib/serwis";
 
 /**
  * Webhook odbioru poczty z Resend (`POST /api/webhooks/resend-inbound`).
@@ -53,8 +54,9 @@ function czyAdresSystemowy(email: string): boolean {
   if (email.startsWith("mailer-daemon@") || email.startsWith("postmaster@")) return true;
   const domenaInbound = process.env.RESEND_INBOUND_DOMENA?.trim().toLowerCase();
   if (domenaInbound && email.endsWith(`@${domenaInbound}`)) return true;
-  const nadawcaApp = wyciagnijCzystyAdres(process.env.MAIL_FROM);
+  const nadawcaApp = wyciagnijCzystyAdres(process.env.POCZTA_NADAWCA);
   if (nadawcaApp && email === nadawcaApp) return true;
+  if (email === KONTAKT_EMAIL.toLowerCase()) return true;
   return false;
 }
 
