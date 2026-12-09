@@ -382,6 +382,39 @@ typ, rozmiar, wymiary, WebP bez metadanych). Adres, którego nie da się pobrać
 albo który nie jest zdjęciem, jest pomijany i wypisany moderatorowi; reszta
 wpisu publikuje się normalnie.
 
+## Obszar: przejścia na stronę lokalu
+
+### `przejscia`
+
+Ile razy ktoś przeszedł z profilu w Gościnnie dalej: na stronę lokalu
+(`cel = 'strona'`), w numer telefonu, w trasę dojazdu albo na stronę imprezy.
+Kolumny: `company_id`, `event_id` (puste znaczy „z profilu lokalu”), `cel`,
+`dzien`, `ile`.
+
+**Po co to jest.** Przy przejściu na model abonamentowy argument brzmi
+„w listopadzie przysłaliśmy wam 47 osób na stronę i 6 zapytań”. Tych liczb nie
+da się policzyć wstecz, więc licznik musi ruszyć wcześniej niż cennik.
+
+**Dlaczego dzień, a nie wiersz na kliknięcie.** Bo do tego, co liczymy,
+pojedyncze kliknięcie nie jest potrzebne, a wiersz na kliknięcie kusi, żeby
+dopisać do niego adres IP, nagłówek przeglądarki i identyfikator sesji.
+Agregat dzienny nie ma gdzie tego trzymać: w tabeli nie ma ani jednej kolumny,
+z której dałoby się odtworzyć, kto kliknął. To jest własność konstrukcji,
+nie obietnica w komentarzu.
+
+**Dwa indeksy unikalne, nie jeden.** Postgres liczy każdy NULL w indeksie
+unikalnym za osobną wartość, więc jeden wspólny indeks przepuszczałby dowolnie
+wiele wierszy „z profilu lokalu” na ten sam dzień i licznik rozsypałby się
+po cichu. Stąd `przejscia_lokal_dzien_uniq` dla `event_id IS NULL`
+i `przejscia_impreza_dzien_uniq` dla pozostałych, tak samo jak przy
+`company_photos` w migracji 0012.
+
+**Czego tu brakuje.** Adres strony lokalu leży w `pozyskania.www`, a nie przy
+firmie: `companies` nie ma kolumn na adres, telefon i stronę. Firma, która
+dodała się sama przez kreator, nie ma dziś gdzie podać adresu strony, więc
+nie ma dokąd przechodzić. To jest dziura w modelu do zamknięcia osobnym
+zadaniem, nie przeoczenie w tej tabeli.
+
 ## Dostęp z zewnątrz: RLS bez polityk
 
 Od migracji 0020 każda tabela w `public` ma włączone RLS i **żadnej polityki**.

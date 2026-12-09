@@ -7,6 +7,7 @@ import { PodgladZdjec, ZdjecieDoPowiekszenia } from "@/components/PodgladZdjec";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { dataDluga, dzienTygodnia, zlote } from "@/content/format";
 import { adresZapytaniaZImprezy } from "@/lib/kontekst-klienta";
+import { wyjscie } from "@/lib/trasy";
 /**
  * Impreza i jej lokal w zakresie, jakiego potrzebuje ten ekran.
  *
@@ -38,6 +39,8 @@ export type LokalImprezy = {
   slug: string;
   nazwa: string;
   miejscowosc: string;
+  /** Czy lokal podał stronę. Bez niej nie ma dokąd przechodzić. */
+  maStrone: boolean;
   /** Doprecyzowanie położenia, gdy jest znane. Puste przy firmach z bazy. */
   dopisek: string | null;
 };
@@ -45,9 +48,11 @@ export type LokalImprezy = {
 interface ImprezaScreenProps {
   impreza: ImprezaDoPokazania;
   lokal: LokalImprezy;
+  /** Slug tej imprezy, pod licznik przejść. */
+  slug: string;
 }
 
-export function ImprezaScreen({ impreza, lokal }: ImprezaScreenProps) {
+export function ImprezaScreen({ impreza, lokal, slug }: ImprezaScreenProps) {
   const [ticketCount, setTicketCount] = useState(2);
 
   return (
@@ -211,6 +216,23 @@ export function ImprezaScreen({ impreza, lokal }: ImprezaScreenProps) {
             >
               Zapytaj o miejsca w lokalu
             </Link>
+
+            {/*
+             * Przejście na stronę organizatora stoi tu, bo karta imprezy to
+             * miejsce o najwyższej intencji w całym serwisie: ktoś czyta
+             * o konkretnym wieczorze, z datą i ceną. Pod zapytaniem, nie nad
+             * nim, z tego samego powodu co na profilu lokalu.
+             */}
+            {lokal.maStrone ? (
+              <a
+                href={wyjscie(lokal.slug, "impreza", slug)}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="block text-center text-[15px] font-semibold text-[#241C2B] bg-white border-[1.5px] border-[#241C2B] rounded-[12px] px-5 py-3 hover:bg-[#241C2B] hover:text-white transition-colors"
+              >
+                Rezerwacja u organizatora
+              </a>
+            ) : null}
 
             <p className="m-0 text-[13px] leading-[1.6] text-[#6A5C70]">
               Rezerwację potwierdza lokal, płacisz na miejscu albo przelewem do niego. Serwis nie

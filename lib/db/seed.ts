@@ -952,11 +952,29 @@ export async function zasiej(): Promise<void> {
           "Impreza, która już się odbyła. Zostaje pod swoim adresem, znika z zapowiedzi.",
         adultsOnly: false,
       },
+      /*
+       * Impreza przy lokalu, który ma adres strony. Potrzebna pod licznik
+       * przejść: przejście z karty imprezy i przejście z profilu to dwa
+       * różne wiersze, a bez imprezy przy takim lokalu nie da się tego
+       * rozróżnienia sprawdzić.
+       */
+      {
+        companyId: lokalZNoclegiem.id,
+        slug: "zasiew-impreza-z-przejsciem",
+        name: "Sylwester we Dworze",
+        eventTypeId: okazjaSylwester.id,
+        eventDate: dzien(zaMiesiac),
+        startsAt: "19:00",
+        endsAt: "23:59",
+        ticketPrice: 45000,
+        description: "Kolacja, muzyka na żywo i pokoje na miejscu dla gości z daleka.",
+        adultsOnly: true,
+      },
     ])
     .returning();
 
-  const [imprezaWidoczna, imprezaOczekujaca, imprezaPoDacie] = wstawioneImprezy;
-  if (!imprezaWidoczna || !imprezaOczekujaca || !imprezaPoDacie) {
+  const [imprezaWidoczna, imprezaOczekujaca, imprezaPoDacie, imprezaZPrzejsciem] = wstawioneImprezy;
+  if (!imprezaWidoczna || !imprezaOczekujaca || !imprezaPoDacie || !imprezaZPrzejsciem) {
     throw new Error("Zasiew: nie wstawiono kompletu imprez.");
   }
 
@@ -977,10 +995,41 @@ export async function zasiej(): Promise<void> {
     },
     {
       subjectKind: "event" as const,
+      subjectId: imprezaZPrzejsciem.id,
+      status: "approved" as const,
+      decidedAt: new Date(),
+      decidedByUserId: moderator.id,
+    },
+    {
+      subjectKind: "event" as const,
       subjectId: imprezaOczekujaca.id,
       status: "pending" as const,
     },
   ]);
+
+  /*
+   * Opublikowane pozyskanie przy lokalu z noclegiem.
+   *
+   * PO CO. Dane kontaktowe, w tym adres strony, leżą dziś wyłącznie przy
+   * pozyskaniu: `companies` nie ma kolumn na adres, telefon i stronę. Bez
+   * tego wiersza żaden lokal z zasiewu nie miałby dokąd przejść i licznik
+   * przejść nie miałby na czym stanąć. To jest też wierny obraz produkcji,
+   * gdzie adres strony mają wyłącznie wpisy z ogłoszeń.
+   */
+  await db.insert(schema.pozyskania).values({
+    status: "opublikowane" as const,
+    zrodloUrl: "https://przyklad.pl/ogloszenie/dwor-z-pokojami",
+    nazwaFirmy: "Dwór z Pokojami",
+    kategoria: "sale",
+    cityId: miastoFiltrow.id,
+    adres: "ul. Długa 1, 00-001 Przykładowo",
+    telefon: "71 100 20 30",
+    www: "https://dwor-z-pokojami.przyklad.pl",
+    opisFirmy: "Dwór z czternastoma pokojami, salą na sto osób i ogrodem.",
+    dodalUserId: moderator.id,
+    companyId: lokalZNoclegiem.id,
+    opublikowanoO: new Date(),
+  });
 
   await db.insert(schema.companyClaims).values([
     {
@@ -1296,6 +1345,10 @@ export async function zasiej(): Promise<void> {
   console.log(
     "Wnioski o przejęcie: firma-8 oczekujący, firma-11 zatwierdzony, " +
       "firma-12 odrzucony, firma-13 dwa oczekujące od różnych osób.",
+  );
+  console.log(
+    "Przejścia: /f/lokal-z-noclegiem ma adres strony z pozyskania i imprezę " +
+      "zasiew-impreza-z-przejsciem, więc /wyjscie ma dokąd prowadzić.",
   );
   console.log(
     "Filtr udogodnień: /f/lokal-z-noclegiem ma nocleg, /f/lokal-bez-noclegu jawnie go nie ma, " +

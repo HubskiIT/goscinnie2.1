@@ -6,6 +6,7 @@ export * from "./imprezy";
 export * from "./katalog";
 export * from "./moderacja";
 export * from "./pozyskania";
+export * from "./przejscia";
 export * from "./sesje";
 export * from "./szczegoly";
 export * from "./tozsamosc";
