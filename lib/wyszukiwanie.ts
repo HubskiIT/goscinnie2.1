@@ -4,24 +4,57 @@
  * a formularz działa bez JavaScriptu jako zwykły GET.
  */
 export interface KryteriaLokali {
+  okazja?: string | null;
   rodzaj: string | null;
   miejscowosc: string | null;
   promienKm: number;
   goscie: number | null;
+  cenaDoZl?: number | null;
   termin: string | null;
-  /** Filtry dodatkowe: ogród, nocleg, parking. Też w adresie. */
+  /** Klucze cech dodatkowych (np. `nocleg`, `ogrod`, `parking`). Też w adresie. */
   udogodnienia: readonly string[];
 }
 
 export const PROMIENIE_KM = [0, 10, 25, 50] as const;
+export const BUDZETY_ZA_OSOBE = [200, 300, 400, 600] as const;
 const DOMYSLNY_PROMIEN_KM = 25;
+
+export interface CechaLokalu {
+  slug: string;
+  nazwa: string;
+  grupa: "Przestrzeń i nocleg" | "Zasady i kuchnia" | "Komfort i spotkania";
+  szybka: boolean;
+}
+
+export const CECHY_LOKALU: readonly CechaLokalu[] = [
+  { slug: "nocleg", nazwa: "Nocleg na miejscu", grupa: "Przestrzeń i nocleg", szybka: true },
+  { slug: "ogrod", nazwa: "Ogród lub taras", grupa: "Przestrzeń i nocleg", szybka: true },
+  { slug: "wylacznosc", nazwa: "Sala na wyłączność", grupa: "Przestrzeń i nocleg", szybka: true },
+  { slug: "parking", nazwa: "Parking dla gości", grupa: "Zasady i kuchnia", szybka: true },
+  { slug: "wlasny-alkohol", nazwa: "Własny alkohol", grupa: "Zasady i kuchnia", szybka: true },
+  { slug: "wlasny-catering", nazwa: "Własny catering", grupa: "Zasady i kuchnia", szybka: false },
+  { slug: "klimatyzacja", nazwa: "Klimatyzacja", grupa: "Komfort i spotkania", szybka: false },
+  { slug: "dla-dzieci", nazwa: "Strefa dla dzieci", grupa: "Komfort i spotkania", szybka: false },
+  {
+    slug: "konferencje",
+    nazwa: "Zaplecze konferencyjne",
+    grupa: "Komfort i spotkania",
+    szybka: false,
+  },
+] as const;
+
+export function pobierzCecheLokalu(slug: string): CechaLokalu | undefined {
+  return CECHY_LOKALU.find((c) => c.slug === slug);
+}
 
 /** Nazwy parametrów są krótkie, bo wchodzą w adres i w linki z okazji. */
 export const PARAMETRY = {
+  okazja: "okazja",
   rodzaj: "rodzaj",
   miejscowosc: "m",
   promien: "km",
   goscie: "goscie",
+  cenaDo: "do",
   termin: "termin",
   udogodnienie: "u",
 } as const;
@@ -51,7 +84,9 @@ function wiele(wartosc: string | string[] | undefined): readonly string[] {
 
 export function odczytajKryteria(parametry: Wejscie): KryteriaLokali {
   const promien = liczba(parametry[PARAMETRY.promien]);
+  const cenaDo = liczba(parametry[PARAMETRY.cenaDo]);
   return {
+    okazja: jeden(parametry[PARAMETRY.okazja]),
     rodzaj: jeden(parametry[PARAMETRY.rodzaj]),
     miejscowosc: jeden(parametry[PARAMETRY.miejscowosc]),
     promienKm:
@@ -59,6 +94,7 @@ export function odczytajKryteria(parametry: Wejscie): KryteriaLokali {
         ? promien
         : DOMYSLNY_PROMIEN_KM,
     goscie: liczba(parametry[PARAMETRY.goscie]),
+    cenaDoZl: cenaDo !== null && cenaDo > 0 ? cenaDo : null,
     termin: jeden(parametry[PARAMETRY.termin]),
     udogodnienia: wiele(parametry[PARAMETRY.udogodnienie]),
   };
@@ -67,38 +103,46 @@ export function odczytajKryteria(parametry: Wejscie): KryteriaLokali {
 /**
  * Czy człowiek cokolwiek zawęził.
  *
- * Rozstrzyga o treści stanu pustego: „nic nie pasuje do tych filtrów" i „nie
- * ma jeszcze ani jednego wpisu" to dwie różne wiadomości i tylko jedna z nich
- * jest w danej chwili prawdziwa. Pokazanie niewłaściwej albo każe szukającemu
- * czyścić filtry, których nie ustawił, albo wmawia mu pusty katalog, gdy wpisy
- * są, tylko odfiltrowane.
- *
  * `promienKm` celowo się tu nie liczy: ma wartość domyślną, więc jest ustawiony
- * zawsze, także wtedy, gdy nikt go nie dotknął. Gdyby wchodził do tej sumy,
- * funkcja zwracałaby prawdę przy każdym wejściu na listę i drugi komunikat
- * nie pokazałby się nigdy.
+ * zawsze, także wtedy, gdy nikt go nie dotknął.
  */
 export function czySaFiltry(kryteria: KryteriaLokali): boolean {
   return (
+    (kryteria.okazja ?? null) !== null ||
     kryteria.rodzaj !== null ||
     kryteria.miejscowosc !== null ||
     kryteria.goscie !== null ||
+    (kryteria.cenaDoZl ?? null) !== null ||
     kryteria.termin !== null ||
     kryteria.udogodnienia.length > 0
   );
 }
 
-/** Buduje adres listy z przełączonym jednym udogodnieniem. Filtr to link, nie przycisk. */
-export function adresZPrzelaczonym(kryteria: KryteriaLokali, udogodnienie: string): string {
+function bazoweParametry(kryteria: KryteriaLokali): URLSearchParams {
   const parametry = new URLSearchParams();
+  if (kryteria.okazja) parametry.set(PARAMETRY.okazja, kryteria.okazja);
   if (kryteria.rodzaj !== null) parametry.set(PARAMETRY.rodzaj, kryteria.rodzaj);
   if (kryteria.miejscowosc !== null) parametry.set(PARAMETRY.miejscowosc, kryteria.miejscowosc);
   parametry.set(PARAMETRY.promien, String(kryteria.promienKm));
   if (kryteria.goscie !== null) parametry.set(PARAMETRY.goscie, String(kryteria.goscie));
+  if (kryteria.cenaDoZl) parametry.set(PARAMETRY.cenaDo, String(kryteria.cenaDoZl));
   if (kryteria.termin !== null) parametry.set(PARAMETRY.termin, kryteria.termin);
+  return parametry;
+}
+
+/** Buduje adres listy z przełączoną jedną cechą szczegółową. Filtr to link, nie przycisk. */
+export function adresZPrzelaczonym(kryteria: KryteriaLokali, udogodnienie: string): string {
+  const parametry = bazoweParametry(kryteria);
   const wybrane = kryteria.udogodnienia.includes(udogodnienie)
     ? kryteria.udogodnienia.filter((u) => u !== udogodnienie)
     : [...kryteria.udogodnienia, udogodnienie];
   for (const u of wybrane) parametry.append(PARAMETRY.udogodnienie, u);
   return `/lokale?${parametry.toString()}`;
+}
+
+/** Zwraca adres zachowujący główne pola wyszukiwarki, ale czyszczący wybrane cechy szczegółowe. */
+export function adresBezCechSzczegolowych(kryteria: KryteriaLokali): string {
+  const parametry = bazoweParametry(kryteria);
+  const query = parametry.toString();
+  return query ? `/lokale?${query}` : "/lokale";
 }

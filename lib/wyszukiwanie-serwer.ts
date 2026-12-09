@@ -5,7 +5,8 @@ import {
   podpowiedzMiejscowosci,
 } from "@/content/miejscowosci";
 import { type Lokal, pobierzLokale } from "@/content/ogloszenia";
-import type { KryteriaLokali } from "@/lib/wyszukiwanie";
+import { pobierzOkazje_ } from "@/content/okazje";
+import { CECHY_LOKALU, type KryteriaLokali } from "@/lib/wyszukiwanie";
 
 /**
  * Filtrowanie po stronie serwera. Ta część sięga po plik z miejscowościami,
@@ -14,7 +15,6 @@ import type { KryteriaLokali } from "@/lib/wyszukiwanie";
 
 const PROMIEN_ZIEMI_KM = 6371;
 
-/** Odległość po wielkim kole. Do czasu wejścia PostGIS liczymy ją tutaj. */
 function odlegloscKm(
   aSzerokosc: number,
   aDlugosc: number,
@@ -32,11 +32,6 @@ function odlegloscKm(
   return 2 * PROMIEN_ZIEMI_KM * Math.asin(Math.sqrt(a));
 }
 
-/**
- * Z adresu przychodzi albo slug (`m=wroclaw`), albo tekst wpisany w pole
- * bez JavaScriptu. W drugim przypadku bierzemy najlepszą podpowiedź,
- * zgodnie z punktem 5.3.3 planu.
- */
 export function dopasujMiejscowosc(wartosc: string | null): Miejscowosc | null {
   if (wartosc === null) return null;
   const poSlugu = pobierzMiejscowosc(wartosc);
@@ -45,6 +40,31 @@ export function dopasujMiejscowosc(wartosc: string | null): Miejscowosc | null {
     (m) => bezZnakow(m.nazwa) === bezZnakow(wartosc),
   );
   return dokladne ?? podpowiedzMiejscowosci(wartosc, 1)[0] ?? null;
+}
+
+function lokalMaCeche(lokal: Lokal, klucz: string): boolean {
+  if (lokal.cechy?.includes(klucz)) return true;
+  if (lokal.udogodnienia.includes(klucz)) return true;
+  return false;
+}
+
+function lokalPasujeDoOkazji(lokal: Lokal, slugOkazji: string): boolean {
+  if (lokal.okazje.includes(slugOkazji)) return true;
+  const okazja = pobierzOkazje_(slugOkazji);
+  if (!okazja) return true;
+  if (okazja.rodzajeLokali.includes(lokal.rodzaj)) return true;
+  if (
+    lokal.najblizszaImpreza &&
+    bezZnakow(lokal.najblizszaImpreza.okazja) === bezZnakow(okazja.nazwa)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function cenaPorownawczaGrosze(lokal: Lokal): number | null {
+  if (lokal.cenaOdGrosze !== null) return lokal.cenaOdGrosze;
+  return lokal.najblizszaImpreza?.cenaGrosze ?? null;
 }
 
 /**
@@ -56,8 +76,13 @@ export function wyszukajLokale(
   zBazy: readonly Lokal[] = [],
 ): readonly Lokal[] {
   const szukana = dopasujMiejscowosc(kryteria.miejscowosc);
+  const wybranaOkazja = kryteria.okazja ?? null;
+  const limitCenyGrosze =
+    kryteria.cenaDoZl !== null && kryteria.cenaDoZl !== undefined ? kryteria.cenaDoZl * 100 : null;
 
   return [...zBazy, ...pobierzLokale()].filter((lokal) => {
+    if (wybranaOkazja !== null && !lokalPasujeDoOkazji(lokal, wybranaOkazja)) return false;
+
     if (kryteria.rodzaj !== null && lokal.rodzaj !== kryteria.rodzaj) return false;
 
     if (kryteria.goscie !== null) {
@@ -65,9 +90,14 @@ export function wyszukajLokale(
       if (lokal.pojemnoscMin !== null && lokal.pojemnoscMin > kryteria.goscie) return false;
     }
 
+    if (limitCenyGrosze !== null) {
+      const cena = cenaPorownawczaGrosze(lokal);
+      if (cena === null || cena > limitCenyGrosze) return false;
+    }
+
     if (
       kryteria.udogodnienia.length > 0 &&
-      !kryteria.udogodnienia.every((u) => lokal.udogodnienia.includes(u))
+      !kryteria.udogodnienia.every((u) => lokalMaCeche(lokal, u))
     ) {
       return false;
     }
@@ -83,7 +113,6 @@ export function wyszukajLokale(
       szukana.szerokosc === null ||
       szukana.dlugosc === null
     ) {
-      // Brak współrzędnych po którejś stronie: nie wycinamy wpisu po cichu.
       return true;
     }
     return (
@@ -95,14 +124,6 @@ export function wyszukajLokale(
 
 const PROMIENIE_ZAPASOWE_KM = [25, 50, 100] as const;
 
-/**
- * Wyszukiwanie z automatycznym poszerzeniem promienia, gdy w wybranym
- * zasięgu wokół miejscowości nie ma jeszcze żadnego obiektu.
- *
- * Klient szukający w małej gminie z promieniem „tylko tu” albo „10 km”
- * dostaje od razu najbliższe dostępne obiekty wraz z informacją o poszerzeniu,
- * zamiast pustej strony.
- */
 export function wyszukajLokaleZPoszerzeniem(
   kryteria: KryteriaLokali,
   zBazy: readonly Lokal[] = [],
@@ -120,5 +141,32 @@ export function wyszukajLokaleZPoszerzeniem(
     }
   }
 
-  return { lokale: dokladne, poszerzonyPromienKm: null };
+  return { lokale: [], poszerzonyPromienKm: null };
+}
+
+/**
+ * Liczy, ile obiektów zostanie po włączeniu danej cechy przy obecnych
+ * pozostałych kryteriach (dzięki temu nie podsuwamy użytkownikowi martwych
+ * filtrów prowadzących do 0 wyników).
+ */
+export function policzCechyLokali(
+  kryteria: KryteriaLokali,
+  zBazy: readonly Lokal[] = [],
+  promienNadpisanyKm: number | null = null,
+): Record<string, number> {
+  const efektywneKryteria: KryteriaLokali =
+    promienNadpisanyKm !== null ? { ...kryteria, promienKm: promienNadpisanyKm } : kryteria;
+  const liczniki: Record<string, number> = {};
+
+  for (const cecha of CECHY_LOKALU) {
+    const wybrane = efektywneKryteria.udogodnienia.includes(cecha.slug)
+      ? efektywneKryteria.udogodnienia
+      : [...efektywneKryteria.udogodnienia, cecha.slug];
+    liczniki[cecha.slug] = wyszukajLokale(
+      { ...efektywneKryteria, udogodnienia: wybrane },
+      zBazy,
+    ).length;
+  }
+
+  return liczniki;
 }

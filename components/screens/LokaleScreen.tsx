@@ -4,6 +4,7 @@ import { ArrowRight, Bookmark, Check, ExternalLink, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo } from "react";
 import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
+import { PasekFiltrowLokali } from "@/components/PasekFiltrowLokali";
 import { WyszukiwarkaLokali } from "@/components/WyszukiwarkaLokali";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { cenaNaKarcie, odmiana, zajawka } from "@/content/format";
@@ -22,6 +23,7 @@ interface LokaleScreenProps {
   /** Adres kolejnej porcji albo `null`, gdy pokazujemy już wszystko. */
   adresWiecej: string | null;
   kryteria: KryteriaLokali;
+  licznikiCech?: Record<string, number>;
   /** Promień automatycznie poszerzony, gdy w pierwotnym zasięgu było 0 obiektów. */
   poszerzonyPromienKm?: number | null;
   /**
@@ -38,6 +40,7 @@ export function LokaleScreen({
   wszystkich,
   adresWiecej,
   kryteria,
+  licznikiCech = {},
   poszerzonyPromienKm = null,
   okolica,
 }: LokaleScreenProps) {
@@ -145,6 +148,7 @@ export function LokaleScreen({
       {/* Filter Bar */}
       <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pt-6">
         <WyszukiwarkaLokali kryteria={kryteria} />
+        <PasekFiltrowLokali kryteria={kryteria} licznikiCech={licznikiCech} />
       </section>
 
       {/* Main Listing + Aside */}
