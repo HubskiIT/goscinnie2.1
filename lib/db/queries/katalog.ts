@@ -25,6 +25,7 @@ import { cities } from "@/lib/db/schema/geografia";
 import { categories, companies, companyCategories, companyMembers } from "@/lib/db/schema/katalog";
 import { moderationSubmissions } from "@/lib/db/schema/moderacja";
 import { pozyskania } from "@/lib/db/schema/pozyskania";
+import { venueDetails } from "@/lib/db/schema/szczegoly";
 import { upewnijSieZeGalazUprawnienIstnieje, type Widz } from "@/lib/permissions";
 import { domena, opisBezDopisku } from "@/lib/pozyskania/opis";
 import { adresZdjecia } from "@/lib/zdjecia/skladowanie";
@@ -73,6 +74,23 @@ export type FirmaWKatalogu = {
    * `null`, gdy lokal nie ma żadnej przyszłej imprezy.
    */
   najblizszaImpreza: NajblizszaImpreza | null;
+  szczegolyLokalu?: SzczegolyLokaluKatalogu | null;
+};
+
+export type SzczegolyLokaluKatalogu = {
+  miejscPrzyStolach: number | null;
+  miejscNaStojaco: number | null;
+  minimumGosci: number | null;
+  wylacznosc: boolean | null;
+  kuchnia: "wlasna" | "obcy-catering" | "tylko-nasz" | null;
+  alkohol: "nie" | "tak-bez-oplaty" | "tak-z-korkowym" | null;
+  parking: "brak" | "bezplatny" | "platny" | "uliczny" | null;
+  nocleg: "brak" | "na-miejscu" | "w-poblizu" | null;
+  teren: "brak" | "ogrod" | "taras" | "plener" | null;
+  dlaDzieci: "brak" | "kacik" | "plac-zabaw" | null;
+  klimatyzacja: boolean | null;
+  wejscieBezSchodow: boolean | null;
+  winda: boolean | null;
 };
 
 export type NajblizszaImpreza = {
@@ -195,6 +213,19 @@ const KOLUMNY = {
     order by e.event_date asc, e.ticket_price is null, e.starts_at asc
     limit 1
   )`,
+  vdMiejscPrzyStolach: venueDetails.seatsSeated,
+  vdMiejscNaStojaco: venueDetails.seatsStanding,
+  vdMinimumGosci: venueDetails.minGuests,
+  vdWylacznosc: venueDetails.exclusive,
+  vdKuchnia: venueDetails.kitchen,
+  vdAlkohol: venueDetails.alcohol,
+  vdParking: venueDetails.parking,
+  vdNocleg: venueDetails.lodging,
+  vdTeren: venueDetails.outdoor,
+  vdDlaDzieci: venueDetails.kids,
+  vdKlimatyzacja: venueDetails.airConditioning,
+  vdWejscieBezSchodow: venueDetails.stepFreeEntrance,
+  vdWinda: venueDetails.elevator,
 };
 
 type Wiersz = {
@@ -214,6 +245,19 @@ type Wiersz = {
   dlugosc: number | null;
   sciezkaGlownegoZdjecia: string | null;
   najblizszaImprezaJson: string | null;
+  vdMiejscPrzyStolach: number | null;
+  vdMiejscNaStojaco: number | null;
+  vdMinimumGosci: number | null;
+  vdWylacznosc: boolean | null;
+  vdKuchnia: "wlasna" | "obcy-catering" | "tylko-nasz" | null;
+  vdAlkohol: "nie" | "tak-bez-oplaty" | "tak-z-korkowym" | null;
+  vdParking: "brak" | "bezplatny" | "platny" | "uliczny" | null;
+  vdNocleg: "brak" | "na-miejscu" | "w-poblizu" | null;
+  vdTeren: "brak" | "ogrod" | "taras" | "plener" | null;
+  vdDlaDzieci: "brak" | "kacik" | "plac-zabaw" | null;
+  vdKlimatyzacja: boolean | null;
+  vdWejscieBezSchodow: boolean | null;
+  vdWinda: boolean | null;
 };
 
 const najblizszaImprezaSchemat = z.object({
@@ -258,6 +302,21 @@ function doFirmy(
     galeria,
     kontakt,
     najblizszaImpreza: najblizszaImprezaZJson(w.najblizszaImprezaJson),
+    szczegolyLokalu: {
+      miejscPrzyStolach: w.vdMiejscPrzyStolach,
+      miejscNaStojaco: w.vdMiejscNaStojaco,
+      minimumGosci: w.vdMinimumGosci,
+      wylacznosc: w.vdWylacznosc,
+      kuchnia: w.vdKuchnia,
+      alkohol: w.vdAlkohol,
+      parking: w.vdParking,
+      nocleg: w.vdNocleg,
+      teren: w.vdTeren,
+      dlaDzieci: w.vdDlaDzieci,
+      klimatyzacja: w.vdKlimatyzacja,
+      wejscieBezSchodow: w.vdWejscieBezSchodow,
+      winda: w.vdWinda,
+    },
   };
 }
 
@@ -284,6 +343,7 @@ export async function pobierzFirmyKatalogu(
       and(eq(companyCategories.companyId, companies.id), isNull(companyCategories.archivedAt)),
     )
     .innerJoin(categories, eq(categories.id, companyCategories.categoryId))
+    .leftJoin(venueDetails, eq(venueDetails.companyId, companies.id))
     .where(and(jestWKatalogu(), inArray(categories.slug, [...slugiKategorii])))
     /*
      * Najpierw wpisy, które mają co pokazać: zdjęcie i cenę (własną albo
@@ -406,6 +466,7 @@ export async function pobierzFirmeKatalogu(
       and(eq(companyCategories.companyId, companies.id), isNull(companyCategories.archivedAt)),
     )
     .innerJoin(categories, eq(categories.id, companyCategories.categoryId))
+    .leftJoin(venueDetails, eq(venueDetails.companyId, companies.id))
     .where(and(jestWKatalogu(), eq(companies.slug, slug)))
     .limit(1);
 

@@ -50,6 +50,8 @@ export interface Lokal {
   pojemnoscMax: number | null;
   opis: string;
   udogodnienia: readonly string[];
+  /** Klucze cech do filtrowania na /lokale (np. „nocleg", „ogrod", „parking"). */
+  cechy?: readonly string[];
   /** Okazje, które lokal przyjmuje. Firma zaznacza je sama w kreatorze. */
   okazje: readonly string[];
   /**
