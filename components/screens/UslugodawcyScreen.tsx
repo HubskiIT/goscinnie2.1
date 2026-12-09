@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ChevronDown, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, LayoutGrid, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -35,6 +35,9 @@ export function UslugodawcyScreen({
 
   const kategorie = pobierzKategorie();
   const aktywnaKategoria = slugKategorii ? pobierzKategorie_(slugKategorii) : undefined;
+  const aktywnaPozaSzybkimi =
+    aktywnaKategoria !== undefined &&
+    !(SZYBKIE_KATEGORIE as readonly string[]).includes(aktywnaKategoria.slug);
 
   const filteredProviders = useMemo(() => {
     const fraza = searchInput.trim().toLowerCase();
@@ -82,7 +85,9 @@ export function UslugodawcyScreen({
       <section className="shrink-0 px-6 sm:px-10 lg:px-[130px] pt-10 pb-4">
         <h1 className="m-0 mb-3.5 font-fraunces font-normal text-[36px] sm:text-[46px] md:text-[50px] tracking-tight leading-[1.12]">
           {aktywnaKategoria
-            ? `${aktywnaKategoria.nazwa} na uroczystości`
+            ? aktywnaKategoria.slug === "inne"
+              ? "Inne usługi na uroczystości"
+              : `${aktywnaKategoria.nazwa} na uroczystości`
             : "Usługodawcy na każdą okazję"}
         </h1>
         <p className="m-0 mb-7 text-[17px] leading-[1.6] text-[#3E3344] max-w-[76ch]">
@@ -143,75 +148,75 @@ export function UslugodawcyScreen({
 
         {/* Rozwijany pasek kategorii */}
         <div className="mt-4 border border-[#E2D5CA] rounded-[16px] bg-white shadow-xs overflow-hidden">
-          <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setKategorieOtwarte((otwarte) => !otwarte)}
-                aria-expanded={kategorieOtwarte}
-                aria-controls="pasek-kategorii-strony"
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-[14px] font-semibold border transition-colors cursor-pointer ${
-                  kategorieOtwarte
-                    ? "bg-[#241C2B] text-white border-[#241C2B]"
-                    : "bg-[#F2E9E2] text-[#241C2B] border-[#E2D5CA] hover:border-[#241C2B]"
-                }`}
-              >
-                <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
-                <span>
-                  {aktywnaKategoria ? `Kategoria: ${aktywnaKategoria.nazwa}` : "Kategorie (15)"}
-                </span>
-                <ChevronDown
-                  className={`w-4 h-4 transition-transform duration-200 ${
-                    kategorieOtwarte ? "rotate-180" : ""
-                  }`}
-                  aria-hidden="true"
-                />
-              </button>
-
               <Link
                 href={TRASY.uslugodawcy}
                 aria-current={slugKategorii === undefined ? "page" : undefined}
                 className={`px-3.5 py-2 rounded-full text-[13.5px] transition-colors border ${
                   slugKategorii === undefined
-                    ? "font-semibold text-[#241C2B] bg-white border-[#241C2B]"
+                    ? "font-semibold text-white bg-[#241C2B] border-[#241C2B]"
                     : "text-[#6A5C70] bg-[#FBF7F4] border-[#E2D5CA] hover:border-[#241C2B] hover:text-[#241C2B]"
                 }`}
               >
                 Wszystkie
               </Link>
 
-              <div className="hidden md:flex items-center gap-2">
-                {SZYBKIE_KATEGORIE.map((slug) => {
-                  const kat = pobierzKategorie_(slug);
-                  if (!kat) return null;
-                  const aktywna = slugKategorii === kat.slug;
-                  return (
-                    <Link
-                      key={kat.slug}
-                      href={
-                        aktywna ? TRASY.uslugodawcy : `${TRASY.uslugodawcy}?kategoria=${kat.slug}`
-                      }
-                      aria-current={aktywna ? "page" : undefined}
-                      className={`px-3.5 py-2 rounded-full text-[13.5px] transition-colors border ${
-                        aktywna
-                          ? "font-semibold text-white bg-[#241C2B] border-[#241C2B]"
-                          : "text-[#3E3344] bg-[#FBF7F4] border-[#E2D5CA] hover:border-[#241C2B] hover:text-[#241C2B]"
-                      }`}
-                    >
-                      {kat.nazwa}
-                    </Link>
-                  );
-                })}
-              </div>
+              {SZYBKIE_KATEGORIE.map((slug) => {
+                const kat = pobierzKategorie_(slug);
+                if (!kat) return null;
+                const aktywna = slugKategorii === kat.slug;
+                return (
+                  <Link
+                    key={kat.slug}
+                    href={
+                      aktywna ? TRASY.uslugodawcy : `${TRASY.uslugodawcy}?kategoria=${kat.slug}`
+                    }
+                    aria-current={aktywna ? "page" : undefined}
+                    className={`hidden sm:inline-flex items-center px-3.5 py-2 rounded-full text-[13.5px] transition-colors border ${
+                      aktywna
+                        ? "font-semibold text-white bg-[#241C2B] border-[#241C2B]"
+                        : "text-[#3E3344] bg-[#FBF7F4] border-[#E2D5CA] hover:border-[#241C2B] hover:text-[#241C2B]"
+                    }`}
+                  >
+                    {kat.nazwa}
+                  </Link>
+                );
+              })}
+
+              {aktywnaPozaSzybkimi && aktywnaKategoria && (
+                <Link
+                  href={TRASY.uslugodawcy}
+                  aria-current="page"
+                  title="Kliknij, aby wyczyścić kategorię"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13.5px] font-semibold text-white bg-[#241C2B] border border-[#241C2B] transition-colors"
+                >
+                  <span>{aktywnaKategoria.nazwa}</span>
+                  <X className="w-3.5 h-3.5 text-[#F0A62E]" aria-hidden="true" />
+                </Link>
+              )}
             </div>
 
-            <Link
-              href={TRASY.dodajZlecenie}
-              className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#8A5405] hover:text-[#241C2B] transition-colors"
+            <button
+              type="button"
+              onClick={() => setKategorieOtwarte((otwarte) => !otwarte)}
+              aria-expanded={kategorieOtwarte}
+              aria-controls="pasek-kategorii-strony"
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-[13.5px] font-semibold border transition-colors cursor-pointer ${
+                kategorieOtwarte
+                  ? "bg-[#241C2B] text-white border-[#241C2B]"
+                  : "bg-[#F2E9E2] text-[#241C2B] border-[#E2D5CA] hover:border-[#241C2B]"
+              }`}
             >
-              <span>Potrzebujesz kilku naraz? Wystaw zlecenie</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </Link>
+              <LayoutGrid className="w-4 h-4" aria-hidden="true" />
+              <span>{kategorieOtwarte ? "Zwiń listę" : "Wszystkie kategorie (15)"}</span>
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  kategorieOtwarte ? "rotate-180" : ""
+                }`}
+                aria-hidden="true"
+              />
+            </button>
           </div>
 
           <AnimatePresence initial={false}>
@@ -260,7 +265,7 @@ export function UslugodawcyScreen({
                 href="/uslugodawcy"
                 className="text-[13px] text-[#8A5405] hover:text-[#241C2B] font-semibold underline"
               >
-                Wszystkie kategorie
+                Wyczyść filtr kategorii
               </Link>
             ) : null}
             {searchInput || locationInput ? (
