@@ -9,6 +9,7 @@ export class KonsolaNadawca implements Nadawca {
   async wyslij(email: Email): Promise<void> {
     console.info("[DEV] Email wysłany:");
     console.info(`  Do: ${email.do}`);
+    if (email.replyTo) console.info(`  Reply-To: ${email.replyTo}`);
     console.info(`  Temat: ${email.temat}`);
     console.info(`  Treść:\n${email.html}`);
   }

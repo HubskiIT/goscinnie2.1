@@ -7,6 +7,7 @@
  */
 import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { rozstrzygnijOdbiorceFirm } from "@/lib/db/odbiorcy-firm";
 import type { Wynik } from "@/lib/db/queries/wynik";
 import { automationEvents } from "@/lib/db/schema/automatyzacja";
 import { cities } from "@/lib/db/schema/geografia";
@@ -58,12 +59,15 @@ export type ZapytanieBezOdpowiedzi = {
   id: string;
   imieKlienta: string;
   emailKlienta: string;
+  telefonKlienta: string | null;
   dataWydarzenia: string | null;
   liczbaOsob: number | null;
   wiadomosc: string;
   nazwaFirmy: string;
+  firmaSlug: string;
   miejscowoscFirmy: string;
   wlascicielEmail: string;
+  nieprzejetyProfil: boolean;
 };
 
 /**
@@ -79,12 +83,15 @@ export async function pobierzZapytaniaBezOdpowiedziDoEskalacji(
   const wiersze = await db
     .select({
       id: inquiries.id,
+      companyId: companies.id,
       imieKlienta: inquiries.senderName,
       emailKlienta: inquiries.senderEmail,
+      telefonKlienta: inquiries.senderPhone,
       dataWydarzenia: inquiries.eventDate,
       liczbaOsob: inquiries.guests,
       wiadomosc: inquiries.message,
       nazwaFirmy: companies.name,
+      firmaSlug: companies.slug,
       miejscowoscFirmy: cities.name,
       wlascicielEmail: users.email,
     })
@@ -106,7 +113,29 @@ export async function pobierzZapytaniaBezOdpowiedziDoEskalacji(
     )
     .limit(30);
 
-  return { ok: true, dane: wiersze };
+  const mapaOdbiorcow = await rozstrzygnijOdbiorceFirm(
+    wiersze.map((w) => ({ id: w.companyId, wlascicielEmail: w.wlascicielEmail })),
+  );
+
+  const dane: ZapytanieBezOdpowiedzi[] = wiersze.map((w) => {
+    const odbiorca = mapaOdbiorcow.get(w.companyId);
+    return {
+      id: w.id,
+      imieKlienta: w.imieKlienta,
+      emailKlienta: w.emailKlienta,
+      telefonKlienta: w.telefonKlienta,
+      dataWydarzenia: w.dataWydarzenia,
+      liczbaOsob: w.liczbaOsob,
+      wiadomosc: w.wiadomosc,
+      nazwaFirmy: w.nazwaFirmy,
+      firmaSlug: w.firmaSlug,
+      miejscowoscFirmy: w.miejscowoscFirmy,
+      wlascicielEmail: odbiorca?.email ?? w.wlascicielEmail,
+      nieprzejetyProfil: odbiorca?.nieprzejetyProfil ?? false,
+    };
+  });
+
+  return { ok: true, dane };
 }
 
 export type ZlecenieDoPoszerzenia = {

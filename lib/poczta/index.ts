@@ -8,6 +8,7 @@ export interface Email {
   do: string;
   temat: string;
   html: string;
+  replyTo?: string;
 }
 
 export interface Nadawca {

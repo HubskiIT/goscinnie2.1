@@ -29,8 +29,10 @@ import {
 import { adresDodajZlecenieZKontekstem } from "@/lib/kontekst-klienta";
 import { mozeModerowac, type Widz } from "@/lib/permissions";
 import { pobierzNadawce } from "@/lib/poczta";
+import { adresOdpowiedziNaZapytanie } from "@/lib/poczta/odpowiedzi";
 import {
   eskalacjaZapytaniaNaGieldeDlaKlienta,
+  noweZapytanieDlaNieprzejetejFirmy,
   noweZlecenieDlaFirmy,
   poszerzonoZasiegZleceniaDlaKlienta,
   przypomnienieOOfertachDlaKlienta,
@@ -94,12 +96,26 @@ export async function GET(zadanie: Request): Promise<NextResponse> {
 
       await Promise.allSettled([
         nadawca.wyslij(
-          przypomnienieOZapytaniuDlaFirmy({
-            do: zap.wlascicielEmail,
-            nazwaFirmy: zap.nazwaFirmy,
-            imieKlienta: zap.imieKlienta,
-            adresWiadomosci: `${baza}/wiadomosci`,
-          }),
+          zap.nieprzejetyProfil
+            ? noweZapytanieDlaNieprzejetejFirmy({
+                do: zap.wlascicielEmail,
+                replyTo: adresOdpowiedziNaZapytanie(zap.id),
+                zapytanieId: zap.id,
+                nazwaFirmy: zap.nazwaFirmy,
+                imieKlienta: zap.imieKlienta,
+                telefonKlienta: zap.telefonKlienta,
+                dataWydarzenia: zap.dataWydarzenia,
+                liczbaOsob: zap.liczbaOsob,
+                wiadomosc: zap.wiadomosc,
+                adresWizytowki: `${baza}/f/${zap.firmaSlug}`,
+                adresPrzejecia: `${baza}/f/${zap.firmaSlug}#przejmij`,
+              })
+            : przypomnienieOZapytaniuDlaFirmy({
+                do: zap.wlascicielEmail,
+                nazwaFirmy: zap.nazwaFirmy,
+                imieKlienta: zap.imieKlienta,
+                adresWiadomosci: `${baza}/wiadomosci`,
+              }),
         ),
         nadawca.wyslij(
           eskalacjaZapytaniaNaGieldeDlaKlienta({
