@@ -3,6 +3,7 @@ import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
 import { LejekKonwersji } from "@/components/LejekKonwersji";
 import { PasekFiltrow } from "@/components/PasekFiltrow";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
+import { ZwijaneFiltry } from "@/components/ZwijaneFiltry";
 import { CENA_U_ORGANIZATORA, odmiana, WSTEP_WOLNY } from "@/content/format";
 import { type KryteriaImprez, PARAMETRY_IMPREZ } from "@/lib/filtry";
 
@@ -53,23 +54,23 @@ export function ImprezyScreen({ imprezy, wszystkich, adresWiecej, kryteria }: Im
   return (
     <div className="w-full max-w-[1440px] mx-auto bg-[#FBF7F4] text-[#241C2B] flex flex-col min-h-screen">
       {/* Hero / Header */}
-      <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pt-11">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-10 mb-8">
+      <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pt-6 sm:pt-11">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-1 sm:gap-6 md:gap-10 sm:mb-8">
           <div>
-            <div className="text-[13px] font-bold tracking-wider uppercase text-[#3F5142] mb-3">
+            <div className="hidden sm:block text-[13px] font-bold tracking-wider uppercase text-[#3F5142] mb-3">
               Sylwester, karnawał, andrzejki
             </div>
-            <h1 className="m-0 mb-3 font-fraunces font-normal text-[36px] sm:text-[44px] md:text-[48px] tracking-tight">
+            <h1 className="m-0 mb-1 sm:mb-3 font-fraunces font-normal text-[30px] sm:text-[44px] md:text-[48px] tracking-tight">
               Imprezy, na które można po prostu przyjść
             </h1>
-            <p className="m-0 text-[17px] leading-[1.6] text-[#3E3344] max-w-[72ch]">
+            <p className="hidden sm:block m-0 text-[17px] leading-[1.6] text-[#3E3344] max-w-[72ch]">
               Andrzejki, mikołajki, sylwester, karnawał, walentynki, koncerty i kolacje tematyczne.
               Tu nie szukasz sali dla siebie, tylko kupujesz miejsce na imprezie otwartej, którą
               organizuje lokal. Serwis nie bierze prowizji od wejściówki.
             </p>
           </div>
           <div className="shrink-0 text-left md:text-right">
-            <div className="font-fraunces text-[34px] font-medium">
+            <div className="font-fraunces text-[24px] sm:text-[34px] font-medium">
               {wszystkich} {odmiana(wszystkich, "impreza", "imprezy", "imprez")}
             </div>
             <div className="text-[14px] text-[#6A5C70]">w najbliższych trzech miesiącach</div>
@@ -78,41 +79,49 @@ export function ImprezyScreen({ imprezy, wszystkich, adresWiecej, kryteria }: Im
       </section>
 
       {/* Filtry: stan w adresie, filtrowanie po stronie serwera */}
-      <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pt-[30px]">
-        <PasekFiltrow
-          adres="/imprezy"
-          pola={[
-            {
-              nazwa: PARAMETRY_IMPREZ.okazja,
-              etykieta: "Okazja",
-              rodzaj: "okazja-imprezy",
-              wartosc: kryteria.okazja ?? "",
-            },
-            {
-              nazwa: PARAMETRY_IMPREZ.miejscowosc,
-              etykieta: "Miejscowość",
-              rodzaj: "tekst",
-              wartosc: kryteria.miejscowosc ?? "",
-              podpowiedz: "np. Wrocław",
-            },
-            {
-              nazwa: PARAMETRY_IMPREZ.od,
-              etykieta: "Od",
-              rodzaj: "data",
-              wartosc: kryteria.od ?? "",
-            },
-            {
-              nazwa: PARAMETRY_IMPREZ.do,
-              etykieta: "Do",
-              rodzaj: "data",
-              wartosc: kryteria.do ?? "",
-            },
-          ]}
-        />
+      <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pt-4 sm:pt-[30px]">
+        <ZwijaneFiltry
+          ileWlaczonych={
+            [kryteria.okazja, kryteria.miejscowosc, kryteria.od, kryteria.do].filter(
+              (w) => w !== null,
+            ).length
+          }
+        >
+          <PasekFiltrow
+            adres="/imprezy"
+            pola={[
+              {
+                nazwa: PARAMETRY_IMPREZ.okazja,
+                etykieta: "Okazja",
+                rodzaj: "okazja-imprezy",
+                wartosc: kryteria.okazja ?? "",
+              },
+              {
+                nazwa: PARAMETRY_IMPREZ.miejscowosc,
+                etykieta: "Miejscowość",
+                rodzaj: "tekst",
+                wartosc: kryteria.miejscowosc ?? "",
+                podpowiedz: "np. Wrocław",
+              },
+              {
+                nazwa: PARAMETRY_IMPREZ.od,
+                etykieta: "Od",
+                rodzaj: "data",
+                wartosc: kryteria.od ?? "",
+              },
+              {
+                nazwa: PARAMETRY_IMPREZ.do,
+                etykieta: "Do",
+                rodzaj: "data",
+                wartosc: kryteria.do ?? "",
+              },
+            ]}
+          />
+        </ZwijaneFiltry>
       </section>
 
       {/* Events Grid */}
-      <section className="grow px-6 sm:px-12 md:px-[130px] pt-7">
+      <section className="grow px-6 sm:px-12 md:px-[130px] pt-5 sm:pt-7">
         {events.length === 0 ? (
           <div className="m-0 rounded-[18px] border border-dashed border-[#D9CCC2] bg-white p-8 text-center text-[15px] leading-[1.7] text-[#6A5C70]">
             <p className="m-0 mb-4">

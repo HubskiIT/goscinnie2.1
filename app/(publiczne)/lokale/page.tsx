@@ -7,7 +7,11 @@ import { adresNastepnejPorcji, odczytajIle } from "@/lib/porcje";
 import { listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
 import { TRASY, firma as trasaFirmy } from "@/lib/trasy";
 import { odczytajKryteria } from "@/lib/wyszukiwanie";
-import { policzCechyLokali, wyszukajLokaleZPoszerzeniem } from "@/lib/wyszukiwanie-serwer";
+import {
+  dopasujMiejscowosc,
+  policzCechyLokali,
+  wyszukajLokaleZPoszerzeniem,
+} from "@/lib/wyszukiwanie-serwer";
 
 export const metadata: Metadata = metadaneStrony({
   tytul: "Sale i lokale na każdą okazję",
@@ -55,6 +59,7 @@ export default async function Strona({ searchParams }: Props) {
         lokale={znalezione.slice(0, ile)}
         wszystkich={znalezione.length}
         adresWiecej={adresNastepnejPorcji(TRASY.lokale, parametry, ile, znalezione.length)}
+        maUdogodnienia={zBazy.some((l) => l.udogodnienia.length > 0)}
         kryteria={kryteria}
         licznikiCech={licznikiCech}
         poszerzonyPromienKm={poszerzonyPromienKm}
@@ -63,7 +68,11 @@ export default async function Strona({ searchParams }: Props) {
          * przyjmuje nazwę wpisaną przez człowieka, nie slug. Na stronach
          * miejskich, gdzie w adresie stoi slug, nazwę rozwija `nazwaMiejscowosci`.
          */
-        okolica={kryteria.miejscowosc}
+        okolica={
+          kryteria.miejscowosc === null
+            ? null
+            : (dopasujMiejscowosc(kryteria.miejscowosc)?.nazwa ?? kryteria.miejscowosc)
+        }
       />
     </>
   );

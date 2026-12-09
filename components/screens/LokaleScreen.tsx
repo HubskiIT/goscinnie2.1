@@ -7,6 +7,7 @@ import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
 import { PasekFiltrowLokali } from "@/components/PasekFiltrowLokali";
 import { WyszukiwarkaLokali } from "@/components/WyszukiwarkaLokali";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
+import { ZwijaneFiltry } from "@/components/ZwijaneFiltry";
 import { cenaNaKarcie, odmiana, zajawka } from "@/content/format";
 import type { Lokal } from "@/content/ogloszenia";
 import { MAKS_KROTKA_LISTA, useKrotkaLista } from "@/hooks/use-krotka-lista";
@@ -22,6 +23,11 @@ interface LokaleScreenProps {
   wszystkich: number;
   /** Adres kolejnej porcji albo `null`, gdy pokazujemy już wszystko. */
   adresWiecej: string | null;
+  /**
+   * Czy którykolwiek lokal w całym wyniku ma wpisane udogodnienia. Liczone
+   * na serwerze z pełnej listy, bo ekran dostaje tylko pierwszą porcję.
+   */
+  maUdogodnienia?: boolean;
   kryteria: KryteriaLokali;
   licznikiCech?: Record<string, number>;
   /** Promień automatycznie poszerzony, gdy w pierwotnym zasięgu było 0 obiektów. */
@@ -39,6 +45,7 @@ export function LokaleScreen({
   lokale,
   wszystkich,
   adresWiecej,
+  maUdogodnienia: _maUdogodnienia = false,
   kryteria,
   licznikiCech = {},
   poszerzonyPromienKm = null,
@@ -53,6 +60,15 @@ export function LokaleScreen({
     usun: usunZKrotkiejListy,
     wyczysc: wyczyscKrotkaListe,
   } = useKrotkaLista();
+  const ileFiltrow =
+    [
+      kryteria.okazja ?? null,
+      kryteria.rodzaj,
+      kryteria.miejscowosc,
+      kryteria.goscie,
+      kryteria.cenaDoZl ?? null,
+      kryteria.termin,
+    ].filter((w) => w !== null).length + kryteria.udogodnienia.length;
   const adresZleceniaZKontekstem = adresDodajZlecenieZKontekstem({
     miejscowosc: kryteria.miejscowosc,
     goscie: kryteria.goscie,
@@ -105,7 +121,7 @@ export function LokaleScreen({
   return (
     <div className="w-full max-w-[1440px] mx-auto bg-[#FBF7F4] text-[#241C2B] flex flex-col min-h-screen">
       {/* Breadcrumbs & Title */}
-      <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pt-10">
+      <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pt-6 sm:pt-10">
         <p className="m-0 mb-4 text-[14px] text-[#6A5C70]">
           <Link
             href="/"
@@ -117,14 +133,14 @@ export function LokaleScreen({
           {okolica === null ? null : <>&nbsp;›&nbsp; {okolica} i okolice</>}
         </p>
 
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-1 sm:gap-6 md:gap-10">
           <div>
-            <h1 className="m-0 font-fraunces font-normal text-[36px] sm:text-[44px] md:text-[48px] tracking-tight">
+            <h1 className="m-0 font-fraunces font-normal text-[30px] sm:text-[44px] md:text-[48px] tracking-tight">
               {okolica === null ? "Sale i lokale" : `Sale i lokale: ${okolica}`}
             </h1>
           </div>
           <div className="shrink-0 text-left md:text-right">
-            <div className="font-fraunces text-[34px] font-medium">
+            <div className="font-fraunces text-[24px] sm:text-[34px] font-medium">
               {wszystkich} {odmiana(wszystkich, "obiekt", "obiekty", "obiektów")}
             </div>
             {/*
@@ -146,13 +162,15 @@ export function LokaleScreen({
       </section>
 
       {/* Filter Bar */}
-      <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pt-6">
-        <WyszukiwarkaLokali kryteria={kryteria} />
-        <PasekFiltrowLokali kryteria={kryteria} licznikiCech={licznikiCech} />
+      <section className="shrink-0 px-6 sm:px-12 md:px-[130px] pt-4 sm:pt-6">
+        <ZwijaneFiltry ileWlaczonych={ileFiltrow}>
+          <WyszukiwarkaLokali kryteria={kryteria} />
+          <PasekFiltrowLokali kryteria={kryteria} licznikiCech={licznikiCech} />
+        </ZwijaneFiltry>
       </section>
 
       {/* Main Listing + Aside */}
-      <section className="grow px-6 sm:px-12 md:px-[130px] pt-[34px] pb-16 flex flex-col lg:flex-row gap-[34px] items-start">
+      <section className="grow px-6 sm:px-12 md:px-[130px] pt-5 sm:pt-[34px] pb-16 flex flex-col lg:flex-row gap-[34px] items-start">
         <div className="grow w-full flex flex-col gap-[18px]">
           {poszerzonyPromienKm !== null && okolica !== null ? (
             <div className="rounded-[14px] border border-[#E2D5CA] bg-[#FEF4E4] px-5 py-3.5 text-[14px] leading-[1.6] text-[#3E3344]">

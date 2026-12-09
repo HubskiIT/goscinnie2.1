@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
-import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
+import { KartaLokalu } from "@/components/KartaLokalu";
 import {
   CENA_U_ORGANIZATORA,
   dataDluga,
@@ -244,34 +244,7 @@ export default async function Strona({ params }: Props) {
           {doPokazania.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {doPokazania.map((lokal) => (
-                <Link
-                  key={lokal.slug}
-                  href={trasaFirmy(lokal.slug)}
-                  className="border border-[#E2D5CA] rounded-[16px] overflow-hidden bg-white flex flex-col hover:shadow-md transition-all"
-                >
-                  <ZdjecieFirmy
-                    adres={lokal.zdjecie ?? null}
-                    nazwaFirmy={lokal.nazwa}
-                    className="h-[180px] w-full"
-                  />
-                  <div className="p-5 flex flex-col gap-2 grow">
-                    <h3 className="m-0 font-fraunces font-medium text-[21px] text-[#241C2B]">
-                      {lokal.nazwa}
-                    </h3>
-                    <p className="m-0 text-[14px] text-[#6A5C70]">
-                      {lokal.miejscowosc.nazwa} · powiat {lokal.miejscowosc.powiat}
-                      {lokal.pojemnoscMax !== null ? ` · do ${lokal.pojemnoscMax} osób` : ""}
-                    </p>
-                    {lokal.cenaOdGrosze !== null ? (
-                      <div className="mt-auto pt-3 border-t border-[#EFE5DD] text-[15px]">
-                        <strong className="text-[19px] border-b-2 border-[#F0A62E]">
-                          od {zlote(lokal.cenaOdGrosze)}
-                        </strong>{" "}
-                        <span className="text-[#6A5C70]">{lokal.jednostkaCeny}</span>
-                      </div>
-                    ) : null}
-                  </div>
-                </Link>
+                <KartaLokalu key={lokal.slug} lokal={lokal} />
               ))}
             </div>
           ) : (

@@ -519,7 +519,6 @@ export function Header({
           )}
         </AnimatePresence>
       </header>
-
       <MobileSidebar
         isOpen={isMobileMenuOpen}
         onClose={() => setIsMobileMenuOpen(false)}
