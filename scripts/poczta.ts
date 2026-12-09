@@ -14,6 +14,8 @@
  * Kończy się kodem 1, gdy wysyłka jest niemożliwa, więc nadaje się na krok
  * odbioru przed wdrożeniem.
  */
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { domenaNadawcy } from "@/lib/poczta";
 import { DOMYSLNY_NADAWCA } from "@/lib/poczta/resend";
@@ -165,6 +167,6 @@ const WERDYKT: Record<OcenaPoczty["mozna"], string> = {
  * co w scripts/migrate.ts i scripts/slowniki.ts, i z tego samego powodu:
  * import w teście nie ma odpytywać Resend ani kończyć procesu.
  */
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   await main();
 }
