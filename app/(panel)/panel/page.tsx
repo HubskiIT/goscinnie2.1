@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { PanelScreen } from "@/components/screens/PanelScreen";
 import { widzZZadania } from "@/lib/auth/widz";
 import { pobierzMojeFirmy } from "@/lib/db/queries/katalog";
+import { podsumujPrzejsciaMoichFirm } from "@/lib/db/queries/przejscia";
 import { mozeModerowac } from "@/lib/permissions";
 
 export const metadata: Metadata = {
@@ -17,10 +18,18 @@ interface Props {
 export default async function Strona({ searchParams }: Props) {
   // Layout panelu przepuszcza tylko zalogowanych, więc anonima tu nie ma.
   const widz = await widzZZadania(await headers());
-  const firmy = await pobierzMojeFirmy(widz);
+  const [firmy, przejscia] = await Promise.all([
+    pobierzMojeFirmy(widz),
+    podsumujPrzejsciaMoichFirm(widz),
+  ]);
   const poPublikacji = (await searchParams).opublikowano === "1";
 
   return (
-    <PanelScreen firmy={firmy} poPublikacji={poPublikacji} moderator={mozeModerowac(widz).wolno} />
+    <PanelScreen
+      firmy={firmy}
+      przejscia={przejscia}
+      poPublikacji={poPublikacji}
+      moderator={mozeModerowac(widz).wolno}
+    />
   );
 }

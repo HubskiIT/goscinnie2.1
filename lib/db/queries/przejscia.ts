@@ -9,7 +9,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { events } from "@/lib/db/schema/imprezy";
-import { companies } from "@/lib/db/schema/katalog";
+import { companies, companyMembers } from "@/lib/db/schema/katalog";
 import { pozyskania } from "@/lib/db/schema/pozyskania";
 import { type CelPrzejscia, przejscia } from "@/lib/db/schema/przejscia";
 import { upewnijSieZeGalazUprawnienIstnieje, type Widz } from "@/lib/permissions";
@@ -156,33 +156,54 @@ export async function zapiszPrzejscie(
 export type PodsumowaniePrzejsc = { cel: CelPrzejscia; ile: number };
 
 /**
- * Ile przejść miała firma w ostatnich `dni` dniach, w rozbiciu na cele.
+ * Ile przejść miały firmy zalogowanego człowieka w ostatnich `dni` dniach,
+ * w rozbiciu na cele. Klucz mapy to slug firmy.
  *
- * Czyta to panel firmy i to jest cała sprzedaż abonamentu: liczba, którą
- * widać przed zapłaceniem za cokolwiek.
+ * TO JEST SPRZEDAŻ ABONAMENTU. Liczba widoczna, zanim ktokolwiek poprosi
+ * o pieniądze, jest mocniejszym argumentem niż cennik: „w listopadzie
+ * przysłaliśmy wam 47 osób na stronę” da się sprawdzić, a obietnica nie.
  *
- * Widzem musi być ta firma. Cudze liczby nie są publiczne: ile ruchu dostaje
- * sala obok, jest informacją handlową, a nie częścią profilu.
+ * O DOSTĘPIE ROZSTRZYGA CZŁONKOSTWO, nie `widz.companyId`. Człowiek bywa
+ * w dwóch firmach (prowadzi salę i dorabia jako fotograf), a `Widz` niesie
+ * jedną firmę naraz, więc sprawdzanie po nim pokazywałoby liczby tylko
+ * jednej z nich i wyglądałoby to na zgubione dane. Członkostwo to ta sama
+ * bariera, której używa `pobierzMojeFirmy`.
+ *
+ * Cudze liczby nie są publiczne: ile ruchu dostaje sala obok, jest
+ * informacją handlową, a nie częścią profilu. Anonim dostaje pustą mapę.
  */
-export async function podsumujPrzejscia(
+export async function podsumujPrzejsciaMoichFirm(
   widz: Widz,
-  companyId: string,
   dni = 30,
-): Promise<PodsumowaniePrzejsc[]> {
-  upewnijSieZeGalazUprawnienIstnieje(widz, "podsumujPrzejscia");
+): Promise<Map<string, PodsumowaniePrzejsc[]>> {
+  upewnijSieZeGalazUprawnienIstnieje(widz, "podsumujPrzejsciaMoichFirm");
 
-  if (widz.rodzaj !== "firma" || widz.companyId !== companyId) return [];
+  if (widz.rodzaj === "anonim") return new Map();
 
   const wiersze = await db
-    .select({ cel: przejscia.cel, ile: sql<number>`sum(${przejscia.ile})::int` })
+    .select({
+      slug: companies.slug,
+      cel: przejscia.cel,
+      ile: sql<number>`sum(${przejscia.ile})::int`,
+    })
     .from(przejscia)
-    .where(
+    .innerJoin(companies, eq(companies.id, przejscia.companyId))
+    .innerJoin(
+      companyMembers,
       and(
-        eq(przejscia.companyId, companyId),
-        sql`${przejscia.dzien} >= current_date - make_interval(days => ${dni})`,
+        eq(companyMembers.companyId, przejscia.companyId),
+        eq(companyMembers.userId, widz.userId),
       ),
     )
-    .groupBy(przejscia.cel);
+    .where(sql`${przejscia.dzien} >= current_date - make_interval(days => ${dni})`)
+    .groupBy(companies.slug, przejscia.cel);
 
-  return wiersze.map((w) => ({ cel: w.cel, ile: Number(w.ile) }));
+  const wynik = new Map<string, PodsumowaniePrzejsc[]>();
+  for (const w of wiersze) {
+    const pozycja = { cel: w.cel, ile: Number(w.ile) };
+    const lista = wynik.get(w.slug);
+    if (lista) lista.push(pozycja);
+    else wynik.set(w.slug, [pozycja]);
+  }
+  return wynik;
 }

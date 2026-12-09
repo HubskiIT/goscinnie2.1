@@ -750,7 +750,40 @@ export async function zasiej(): Promise<void> {
    * o wyniku filtru nie mogło rozstrzygnąć żadne inne kryterium.
    */
   const miastoFiltrow = miasta[0];
-  const wlascicielFiltrow = wlasciciele[0];
+  /*
+   * Osobne konto właściciela dla lokali filtrów, a nie któreś z pięciu
+   * istniejących.
+   *
+   * Wszystkich pięciu (pracownikA do pracownikE) obsługuje scenariusze
+   * abonamentu i limitów ofert, każdy ustawiony tak, żeby o wyniku
+   * rozstrzygało dokładnie jedno kryterium. Dopisanie któremukolwiek
+   * szóstej firmy z aktywnym abonamentem psuje te scenariusze po cichu:
+   * pracownikE jest właścicielem jedynej firmy bez abonamentu i na tym stoi
+   * test „402 za brak abonamentu”, bo kontekst rozwiązałby się na firmę
+   * z abonamentem. Tak właśnie ten test padł przy pierwszej próbie.
+   *
+   * Osobne konto nie ma żadnego innego członkostwa, więc lokale filtrów są
+   * jego jedynymi firmami. To jest też warunek sprawdzalności liczb
+   * w panelu: gdyby był członkiem firmy-1, test „widzi swoje, nie cudze”
+   * nie dowodziłby niczego, bo obie firmy byłyby jego.
+   */
+  const [wlascicielFiltrow] = await db
+    .insert(schema.users)
+    .values({
+      email: "wlasciciel-filtrow@przyklad.pl",
+      name: "Właściciel lokali filtrów",
+      emailVerified: true,
+      role: "company_owner" as const,
+    })
+    .returning();
+  if (wlascicielFiltrow) {
+    await db.insert(schema.accounts).values({
+      userId: wlascicielFiltrow.id,
+      accountId: wlascicielFiltrow.id,
+      providerId: "credential",
+      password: skrot,
+    });
+  }
   const kategoriaSal = kategorieWgSluga.get("sala-weselna");
   if (!miastoFiltrow || !wlascicielFiltrow || !kategoriaSal) {
     throw new Error("Zasiew: brak miasta, właściciela albo kategorii sal na lokale filtrów.");
@@ -801,6 +834,20 @@ export async function zasiej(): Promise<void> {
       planId: planSal,
       status: "active" as const,
       expiresAt: zaRok,
+    })),
+  );
+
+  /*
+   * Właściciel jest też członkiem, tak jak w kreatorze. Bez tego wiersza
+   * lokal nie pojawia się w panelu swojego właściciela i nie da się
+   * sprawdzić liczb, które ten panel pokazuje: o dostępie do nich
+   * rozstrzyga członkostwo, nie kolumna `owner_user_id`.
+   */
+  await db.insert(schema.companyMembers).values(
+    lokaleFiltrow.map((f) => ({
+      companyId: f.id,
+      userId: wlascicielFiltrow.id,
+      role: "owner" as const,
     })),
   );
 
@@ -904,6 +951,11 @@ export async function zasiej(): Promise<void> {
     planId: planSal,
     status: "active" as const,
     expiresAt: zaRok,
+  });
+  await db.insert(schema.companyMembers).values({
+    companyId: hotelZSalami.id,
+    userId: wlascicielFiltrow.id,
+    role: "owner" as const,
   });
 
   await db.insert(schema.venueSpaces).values([

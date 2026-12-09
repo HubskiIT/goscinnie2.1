@@ -1,9 +1,15 @@
 import Link from "next/link";
 import { wylogujSie } from "@/lib/akcje/logowanie";
 import type { MojaFirma } from "@/lib/db/queries/katalog";
+import type { PodsumowaniePrzejsc } from "@/lib/db/queries/przejscia";
 
 interface PanelScreenProps {
   firmy: readonly MojaFirma[];
+  /**
+   * Ile przejść dalej miała każda firma w ostatnim miesiącu, po slugu.
+   * Brak klucza znaczy zero przejść, nie brak danych.
+   */
+  przejscia?: Map<string, PodsumowaniePrzejsc[]>;
   /** Po publikacji kreator wraca tu z ?opublikowano=1. */
   poPublikacji: boolean;
   /**
@@ -28,7 +34,12 @@ const PRZYCISK_OBRYS =
  * Pokazuje prawdziwy stan z bazy: firmy tego konta i to, czy są w katalogu.
  * Statystyk, wiadomości i kalendarza tu nie ma, bo ich jeszcze nie zbieramy.
  */
-export function PanelScreen({ firmy, poPublikacji, moderator }: PanelScreenProps) {
+export function PanelScreen({
+  firmy,
+  przejscia = new Map(),
+  poPublikacji,
+  moderator,
+}: PanelScreenProps) {
   return (
     <main className="w-full max-w-[1440px] mx-auto px-6 sm:px-12 md:px-[130px] pt-12 pb-20 bg-[#FBF7F4] text-[#241C2B]">
       <h1 className="m-0 mb-8 font-fraunces font-normal text-[34px] sm:text-[42px] tracking-tight">
@@ -78,6 +89,7 @@ export function PanelScreen({ firmy, poPublikacji, moderator }: PanelScreenProps
               <p className="m-0 mb-5 text-[15px] text-[#6A5C70]">{opisStanu(firma)}</p>
 
               <StanModeracji stan={firma.stanModeracji} />
+              {firma.wKatalogu ? <RuchZProfilu pozycje={przejscia.get(firma.slug) ?? []} /> : null}
               <div className="flex flex-wrap gap-3">
                 {firma.status === "draft" ? (
                   <Link href="/rejestracja-firmy" className={PRZYCISK}>
@@ -202,4 +214,52 @@ function opisStanu(firma: MojaFirma): string {
     return "Profil jest zawieszony. Napisz do nas przez stronę kontaktu, wyjaśnimy dlaczego.";
   }
   return "Profil nie jest teraz widoczny w katalogu. Napisz do nas przez stronę kontaktu.";
+}
+
+const NAZWA_CELU: Record<string, string> = {
+  strona: "przejść na Waszą stronę",
+  telefon: "kliknięć w numer telefonu",
+  mapa: "sprawdzeń dojazdu",
+  impreza: "przejść z zapowiedzi imprezy",
+};
+
+/**
+ * Ruch, który Gościnnie wysłało do tej firmy w ostatnim miesiącu.
+ *
+ * TO JEST ARGUMENT ZA ABONAMENTEM, pokazany zanim ktokolwiek poprosi
+ * o pieniądze. Liczba, którą firma widzi za darmo, przekonuje mocniej niż
+ * cennik, bo da się ją sprawdzić u siebie w statystykach strony.
+ *
+ * Stan pusty mówi, co zrobić, a nie „brak danych”: świeżo opublikowany
+ * profil naprawdę ma zero przejść i to nie jest awaria.
+ */
+function RuchZProfilu({ pozycje }: { pozycje: readonly PodsumowaniePrzejsc[] }) {
+  const razem = pozycje.reduce((suma, p) => suma + p.ile, 0);
+
+  return (
+    <section className="mb-5 border border-[#EFE5DD] rounded-[14px] bg-[#FBF7F4] p-4">
+      <h3 className="m-0 mb-2 text-[13px] font-bold uppercase tracking-wider text-[#6A5C70]">
+        Ostatnie 30 dni
+      </h3>
+      {razem === 0 ? (
+        <p className="m-0 text-[14px] leading-[1.6] text-[#3E3344]">
+          Nikt jeszcze nie przeszedł stąd dalej. Uzupełnij profil o zdjęcia, pojemność sal i ceny:
+          wpisy z kompletem informacji dostają więcej wejść.
+        </p>
+      ) : (
+        <ul className="m-0 p-0 list-none flex flex-wrap gap-x-7 gap-y-2">
+          {pozycje.map((pozycja) => (
+            <li key={pozycja.cel}>
+              <span className="block font-fraunces text-[22px] font-medium leading-tight">
+                {pozycja.ile}
+              </span>
+              <span className="block text-[13px] text-[#6A5C70]">
+                {NAZWA_CELU[pozycja.cel] ?? pozycja.cel}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }

@@ -20,10 +20,10 @@ import { db } from "@/lib/db";
 import { pobierzImprezyLokalu } from "@/lib/db/queries/imprezy";
 import {
   pobierzAdresPrzejscia,
-  podsumujPrzejscia,
+  podsumujPrzejsciaMoichFirm,
   zapiszPrzejscie,
 } from "@/lib/db/queries/przejscia";
-import { companies } from "@/lib/db/schema/katalog";
+import { companies, companyMembers } from "@/lib/db/schema/katalog";
 import { przejscia } from "@/lib/db/schema/przejscia";
 import { NiezaimplementowanaGalazUprawnien, type Widz } from "@/lib/permissions";
 
@@ -158,29 +158,44 @@ describe("adres przejścia", () => {
 });
 
 describe("podsumowanie przejść dla panelu firmy", () => {
-  it("firma widzi własne liczby, a nie cudze", async () => {
+  it("człowiek widzi liczby swojej firmy, a nie cudzej", async () => {
     const firmaId = await idFirmy(LOKAL_Z_POZYSKANIA);
     await db.delete(przejscia).where(eq(przejscia.companyId, firmaId));
     await zapiszPrzejscie(ANONIM, { companyId: firmaId, cel: "strona" });
     await zapiszPrzejscie(ANONIM, { companyId: firmaId, cel: "strona" });
 
-    const swoje: Widz = {
+    /*
+     * Instancja pozytywna i negatywna w jednym przebiegu: ten sam człowiek
+     * jest członkiem lokalu z pozyskania i nie jest członkiem firmy-1, która
+     * też ma przejścia. Bez tego drugiego warunku „nie widzi cudzych”
+     * przechodziłoby także wtedy, gdyby funkcja nie widziała niczego.
+     */
+    const obcaFirmaId = await idFirmy("firma-1");
+    await db.delete(przejscia).where(eq(przejscia.companyId, obcaFirmaId));
+    await zapiszPrzejscie(ANONIM, { companyId: obcaFirmaId, cel: "strona" });
+
+    const [czlonek] = await db
+      .select({ userId: companyMembers.userId })
+      .from(companyMembers)
+      .where(eq(companyMembers.companyId, firmaId))
+      .limit(1);
+    if (!czlonek) throw new Error("Zasiew: lokal z pozyskania nie ma członka.");
+
+    const widz: Widz = {
       rodzaj: "firma",
-      userId: "nieistotny",
+      userId: czlonek.userId,
       companyId: firmaId,
       abonament: true,
     };
-    const podsumowanie = await podsumujPrzejscia(swoje, firmaId);
-    expect(podsumowanie).toEqual([{ cel: "strona", ile: 2 }]);
+    const podsumowanie = await podsumujPrzejsciaMoichFirm(widz);
 
-    // Ta sama firma pytana przez kogoś innego: anonim i obca firma nic nie dostają.
-    expect(await podsumujPrzejscia(ANONIM, firmaId)).toEqual([]);
-    const obca: Widz = {
-      rodzaj: "firma",
-      userId: "nieistotny",
-      companyId: await idFirmy("firma-1"),
-      abonament: true,
-    };
-    expect(await podsumujPrzejscia(obca, firmaId)).toEqual([]);
+    expect(podsumowanie.get(LOKAL_Z_POZYSKANIA)).toEqual([{ cel: "strona", ile: 2 }]);
+    expect(podsumowanie.has("firma-1")).toBe(false);
+  });
+
+  it("anonim nie dostaje żadnych liczb", async () => {
+    const firmaId = await idFirmy(LOKAL_Z_POZYSKANIA);
+    await zapiszPrzejscie(ANONIM, { companyId: firmaId, cel: "strona" });
+    expect(await podsumujPrzejsciaMoichFirm(ANONIM)).toEqual(new Map());
   });
 });
