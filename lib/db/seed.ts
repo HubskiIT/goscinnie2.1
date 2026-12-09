@@ -896,6 +896,35 @@ export async function zasiej(): Promise<void> {
   ]);
 
   /*
+   * Okazje przyjmowane przez lokale filtrów, w trzech stanach.
+   *
+   *   lokal-z-noclegiem    przyjmuje wesela (i podaje cenę od osoby)
+   *   lokal-bez-noclegu    zadeklarował okazje, ale wesela NIE przyjmuje
+   *   lokal-bez-szczegolow nie zadeklarował nic, więc nie wiadomo
+   *
+   * Środkowy wariant jest tu najważniejszy i nie da się go podrobić pustą
+   * listą: „nie przyjmujemy wesel” to zdanie, które lokal wypowiedział,
+   * a nie brak odpowiedzi. Bez niego test „obiekt bez wesel nie wychodzi
+   * w wynikach na wesele” przechodziłby także wtedy, gdyby filtr wycinał
+   * wszystko, co nie jest pierwszym lokalem.
+   */
+  const okazjaWesele = okazje.find((o) => o.slug === "wesele");
+  const okazjaStypa = okazje.find((o) => o.slug === "stypa");
+  const okazjaFirmowe = okazje.find((o) => o.slug === "event-firmowy");
+  if (!okazjaWesele || !okazjaStypa || !okazjaFirmowe) {
+    throw new Error("Zasiew: brak okazji wesele, stypa albo event firmowy.");
+  }
+
+  await db.insert(schema.companyEventTypes).values([
+    { companyId: lokalZNoclegiem.id, eventTypeId: okazjaWesele.id, cenaOd: 42000 },
+    { companyId: lokalZNoclegiem.id, eventTypeId: okazjaStypa.id, cenaOd: 9000 },
+    // Zadeklarował stypy i spotkania firmowe, wesel nie. To jest odpowiedź
+    // przecząca, nie brak odpowiedzi.
+    { companyId: lokalBezNoclegu.id, eventTypeId: okazjaStypa.id, cenaOd: 8000 },
+    { companyId: lokalBezNoclegu.id, eventTypeId: okazjaFirmowe.id },
+  ]);
+
+  /*
    * Hotel z trzema salami, czyli przypadek, dla którego powstała tabela
    * `venue_spaces`.
    *
@@ -1503,6 +1532,10 @@ export async function zasiej(): Promise<void> {
   console.log(
     "Wnioski o przejęcie: firma-8 oczekujący, firma-11 zatwierdzony, " +
       "firma-12 odrzucony, firma-13 dwa oczekujące od różnych osób.",
+  );
+  console.log(
+    "Okazje: /f/lokal-z-noclegiem przyjmuje wesela, /f/lokal-bez-noclegu jawnie nie " +
+      "(ma stypy i spotkania firmowe), /f/lokal-bez-szczegolow nie zadeklarował nic.",
   );
   console.log(
     "Sale: /f/hotel-trzy-sale ma trzy przestrzenie (450, 60 teatralnie, 24), " +

@@ -5,6 +5,8 @@
  */
 export interface KryteriaLokali {
   rodzaj: string | null;
+  /** Slug okazji ze słownika content/okazje.ts albo `null`. */
+  okazja: string | null;
   miejscowosc: string | null;
   promienKm: number;
   goscie: number | null;
@@ -19,6 +21,7 @@ const DOMYSLNY_PROMIEN_KM = 25;
 /** Nazwy parametrów są krótkie, bo wchodzą w adres i w linki z okazji. */
 export const PARAMETRY = {
   rodzaj: "rodzaj",
+  okazja: "okazja",
   miejscowosc: "m",
   promien: "km",
   goscie: "goscie",
@@ -53,6 +56,7 @@ export function odczytajKryteria(parametry: Wejscie): KryteriaLokali {
   const promien = liczba(parametry[PARAMETRY.promien]);
   return {
     rodzaj: jeden(parametry[PARAMETRY.rodzaj]),
+    okazja: jeden(parametry[PARAMETRY.okazja]),
     miejscowosc: jeden(parametry[PARAMETRY.miejscowosc]),
     promienKm:
       promien !== null && PROMIENIE_KM.includes(promien as (typeof PROMIENIE_KM)[number])
@@ -81,6 +85,7 @@ export function odczytajKryteria(parametry: Wejscie): KryteriaLokali {
 export function czySaFiltry(kryteria: KryteriaLokali): boolean {
   return (
     kryteria.rodzaj !== null ||
+    kryteria.okazja !== null ||
     kryteria.miejscowosc !== null ||
     kryteria.goscie !== null ||
     kryteria.termin !== null ||
@@ -92,6 +97,7 @@ export function czySaFiltry(kryteria: KryteriaLokali): boolean {
 export function adresZPrzelaczonym(kryteria: KryteriaLokali, udogodnienie: string): string {
   const parametry = new URLSearchParams();
   if (kryteria.rodzaj !== null) parametry.set(PARAMETRY.rodzaj, kryteria.rodzaj);
+  if (kryteria.okazja !== null) parametry.set(PARAMETRY.okazja, kryteria.okazja);
   if (kryteria.miejscowosc !== null) parametry.set(PARAMETRY.miejscowosc, kryteria.miejscowosc);
   parametry.set(PARAMETRY.promien, String(kryteria.promienKm));
   if (kryteria.goscie !== null) parametry.set(PARAMETRY.goscie, String(kryteria.goscie));

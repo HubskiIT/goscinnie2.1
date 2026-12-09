@@ -382,6 +382,29 @@ typ, rozmiar, wymiary, WebP bez metadanych). Adres, którego nie da się pobrać
 albo który nie jest zdjęciem, jest pomijany i wypisany moderatorowi; reszta
 wpisu publikuje się normalnie.
 
+## Obszar: okazje lokalu
+
+### `company_event_types`
+
+Okazje, które lokal przyjmuje, z ceną od osoby dla każdej. Klucz główny
+`(company_id, event_type_id)`, plus `cena_od` i `archived_at`.
+
+**Problem.** Tabela `event_types` istniała od początku, a powiązania lokalu
+z okazją nie było wcale. Katalog nie miał więc jak odpowiedzieć na pytanie
+„czy ten obiekt robi wesela” i odpowiadał na nie zawsze tak samo: pokazywał
+każdy lokal w wynikach dla każdej okazji. Z drugiej strony lokal nie miał
+gdzie powiedzieć „nie przyjmujemy wesel”, choć chce.
+
+**Cena przy okazji.** `companies.price_from` jest jedną liczbą na cały obiekt,
+a wesele kosztuje tam 420 zł od osoby, stypa 90 zł, a wynajem sali na
+konferencję 1200 zł za dzień. Kolumna jest nullowalna: lokal, który nie chce
+podawać ceny na okazję, zostaje przy cenie obiektu.
+
+**Trzy stany w filtrze.** Tak samo jak przy udogodnieniach: przyjmuje, jawnie
+nie przyjmuje, nie powiedział. Trzeci nie wypada z wyników, tylko schodzi pod
+nie, bo żaden wpis z pozyskań nie zadeklarował okazji i nie wolno ich przez to
+wyciąć z katalogu.
+
 ## Obszar: sale obiektu
 
 ### `venue_spaces`

@@ -33,6 +33,7 @@ export default async function Strona({ params }: Props) {
 
   const kryteria: KryteriaLokali = {
     rodzaj: rodzaj.slug,
+    okazja: null,
     miejscowosc: nazwaMiejscowosci(miejscowosc),
     promienKm: 25,
     goscie: null,

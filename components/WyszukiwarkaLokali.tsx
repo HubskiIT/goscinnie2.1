@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PoleMiejscowosci } from "@/components/PoleMiejscowosci";
+import { pobierzOkazje } from "@/content/okazje";
 import { pobierzRodzajeLokali } from "@/content/rodzaje-lokali";
 import { type KryteriaLokali, PARAMETRY, PROMIENIE_KM } from "@/lib/wyszukiwanie";
 
@@ -56,6 +57,36 @@ export function WyszukiwarkaLokali({ kryteria, wariant = "pasek" }: Wyszukiwarka
             {pobierzRodzajeLokali().map((rodzaj) => (
               <option key={rodzaj.slug} value={rodzaj.slug}>
                 {rodzaj.nazwa}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/*
+          Okazja obok rodzaju, nie w pigułkach pod paskiem.
+
+          Rodzaj lokalu i okazja to dwa pytania o to samo z dwóch stron
+          („czego szukasz” i „po co”), a człowiek zwykle zna odpowiedź tylko
+          na jedno z nich. Zepchnięcie okazji do filtrów dodatkowych znaczyło
+          w praktyce, że katalog pokazywał klub na stypę i obiekt bez wesel
+          na wesele, bo nikt tego nie zawężał.
+        */}
+        <div
+          className={`${tylkoNaSzerokim}grow flex flex-col justify-center gap-1 px-5 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]`}
+        >
+          <label className={ETYKIETA} htmlFor="szukaj-okazja">
+            Okazja
+          </label>
+          <select
+            id="szukaj-okazja"
+            name={PARAMETRY.okazja}
+            defaultValue={kryteria.okazja ?? ""}
+            className={POLE}
+          >
+            <option value="">Dowolna</option>
+            {pobierzOkazje().map((okazja) => (
+              <option key={okazja.slug} value={okazja.slug}>
+                {okazja.nazwa}
               </option>
             ))}
           </select>

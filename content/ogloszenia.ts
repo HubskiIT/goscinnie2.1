@@ -67,6 +67,12 @@ export interface Lokal {
   /** Okazje, które lokal przyjmuje. Firma zaznacza je sama w kreatorze. */
   okazje: readonly string[];
   /**
+   * Czy lokal zadeklarował okazje. `false` znaczy „nie powiedział”, nie
+   * „nie przyjmuje żadnej”, i tak samo jak przy udogodnieniach nie wyrzuca
+   * go z wyników, tylko przesuwa pod nie.
+   */
+  okazjeZnane: boolean;
+  /**
    * Publiczny adres zdjęcia z karty.
    *
    * Opcjonalne, bo przykładowe ogłoszenia z tego pliku zdjęć nie mają i nigdy

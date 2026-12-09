@@ -30,6 +30,7 @@ const BEZ_SAL = "lokal-bez-szczegolow";
 function kryteria(goscie: number | null): KryteriaLokali {
   return {
     rodzaj: null,
+    okazja: null,
     miejscowosc: null,
     promienKm: 25,
     goscie,

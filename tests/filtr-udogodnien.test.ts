@@ -48,6 +48,7 @@ async function lokaleZasiewu() {
 function kryteria(udogodnienia: readonly string[]): KryteriaLokali {
   return {
     rodzaj: null,
+    okazja: null,
     miejscowosc: null,
     promienKm: 25,
     goscie: null,

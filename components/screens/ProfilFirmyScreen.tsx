@@ -11,6 +11,7 @@ import { UdostepnijPrzycisk } from "@/components/UdostepnijPrzycisk";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { dataDluga, dzienTygodnia, zlote } from "@/content/format";
 import { pobierzKategorie_ } from "@/content/kategorie";
+import { pobierzOkazje_ } from "@/content/okazje";
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
 import type { ImprezaPubliczna } from "@/lib/db/queries/imprezy";
 import type { FirmaWKatalogu, KontaktFirmy } from "@/lib/db/queries/katalog";
@@ -209,6 +210,29 @@ export function ProfilFirmyScreen({
              * w opisie, jeśli w ogóle, i nie dało się jej z niego wyjąć.
              */}
             <SaleLokalu sale={firma.sale} />
+
+            {/*
+              Okazje, które lokal przyjmuje. Pokazujemy tylko wtedy, gdy
+              cokolwiek zadeklarował: lista „przyjmujemy wszystko”, zbudowana
+              z braku odpowiedzi, byłaby obietnicą, której nikt tu nie złożył.
+            */}
+            {firma.okazje.length > 0 ? (
+              <section className="mt-10">
+                <h2 className="m-0 mb-3 font-fraunces font-medium text-[24px]">
+                  Jakie uroczystości przyjmujemy
+                </h2>
+                <ul className="m-0 p-0 list-none flex flex-wrap gap-2">
+                  {firma.okazje.map((slug) => (
+                    <li
+                      key={slug}
+                      className="text-[14px] text-[#3F5142] bg-[#E7EDE7] rounded-[8px] px-3.5 py-1.5"
+                    >
+                      {pobierzOkazje_(slug)?.nazwa ?? slug}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
 
             {/*
             Imprezy zaraz pod opisem, przed szczegółami. Ktoś, kto trafił

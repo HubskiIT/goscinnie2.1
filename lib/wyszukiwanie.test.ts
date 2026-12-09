@@ -11,6 +11,7 @@ import { czySaFiltry, type KryteriaLokali } from "@/lib/wyszukiwanie";
 
 const BEZ_FILTROW: KryteriaLokali = {
   rodzaj: null,
+  okazja: null,
   miejscowosc: null,
   promienKm: 25,
   goscie: null,

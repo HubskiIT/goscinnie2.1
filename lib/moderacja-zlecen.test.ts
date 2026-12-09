@@ -94,6 +94,7 @@ describe("pobierzPytaniaDlaOkazji i wyszukajLokaleZPoszerzeniem", () => {
       udogodnienia: [],
       szczegolyZnane: true,
       sale: [],
+      okazjeZnane: false,
       okazje: ["wesele"],
       zdjecie: null,
     };
@@ -103,6 +104,7 @@ describe("pobierzPytaniaDlaOkazji i wyszukajLokaleZPoszerzeniem", () => {
     const wynik = wyszukajLokaleZPoszerzeniem(
       {
         rodzaj: "stodola",
+        okazja: null,
         miejscowosc: "Kobierzyce",
         promienKm: 0,
         goscie: 80,

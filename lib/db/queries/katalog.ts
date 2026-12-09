@@ -97,6 +97,13 @@ export type FirmaWKatalogu = {
    * że lokal nie opisał sal, i to jest dziś stan większości wpisów.
    */
   sale: Sala[];
+  /**
+   * Slugi okazji, które lokal przyjmuje. Pusta lista znaczy „nie powiedział”,
+   * a nie „nie przyjmuje żadnej”: rozróżnienie żyje w `okazjeZnane`.
+   */
+  okazje: string[];
+  /** Czy lokal w ogóle zadeklarował okazje. */
+  okazjeZnane: boolean;
 };
 
 export type NajblizszaImpreza = {
@@ -219,6 +226,17 @@ const KOLUMNY = {
     order by e.event_date asc, e.ticket_price is null, e.starts_at asc
     limit 1
   )`,
+  /*
+   * Okazje podzapytaniem zwracającym tablicę slugów, nie złączeniem.
+   * Złączenie zwielokrotniłoby wiersz firmy o liczbę jej okazji, a karta
+   * potrzebuje jednego wiersza na firmę.
+   */
+  slugiOkazji: sql<string[]>`coalesce((
+    select array_agg(et.slug order by et.slug)
+    from company_event_types cet
+    join event_types et on et.id = cet.event_type_id
+    where cet.company_id = ${companies.id} and cet.archived_at is null
+  ), '{}')`,
   szczegolyId: venueDetails.companyId,
   nocleg: venueDetails.lodging,
   parking: venueDetails.parking,
@@ -248,6 +266,7 @@ type Wiersz = {
   dlugosc: number | null;
   sciezkaGlownegoZdjecia: string | null;
   najblizszaImprezaJson: string | null;
+  slugiOkazji: string[];
   szczegolyId: string | null;
   nocleg: string | null;
   parking: string | null;
@@ -315,6 +334,8 @@ function doFirmy(
       stepFreeEntrance: w.wejscieBezSchodow,
     }),
     szczegolyZnane: w.szczegolyId !== null,
+    okazje: w.slugiOkazji,
+    okazjeZnane: w.slugiOkazji.length > 0,
     sale,
   };
 }

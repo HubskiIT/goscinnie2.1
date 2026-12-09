@@ -131,18 +131,33 @@ export function wyszukajLokale(
     pasujePoza(lokal, kryteria, szukana, promienKm),
   );
 
-  if (kryteria.udogodnienia.length === 0) {
+  if (kryteria.udogodnienia.length === 0 && kryteria.okazja === null) {
     return { lokale: kandydaci, bezDanych: [] };
   }
 
   const lokale: Lokal[] = [];
   const bezDanych: Lokal[] = [];
   for (const lokal of kandydaci) {
-    if (kryteria.udogodnienia.every((u) => lokal.udogodnienia.includes(u))) {
+    const maUdogodnienia = kryteria.udogodnienia.every((u) => lokal.udogodnienia.includes(u));
+    const przyjmujeOkazje = kryteria.okazja === null || lokal.okazje.includes(kryteria.okazja);
+
+    if (maUdogodnienia && przyjmujeOkazje) {
       lokale.push(lokal);
-    } else if (!lokal.szczegolyZnane) {
-      bezDanych.push(lokal);
+      continue;
     }
+
+    /*
+     * „Nie wiadomo” liczy się osobno dla każdego kryterium. Lokal, który
+     * odpowiedział na udogodnienia i nie odpowiedział na okazje, jest
+     * niewiadomy tylko w tym drugim; lokal, który jawnie nie przyjmuje
+     * wesel, nie jest niewiadomy wcale i wypada.
+     */
+    const niewiadomeUdogodnienia = !maUdogodnienia && !lokal.szczegolyZnane;
+    const niewiadomaOkazja = !przyjmujeOkazje && !lokal.okazjeZnane;
+    const odpadlZPowodu =
+      (!maUdogodnienia && !niewiadomeUdogodnienia) || (!przyjmujeOkazje && !niewiadomaOkazja);
+
+    if (!odpadlZPowodu) bezDanych.push(lokal);
   }
   return { lokale, bezDanych };
 }
