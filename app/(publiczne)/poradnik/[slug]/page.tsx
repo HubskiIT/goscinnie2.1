@@ -85,7 +85,8 @@ export default async function Strona({ params }: Props) {
       pozycja.kategoria === null ? undefined : kategorie.find((k) => k.slug === pozycja.kategoria);
     return {
       nazwa: pozycja.nazwa,
-      udzial: pozycja.udzial,
+      udzialOd: pozycja.udzialOd,
+      udzialDo: pozycja.udzialDo,
       uwaga: pozycja.uwaga,
       trasa:
         kategoria === undefined

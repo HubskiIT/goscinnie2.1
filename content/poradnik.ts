@@ -16,11 +16,20 @@
  *      nowej firmie i nikt tego nie zauważa.
  */
 
-/** Pozycja w rozbiciu kosztu. `kategoria` to slug z `content/kategorie.ts`. */
+/**
+ * Pozycja w rozbiciu kosztu. `kategoria` to slug z `content/kategorie.ts`.
+ *
+ * Udział trzymamy jako dwie liczby, nie jako napis „od 8 do 15 procent”.
+ * Napis da się wyświetlić, ale nie da się go narysować bez wyciągania z niego
+ * liczb wyrażeniem regularnym, a to psuje się przy pierwszym wpisie, który
+ * sformułuje go inaczej. Z liczb powstaje i pasek, i tekst.
+ */
 export interface PozycjaKosztu {
   nazwa: string;
   kategoria: string | null;
-  udzial: string;
+  /** Dolna granica udziału w budżecie, w procentach. */
+  udzialOd: number;
+  udzialDo: number;
   uwaga: string;
 }
 
@@ -79,37 +88,43 @@ export const WPISY: readonly Wpis[] = [
       {
         nazwa: "Sala i menu",
         kategoria: null,
-        udzial: "od 55 do 70 procent budżetu",
+        udzialOd: 55,
+        udzialDo: 70,
         uwaga: "Cena za osobę razy liczba gości. Sprawdź, czy obejmuje obsługę i wyłączność sali.",
       },
       {
         nazwa: "Oprawa muzyczna",
         kategoria: "zespol-muzyczny",
-        udzial: "od 8 do 15 procent",
+        udzialOd: 8,
+        udzialDo: 15,
         uwaga: "Zespół kosztuje więcej niż DJ, ale zwykle obejmuje nagłośnienie i prowadzenie.",
       },
       {
         nazwa: "Fotograf",
         kategoria: "fotograf",
-        udzial: "od 5 do 10 procent",
+        udzialOd: 5,
+        udzialDo: 10,
         uwaga: "Pytaj o liczbę godzin i termin oddania zdjęć, nie o liczbę kadrów.",
       },
       {
         nazwa: "Film",
         kategoria: "film",
-        udzial: "od 4 do 8 procent",
+        udzialOd: 4,
+        udzialDo: 8,
         uwaga: "Często ten sam zespół co fotograf, taniej w pakiecie niż osobno.",
       },
       {
         nazwa: "Dekoracje",
         kategoria: "dekoracje",
-        udzial: "od 3 do 8 procent",
+        udzialOd: 3,
+        udzialDo: 8,
         uwaga: "Część lokali ma własne dekoracje w cenie. Zapytaj, zanim zamówisz osobno.",
       },
       {
         nazwa: "Wodzirej",
         kategoria: "wodzirej",
-        udzial: "od 2 do 5 procent",
+        udzialOd: 2,
+        udzialDo: 5,
         uwaga: "Bywa w pakiecie z zespołem. Osobno ma sens przy dużej liczbie gości.",
       },
     ],

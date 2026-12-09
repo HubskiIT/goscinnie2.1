@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { PoradnikScreen } from "@/components/screens/PoradnikScreen";
+import { PoradnikScreen, type PozycjaListy } from "@/components/screens/PoradnikScreen";
+import { pobierzOkazje_ } from "@/content/okazje";
 import { wpisyDoPublikacji } from "@/content/poradnik";
 import { metadaneStrony } from "@/lib/metadane";
 import { TRASY } from "@/lib/trasy";
@@ -11,5 +12,11 @@ export const metadata: Metadata = metadaneStrony({
 });
 
 export default function Strona() {
-  return <PoradnikScreen wpisy={wpisyDoPublikacji()} />;
+  const pozycje: PozycjaListy[] = wpisyDoPublikacji().map((wpis) => ({
+    wpis,
+    // Okazja spoza słownika nie powinna się zdarzyć, ale wpis ma się
+    // wyświetlić także wtedy: etykieta jest ozdobą, nie treścią.
+    nazwaOkazji: pobierzOkazje_(wpis.okazja)?.nazwa ?? "Poradnik",
+  }));
+  return <PoradnikScreen pozycje={pozycje} />;
 }

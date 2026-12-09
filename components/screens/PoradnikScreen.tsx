@@ -2,32 +2,50 @@ import Link from "next/link";
 import type { Wpis } from "@/content/poradnik";
 import { TRASY, wpisPoradnika } from "@/lib/trasy";
 
-interface Props {
-  wpisy: readonly Wpis[];
+const KONTENER = "w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-[110px] xl:px-[130px]";
+
+/** Nazwa okazji do pokazania na karcie. Ekran nie zagląda do słownika sam. */
+export interface PozycjaListy {
+  wpis: Wpis;
+  nazwaOkazji: string;
 }
 
-export function PoradnikScreen({ wpisy }: Props) {
-  return (
-    <div className="w-full max-w-[1440px] mx-auto bg-[#FBF7F4] text-[#241C2B] min-h-screen">
-      <div className="px-6 sm:px-12 md:px-[130px] pt-11 pb-20">
-        <div className="text-[13px] font-bold tracking-wider uppercase text-[#3F5142] mb-3">
-          Poradnik
-        </div>
-        <h1 className="font-fraunces text-[34px] sm:text-[42px] leading-[1.15] mb-4 max-w-[760px]">
-          Ile to kosztuje i jak to zorganizować
-        </h1>
-        <p className="text-[17px] leading-[1.7] text-[#6A5C70] max-w-[680px] mb-10">
-          Odpowiedzi liczone z katalogu Gościnnie, nie z cudzych zestawień. Przy każdej liczbie
-          piszemy, z ilu obiektów ją policzyliśmy i kiedy.
-        </p>
+interface Props {
+  pozycje: readonly PozycjaListy[];
+}
 
-        {wpisy.length === 0 ? (
+export function PoradnikScreen({ pozycje }: Props) {
+  return (
+    <div className="bg-[#FBF7F4] text-[#241C2B] min-h-screen">
+      <section
+        className="w-full pt-8 pb-10 sm:pt-12 sm:pb-14"
+        style={{
+          background:
+            "radial-gradient(760px 420px at 30% 30%, rgba(240,166,46,0.20), rgba(240,166,46,0) 68%)",
+        }}
+      >
+        <div className={KONTENER}>
+          <div className="text-[13px] font-bold tracking-wider uppercase text-[#3F5142] mb-3">
+            Poradnik
+          </div>
+          <h1 className="m-0 mb-5 font-fraunces font-normal text-[34px] sm:text-[46px] lg:text-[58px] leading-[1.12] tracking-tight max-w-[860px]">
+            Ile to kosztuje i jak to zorganizować
+          </h1>
+          <p className="m-0 text-[17px] sm:text-[19px] leading-[1.7] text-[#6A5C70] max-w-[640px]">
+            Odpowiedzi liczone z katalogu Gościnnie, nie z cudzych zestawień. Przy każdej liczbie
+            piszemy, z ilu obiektów ją policzyliśmy i kiedy.
+          </p>
+        </div>
+      </section>
+
+      <div className={`${KONTENER} pb-20`}>
+        {pozycje.length === 0 ? (
           /*
            * Stan pusty napisany tutaj, a nie przez wspólny `StanPusty`.
            * Tamten renderuje własny `<main>` z `<h1>`, a ta strona ma już
            * swój nagłówek: dwa `h1` na stronie to błąd dostępności i SEO.
            */
-          <div className="rounded-[18px] border border-[#E2D5CA] bg-white/60 px-6 py-10 max-w-[680px]">
+          <div className="rounded-2xl border border-[#E2D5CA] bg-white/70 px-6 py-10 max-w-[680px] shadow-sm">
             <p className="font-fraunces text-[22px] mb-3">Jeszcze nic tu nie ma</p>
             <p className="text-[16px] leading-[1.7] text-[#6A5C70] mb-6">
               Pierwsze wpisy powstają teraz. W międzyczasie przejrzyj katalog albo opisz wydarzenie,
@@ -35,27 +53,62 @@ export function PoradnikScreen({ wpisy }: Props) {
             </p>
             <Link
               href={TRASY.lokale}
-              className="inline-block rounded-[12px] bg-[#F0A62E] px-6 py-3.5 font-bold text-[#241C2B]"
+              className="inline-block rounded-[12px] bg-[#F0A62E] hover:bg-[#e29922] transition-colors px-6 py-3.5 font-bold text-[#241C2B]"
             >
               Przejrzyj lokale
             </Link>
           </div>
         ) : (
-          <ul className="grid gap-5 sm:grid-cols-2 max-w-[1100px]">
-            {wpisy.map((wpis) => (
+          <ul className="grid gap-5 sm:grid-cols-2 max-w-[820px]">
+            {pozycje.map(({ wpis, nazwaOkazji }) => (
               <li key={wpis.slug}>
                 <Link
                   href={wpisPoradnika(wpis.slug)}
-                  className="flex h-full flex-col rounded-[18px] border border-[#E2D5CA] bg-white/60 px-6 py-6 hover:border-[#5E7360]"
+                  className="group flex h-full flex-col rounded-2xl border border-[#E2D5CA] hover:border-[#241C2B] transition-colors bg-white/70 px-6 py-6 shadow-sm"
                 >
-                  <h2 className="font-fraunces text-[22px] leading-[1.25] mb-3">{wpis.tytul}</h2>
-                  <p className="text-[15px] leading-[1.65] text-[#6A5C70] grow">{wpis.wstep}</p>
-                  <span className="mt-4 text-[14px] font-semibold text-[#8A5405]">Czytaj →</span>
+                  <span className="self-start rounded-full bg-[#E7EDE7] px-3 py-1 text-[12px] font-bold uppercase tracking-wide text-[#3F5142] mb-4">
+                    {nazwaOkazji}
+                  </span>
+                  <h2 className="m-0 font-fraunces text-[23px] leading-[1.25] mb-3">
+                    {wpis.tytul}
+                  </h2>
+                  <p className="m-0 text-[15px] leading-[1.7] text-[#6A5C70] grow">{wpis.wstep}</p>
+                  <span className="mt-5 flex items-center justify-between text-[14px]">
+                    <span className="font-semibold text-[#8A5405]">
+                      Czytaj
+                      <span aria-hidden="true" className="ml-1.5">
+                        →
+                      </span>
+                    </span>
+                    <span className="text-[13px] text-[#6A5C70]">{wpis.zaktualizowano}</span>
+                  </span>
                 </Link>
               </li>
             ))}
           </ul>
         )}
+
+        {/*
+          Wyjście dla kogoś, kto przeczytał listę i nie znalazł swojego pytania.
+          Przy jednym wpisie to jedyna rzecz, która broni tej strony przed byciem
+          ślepym zaułkiem.
+        */}
+        <section className="mt-14 rounded-2xl bg-[#241C2B] text-[#FBF7F4] px-6 sm:px-8 py-8 sm:py-10 max-w-[820px]">
+          <h2 className="m-0 mb-3 font-fraunces text-[24px] sm:text-[28px] leading-[1.25]">
+            Nie ma tu Twojego pytania?
+          </h2>
+          <p className="m-0 mb-7 text-[15px] leading-[1.7] text-[#C9BFCE] max-w-[520px]">
+            Opisz wydarzenie raz, a wolne lokale i usługodawcy z okolicy odpowiedzą konkretną
+            wyceną. Twoje dane zobaczy tylko ta firma, którą sam wybierzesz.
+          </p>
+          <Link
+            href={TRASY.dodajZlecenie}
+            className="inline-block rounded-[12px] bg-[#F0A62E] hover:bg-[#e29922] transition-colors px-7 py-3.5 font-bold text-[#241C2B]"
+          >
+            Opisz wydarzenie
+          </Link>
+          <p className="m-0 mt-3 text-[13px] text-[#C9BFCE]">Bezpłatnie, bez prowizji.</p>
+        </section>
       </div>
     </div>
   );
