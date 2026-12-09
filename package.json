@@ -27,6 +27,7 @@
     "db:reset": "docker compose -f setup/docker-compose.yml down -v && pnpm db:up && pnpm db:migrate && pnpm db:seed",
     "import:firmy": "tsx scripts/import-firm.ts",
     "import:pozyskania": "tsx scripts/import-pozyskan.ts",
+    "pozyskania:uzupelnij": "tsx scripts/uzupelnij-pozyskania.ts",
     "firmy:wycofaj": "tsx scripts/wycofaj-firmy.ts",
     "moderator:nadaj": "tsx scripts/nadaj-moderatora.ts",
     "vercel-build": "tsx scripts/vercel-build.ts",

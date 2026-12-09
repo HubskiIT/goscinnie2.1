@@ -1302,6 +1302,34 @@ export async function zasiej(): Promise<void> {
    * przejść nie miałby na czym stanąć. To jest też wierny obraz produkcji,
    * gdzie adres strony mają wyłącznie wpisy z ogłoszeń.
    */
+  /*
+   * Drugie opublikowane pozyskanie, przy lokalu BEZ wypełnionych szczegółów.
+   *
+   * Po co osobne: skrypt `pozyskania:uzupelnij` ma na czym działać.
+   * Pierwsze pozyskanie opisuje liczby słowami („czternastoma pokojami”),
+   * więc nic z niego nie wyciągniemy i to jest realistyczne. Tutaj liczby
+   * są cyframi, a `venue_details` tego lokalu nie istnieje, czyli dokładnie
+   * stan dwustu trzydziestu wpisów z pierwszej fali.
+   */
+  const lokalBezSzczegolow = lokaleFiltrow[2];
+  if (!lokalBezSzczegolow) throw new Error("Zasiew: brak lokalu bez szczegółów.");
+
+  await db.insert(schema.pozyskania).values({
+    status: "opublikowane" as const,
+    zrodloUrl: "https://przyklad.pl/ogloszenie/sala-milczaca",
+    nazwaFirmy: "Sala Milcząca",
+    kategoria: "sale",
+    cityId: miastoFiltrow.id,
+    adres: "ul. Cicha 3, 00-002 Przykładowo",
+    telefon: "71 100 20 40",
+    www: "https://sala-milczaca.przyklad.pl",
+    opisFirmy:
+      "Sala na 180 osób, bezpłatny parking na 50 miejsc postojowych. Bez noclegu na miejscu.",
+    dodalUserId: moderator.id,
+    companyId: lokalBezSzczegolow.id,
+    opublikowanoO: new Date(),
+  });
+
   await db.insert(schema.pozyskania).values({
     status: "opublikowane" as const,
     zrodloUrl: "https://przyklad.pl/ogloszenie/dwor-z-pokojami",
@@ -1631,6 +1659,10 @@ export async function zasiej(): Promise<void> {
   console.log(
     "Wnioski o przejęcie: firma-8 oczekujący, firma-11 zatwierdzony, " +
       "firma-12 odrzucony, firma-13 dwa oczekujące od różnych osób.",
+  );
+  console.log(
+    "Uzupełnianie: /f/lokal-bez-szczegolow ma pozyskanie z liczbami w opisie i puste " +
+      "venue_details, więc pozyskania:uzupelnij ma na czym działać.",
   );
   console.log(
     "Jedzenie: /f/lokal-z-noclegiem ma trzy pakiety menu (weselny, stypowy, kawowy), " +
