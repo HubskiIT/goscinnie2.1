@@ -160,3 +160,50 @@ export function aktywneTrasyOkazji(
       a.okazja.localeCompare(b.okazja, "pl") || a.miejscowosc.localeCompare(b.miejscowosc, "pl"),
   );
 }
+
+/**
+ * `Article` dla wpisu poradnika.
+ *
+ * `dateModified` bierze się z pola `zaktualizowano` wpisu, a nie z czasu
+ * budowania. Data budowania zmienia się przy każdym wdrożeniu i obiecuje
+ * świeżość, której nie ma, a modele i wyszukiwarka ważą ją mocno.
+ */
+export function artykulJsonLd({
+  tytul,
+  opis,
+  sciezka,
+  zaktualizowano,
+}: {
+  tytul: string;
+  opis: string;
+  sciezka: string;
+  zaktualizowano: string;
+}) {
+  const adres = adresAplikacji();
+  const url = new URL(sciezka, adres).toString();
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: tytul,
+    description: opis,
+    inLanguage: "pl-PL",
+    dateModified: zaktualizowano,
+    datePublished: zaktualizowano,
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    url,
+    publisher: { "@type": "Organization", name: "Gościnnie", url: adres },
+  };
+}
+
+/** `FAQPage` dla sekcji pytań we wpisie. */
+export function faqJsonLd(pytania: readonly { pytanie: string; odpowiedz: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: pytania.map((p) => ({
+      "@type": "Question",
+      name: p.pytanie,
+      acceptedAnswer: { "@type": "Answer", text: p.odpowiedz },
+    })),
+  };
+}

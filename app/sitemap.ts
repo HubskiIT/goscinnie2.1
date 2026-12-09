@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next";
 import { OKAZJE } from "@/content/okazje";
+import { wpisyDoPublikacji } from "@/content/poradnik";
 import { adresAplikacji } from "@/lib/adres";
 import { pobierzImprezy } from "@/lib/db/queries/imprezy";
 import { pobierzAktywneTrasyKatalogu, pobierzSlugiFirmDoSitemapy } from "@/lib/db/queries/katalog";
 import type { Widz } from "@/lib/permissions";
 import { aktywneTrasyOkazji } from "@/lib/seo";
 import { PLATNOSCI_WLACZONE } from "@/lib/serwis";
-import { firma, impreza, okazja, okazjaWg, TRASY } from "@/lib/trasy";
+import { firma, impreza, okazja, okazjaWg, TRASY, wpisPoradnika } from "@/lib/trasy";
 
 /**
  * Mapa witryny.
@@ -58,6 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     TRASY.rejestracja,
     TRASY.rejestracjaKlienta,
     TRASY.rejestracjaFirmy,
+    TRASY.poradnik,
     ...OKAZJE.map((o) => okazja(o.slug)),
   ];
 
@@ -115,6 +117,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     ...imprezy.map((i) => ({
       url: new URL(impreza(i.slug), adres).toString(),
+    })),
+    /*
+     * Poradnik ma prawdziwy `lastmod`, bo wpis niesie własną datę
+     * przeliczenia liczb. To jedyne miejsce poza profilami, gdzie mamy
+     * datę, która coś znaczy.
+     *
+     * Przez `wpisyDoPublikacji`, nie przez `WPISY`: wpis bez wyjścia
+     * głównego nie trafia do mapy witryny tą samą drogą, którą nie trafia
+     * na listę i pod własny adres.
+     */
+    ...wpisyDoPublikacji().map((wpis) => ({
+      url: new URL(wpisPoradnika(wpis.slug), adres).toString(),
+      lastModified: new Date(wpis.zaktualizowano),
     })),
   ];
 }
