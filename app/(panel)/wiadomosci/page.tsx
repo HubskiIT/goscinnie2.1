@@ -9,9 +9,13 @@ export const metadata: Metadata = {
   description: "Rozmowy z lokalami i usługodawcami.",
 };
 
-export default async function Strona() {
-  const widz = await widzZZadania(await headers());
+interface Props {
+  searchParams: Promise<{ watek?: string }>;
+}
+
+export default async function Strona({ searchParams }: Props) {
+  const [widz, parametry] = await Promise.all([widzZZadania(await headers()), searchParams]);
   const skrzynka = await pobierzMojeWiadomosci(widz);
 
-  return <WiadomosciScreen skrzynka={skrzynka} />;
+  return <WiadomosciScreen skrzynka={skrzynka} domyslnyWatekId={parametry.watek} />;
 }

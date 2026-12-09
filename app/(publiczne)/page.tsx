@@ -7,6 +7,7 @@ import { pobierzPubliczneImprezy, pobierzPubliczneLokale } from "@/lib/cache-kat
 import type { ImprezaPubliczna } from "@/lib/db/queries/imprezy";
 import { PARAMETRY_IMPREZ } from "@/lib/filtry";
 import { TRASY } from "@/lib/trasy";
+import { wybraneLokale } from "@/lib/wybor-lokali";
 import { PARAMETRY } from "@/lib/wyszukiwanie";
 
 const TYTUL_GLOWNEJ = "Gościnnie, sale i usługodawcy na każdą okazję";
@@ -85,7 +86,10 @@ function sezon(imprezy: readonly ImprezaPubliczna[]): Sezon | null {
     [...wgOkazji.entries()].sort((a, b) => b[1].length - a[1].length)[0] ?? [];
   if (!okazja || !lista || lista.length < 5) return null;
 
-  const ceny = lista.flatMap((i) => (i.cenaBiletuGrosze === null ? [] : [i.cenaBiletuGrosze]));
+  // Zero to wstęp wolny albo brak ceny w ogłoszeniu, nie „od 0 zł za osobę”.
+  const ceny = lista.flatMap((i) =>
+    i.cenaBiletuGrosze !== null && i.cenaBiletuGrosze > 0 ? [i.cenaBiletuGrosze] : [],
+  );
   const rok = new Date(lista[0]?.data ?? Date.now()).getFullYear();
   const tytul = okazja === "Sylwester" ? `Sylwester ${rok}/${rok + 1}` : okazja;
   const slugOkazji = okazja
@@ -101,40 +105,6 @@ function sezon(imprezy: readonly ImprezaPubliczna[]): Sezon | null {
     ileImprez: lista.length,
     cenaOdGrosze: ceny.length > 0 ? Math.min(...ceny) : null,
   };
-}
-
-/**
- * Sześć lokali na stronę główną: ze zdjęciem i ceną, każdy z innego miasta.
- *
- * Kolejność zmienia się raz na dobę (skrót ze sluga i daty), żeby na górze
- * nie stały zawsze te same nazwy zaczynające się od cyfry i litery A.
- * Raz na dobę, a nie przy każdym wejściu, bo strona trzyma się w pamięci
- * podręcznej, a losowanie na żądanie i tak zostałoby zamrożone.
- */
-function wybraneLokale(lokale: readonly Lokal[], ile = 6): Lokal[] {
-  const dzien = new Date().toISOString().slice(0, 10);
-  const waga = (slug: string) => {
-    let h = 0;
-    for (const znak of `${dzien}:${slug}`) h = (h * 31 + znak.charCodeAt(0)) | 0;
-    return h;
-  };
-  const kandydaci = lokale
-    .filter((l) => l.zdjecie && (l.cenaOdGrosze !== null || l.najblizszaImpreza?.cenaGrosze))
-    .sort((a, b) => waga(a.slug) - waga(b.slug));
-  const wybrane: Lokal[] = [];
-  const miasta = new Set<string>();
-  for (const lokal of kandydaci) {
-    if (miasta.has(lokal.miejscowosc.slug)) continue;
-    miasta.add(lokal.miejscowosc.slug);
-    wybrane.push(lokal);
-    if (wybrane.length === ile) break;
-  }
-  // Gdy kandydatów z różnych miast zabraknie, dopełniamy zwykłą kolejnością.
-  for (const lokal of lokale) {
-    if (wybrane.length === ile) break;
-    if (!wybrane.includes(lokal)) wybrane.push(lokal);
-  }
-  return wybrane;
 }
 
 export default async function Strona() {

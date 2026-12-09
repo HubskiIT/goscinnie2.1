@@ -80,7 +80,7 @@ export function WpisBezProfiluScreen({ lokal }: WpisBezProfiluScreenProps) {
               </p>
               <p className="text-[15px] text-[#3E3344] leading-[1.6] mb-6">
                 Nie musisz dzwonić w ciemno. Wystaw <strong>anonimowe zlecenie</strong> na swoją
-                uroczystość — sprawdzimy lokale w powiecie trzebnickim i otrzymasz gotowe oferty z
+                uroczystość. Sprawdzimy lokale w powiecie trzebnickim i otrzymasz gotowe oferty z
                 cenami wprost do porównania.
               </p>
               <Link

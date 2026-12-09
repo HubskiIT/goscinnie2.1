@@ -79,6 +79,12 @@ płatnościami, zdjęciami i opiniami.
    Pilnuje tego pierwszy krok `pnpm check`.
 7. **Kolory i typografia tylko z tokenów** z `docs/tokeny.md`. Nie wymyślaj wartości hex.
 8. **Kod czytelny ponad sprytny.** Ten projekt może przejąć człowiek. Konwencjonalne rozwiązanie wygrywa z eleganckim.
+9. **Naturalna polszczyzna i zero długiej pauzy (`—`).** Wszystkie treści na stronie,
+   w opisach firm, komunikatach, e-mailach i poradnikach piszemy w całości
+   poprawną polszczyzną: z polską gramatyką, odmianą, interpunkcją i spójnym
+   stylem w całym serwisie (bez zbędnych anglicyzmów i kalek językowych).
+   Nie używamy długiej pauzy (znaku `—`). Zamiast wtrąceń z pauzą dzielimy
+   wypowiedź naturalnie kropką, przecinkiem, dwukropkiem albo nawiasem.
 
 ## Reguła "co kto widzi", najważniejsza rzecz w tym projekcie
 
@@ -205,13 +211,3 @@ Nie wczytuję tego domyślnie. Sięgnij, gdy zadanie tego dotyczy:
 - `docs/uprawnienia.md` — rozwinięcie reguły "co kto widzi"
 - `docs/tokeny.md` — kolory, typografia, odstępy z projektu
 - `docs/decyzje/` — dlaczego tak, a nie inaczej
-
-<!-- BEGIN:nextjs-agent-rules -->
-
-# This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->

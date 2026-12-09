@@ -42,9 +42,11 @@ describe("czySaFiltry", () => {
 
   it("rozpoznaje każdy filtr z osobna", () => {
     const pojedyncze: readonly Partial<KryteriaLokali>[] = [
+      { okazja: "wesele" },
       { rodzaj: "sala-weselna" },
       { miejscowosc: "wroclaw" },
       { goscie: 40 },
+      { cenaDoZl: 300 },
       { termin: "2027-05-16" },
       { udogodnienia: ["parking"] },
     ];

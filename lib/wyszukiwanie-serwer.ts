@@ -17,7 +17,6 @@ import type { KryteriaLokali } from "@/lib/wyszukiwanie";
 
 const PROMIEN_ZIEMI_KM = 6371;
 
-/** Odległość po wielkim kole. Do czasu wejścia PostGIS liczymy ją tutaj. */
 function odlegloscKm(
   aSzerokosc: number,
   aDlugosc: number,
@@ -35,11 +34,6 @@ function odlegloscKm(
   return 2 * PROMIEN_ZIEMI_KM * Math.asin(Math.sqrt(a));
 }
 
-/**
- * Z adresu przychodzi albo slug (`m=wroclaw`), albo tekst wpisany w pole
- * bez JavaScriptu. W drugim przypadku bierzemy najlepszą podpowiedź,
- * zgodnie z punktem 5.3.3 planu.
- */
 export function dopasujMiejscowosc(wartosc: string | null): Miejscowosc | null {
   if (wartosc === null) return null;
   const poSlugu = pobierzMiejscowosc(wartosc);
@@ -48,6 +42,11 @@ export function dopasujMiejscowosc(wartosc: string | null): Miejscowosc | null {
     (m) => bezZnakow(m.nazwa) === bezZnakow(wartosc),
   );
   return dokladne ?? podpowiedzMiejscowosci(wartosc, 1)[0] ?? null;
+}
+
+function cenaPorownawczaGrosze(lokal: Lokal): number | null {
+  if (lokal.cenaOdGrosze !== null) return lokal.cenaOdGrosze;
+  return lokal.najblizszaImpreza?.cenaGrosze ?? null;
 }
 
 /**
@@ -108,6 +107,11 @@ function pasujePoza(
   if (kryteria.rodzaj !== null && lokal.rodzaj !== kryteria.rodzaj) return false;
 
   if (kryteria.goscie !== null && !przyjmieGosci(lokal, kryteria.goscie)) return false;
+
+  if (kryteria.cenaDoZl !== null && kryteria.cenaDoZl !== undefined) {
+    const cena = cenaPorownawczaGrosze(lokal);
+    if (cena === null || cena > kryteria.cenaDoZl * 100) return false;
+  }
 
   if (szukana === null) return true;
   if (promienKm === 0) return lokal.miejscowosc.slug === szukana.slug;

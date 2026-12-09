@@ -1,4 +1,5 @@
 import {
+  boolean,
   date,
   index,
   integer,
@@ -12,6 +13,7 @@ import {
 import { cities } from "./geografia";
 import { events } from "./imprezy";
 import { companies } from "./katalog";
+import { serviceTravelCost } from "./szczegoly";
 import { users } from "./tozsamosc";
 import { znacznikiCzasu } from "./typy";
 
@@ -46,6 +48,18 @@ export const pozyskania = pgTable(
     telefon: text("telefon"),
     www: text("www"),
     opisFirmy: text("opis_firmy").notNull().default(""),
+
+    /** Cena startowa firmy w groszach (trafia do `companies.price_from`). */
+    cenaOd: integer("cena_od"),
+    /** Szczegóły usługi przenoszone przy publikacji do `service_details` i `service_included_items`. */
+    zasiegKm: integer("zasieg_km"),
+    dojazd: serviceTravelCost("dojazd"),
+    stawkaKm: integer("stawka_km"),
+    godzinWPakiecie: integer("godzin_w_pakiecie"),
+    dodatkowaGodzina: integer("dodatkowa_godzina"),
+    materialPoTygodniach: integer("material_po_tygodniach"),
+    fakturaVat: boolean("faktura_vat"),
+    wCenie: text("w_cenie").array().notNull().default([]),
 
     /** Slug z `event_types`. Puste, gdy pozyskanie dotyczy samego lokalu. */
     okazja: text("okazja"),

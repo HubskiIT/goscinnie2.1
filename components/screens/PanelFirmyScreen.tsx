@@ -89,7 +89,7 @@ export function PanelFirmyScreen() {
           <div className="border border-[#E2D5CA] rounded-[16px] bg-white p-5.5 sm:p-6 shadow-xs">
             <div className="text-[13px] text-[#6A5C70] mb-2">Wyświetlenia profilu</div>
             <div className="font-fraunces font-medium text-[32px] leading-none text-[#8B7F91]">
-              —
+              -
             </div>
             <div className="text-[13px] text-[#6A5C70] mt-2">statystyki w planie Pełnym</div>
           </div>

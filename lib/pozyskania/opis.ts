@@ -38,10 +38,13 @@ function dopisek(p: DanePozyskaniaDoOpisu): string {
     p.www ? `Strona: ${p.www}` : null,
   ].filter((w): w is string => w !== null);
 
-  return [
-    kontakt.length > 0 ? kontakt.join("\n") : null,
-    `Informacje na podstawie ogłoszenia w serwisie ${domena(p.zrodloUrl)}.`,
-  ]
+  const zrodlo = domena(p.zrodloUrl);
+  const zeStronyFirmy = p.www !== null && domena(p.www) === zrodlo;
+  const dopisekZrodla = zeStronyFirmy
+    ? `Informacje na podstawie oficjalnej strony firmy (${zrodlo}).`
+    : `Informacje na podstawie ogłoszenia w serwisie ${zrodlo}.`;
+
+  return [kontakt.length > 0 ? kontakt.join("\n") : null, dopisekZrodla]
     .filter((w): w is string => w !== null)
     .join("\n\n");
 }

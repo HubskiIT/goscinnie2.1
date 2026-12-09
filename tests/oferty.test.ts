@@ -476,20 +476,11 @@ describe("wyścig przy limicie planu", () => {
     const zajete = new Set(jejZlecenia.map((w) => w.requestId));
 
     /*
-     * Zlecenia muszą mieć jeszcze miejsce na ofertę.
-     *
-     * Bez tego warunku test padał mniej więcej raz na szesnaście przebiegów,
-     * w miejscu niezwiązanym ze zmianą, która to wywołała. Powód: wśród
-     * trzydziestu kilku otwartych zleceń bez oferty tej firmy jest jedno
-     * **pełne** (dziesięć ofert, limit z MAKS_OFERT_NA_ZLECENIE), a `orderBy`
-     * po losowym UUID bierze dwa dowolne. Gdy pełne trafiało do pary,
-     * żądanie odbijało się o komplet ofert i kody wychodziły inne niż
-     * [201, 429], choć wyścig przy limicie planu działał poprawnie.
-     *
-     * To jest dokładnie ten przypadek, przed którym ostrzega CLAUDE.md:
-     * scenariusz, w którym o wyniku może rozstrzygnąć więcej niż jedno
-     * kryterium, nie dowodzi niczego o żadnym z nich. Tutaj ma rozstrzygać
-     * wyłącznie limit planu firmy, więc limit zlecenia musi być odsunięty.
+     * Tylko zlecenia, które naprawdę przyjmują oferty: otwarte, niewygasłe
+     * i bez kompletu ofert. Zasiew i wcześniejsze pliki zostawiają zlecenie
+     * z kompletem dziesięciu ofert, a identyfikatory są losowe, więc bez tego
+     * warunku żądanie odbijało się o komplet ofert (409) zamiast o limit planu
+     * firmy (429) i test padał losowo w CI.
      */
     const otwarte = await db
       .select({
@@ -501,7 +492,16 @@ describe("wyścig przy limicie planu", () => {
         )::int`,
       })
       .from(requests)
-      .where(eq(requests.status, "open"))
+      .where(
+        and(
+          eq(requests.status, "open"),
+          sql`${requests.expiresAt} > now()`,
+          sql`(
+            select count(*) from ${bids} b
+            where b.request_id = ${requests.id} and b.status in ('sent', 'shortlisted')
+          ) < ${MAKS_OFERT_NA_ZLECENIE}`,
+        ),
+      )
       .orderBy(desc(requests.id));
 
     const dwaZlecenia = otwarte

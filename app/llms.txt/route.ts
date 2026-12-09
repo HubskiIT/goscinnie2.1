@@ -41,11 +41,11 @@ export async function GET(): Promise<Response> {
       if (t.rodzaj === "service") {
         const kat = pobierzKategorie_(t.kategoria);
         if (!kat) return null;
-        return `- [${kat.nazwa} — ${miasto}](${pelny(uslugodawcyWg(kat.slug, t.miejscowosc))})`;
+        return `- [${kat.nazwa}, ${miasto}](${pelny(uslugodawcyWg(kat.slug, t.miejscowosc))})`;
       }
       const rodzaj = pobierzRodzajLokalu(t.kategoria);
       if (!rodzaj) return null;
-      return `- [${rodzaj.nazwaMnoga} — ${miasto}](${pelny(lokaleWg(rodzaj.slug, t.miejscowosc))})`;
+      return `- [${rodzaj.nazwaMnoga}, ${miasto}](${pelny(lokaleWg(rodzaj.slug, t.miejscowosc))})`;
     })
     .filter((l): l is string => l !== null)
     .sort((a, b) => a.localeCompare(b, "pl"));
@@ -67,12 +67,12 @@ export async function GET(): Promise<Response> {
     "",
     "## Główne sekcje serwisu",
     `- [Strona główna](${pelny(TRASY.glowna)})`,
-    `- [Sale i lokale](${pelny(TRASY.lokale)}) — katalog obiektów z filtrami lokalizacji, pojemności i udogodnień`,
-    `- [Usługodawcy](${pelny(TRASY.uslugodawcy)}) — fotografowie, DJ-e, zespoły muzyczne, catering, dekoracje, barmani, fotobudki`,
-    `- [Imprezy otwarte](${pelny(TRASY.imprezy)}) — sylwester, andrzejki, kolacje tematyczne i bale organizowane przez lokale`,
-    `- [Wystaw bezpłatne zlecenie](${pelny(TRASY.dodajZlecenie)}) — opisz uroczystość raz i odbierz oferty od firm z okolicy`,
-    `- [Giełda zleceń](${pelny(TRASY.zlecenia)}) — aktualne zapytania klientów`,
-    `- [Dla firm](${pelny(TRASY.dlaFirm)}) — bezpłatne dodanie lokalu lub usługi`,
+    `- [Sale i lokale](${pelny(TRASY.lokale)}): katalog obiektów z filtrami lokalizacji, pojemności i udogodnień`,
+    `- [Usługodawcy](${pelny(TRASY.uslugodawcy)}): fotografowie, DJ-e, zespoły muzyczne, catering, dekoracje, barmani, fotobudki`,
+    `- [Imprezy otwarte](${pelny(TRASY.imprezy)}): sylwester, andrzejki, kolacje tematyczne i bale organizowane przez lokale`,
+    `- [Wystaw bezpłatne zlecenie](${pelny(TRASY.dodajZlecenie)}): opisz uroczystość raz i odbierz oferty od firm z okolicy`,
+    `- [Giełda zleceń](${pelny(TRASY.zlecenia)}): aktualne zapytania klientów`,
+    `- [Dla firm](${pelny(TRASY.dlaFirm)}): bezpłatne dodanie lokalu lub usługi`,
     `- [Kontakt](${pelny(TRASY.kontakt)})`,
     `- [Regulamin](${pelny(TRASY.regulamin)})`,
     `- [Polityka prywatności](${pelny(TRASY.politykaPrywatnosci)})`,
@@ -89,8 +89,8 @@ export async function GET(): Promise<Response> {
   const linieOkazjiLokalnych = aktywneTrasyOkazji(aktywneTrasy).map((t) => {
     const o = OKAZJE.find((x) => x.slug === t.okazja);
     const etykieta = o
-      ? `Lokal na ${o.naCo} — ${nazwaMiejscowosci(t.miejscowosc)}`
-      : `${t.okazja} — ${nazwaMiejscowosci(t.miejscowosc)}`;
+      ? `Lokal na ${o.naCo}: ${nazwaMiejscowosci(t.miejscowosc)}`
+      : `${t.okazja}: ${nazwaMiejscowosci(t.miejscowosc)}`;
     return `- [${etykieta}](${pelny(okazjaWg(t.okazja, t.miejscowosc))})`;
   });
 

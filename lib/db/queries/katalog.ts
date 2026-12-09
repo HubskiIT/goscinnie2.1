@@ -28,7 +28,7 @@ import { cities } from "@/lib/db/schema/geografia";
 import { categories, companies, companyCategories, companyMembers } from "@/lib/db/schema/katalog";
 import { moderationSubmissions } from "@/lib/db/schema/moderacja";
 import { pozyskania } from "@/lib/db/schema/pozyskania";
-import { venueDetails } from "@/lib/db/schema/szczegoly";
+import { serviceDetails, serviceIncludedItems, venueDetails } from "@/lib/db/schema/szczegoly";
 import { upewnijSieZeGalazUprawnienIstnieje, type Widz } from "@/lib/permissions";
 import { domena, opisBezDopisku } from "@/lib/pozyskania/opis";
 import { adresZdjecia } from "@/lib/zdjecia/skladowanie";
@@ -109,6 +109,8 @@ export type FirmaWKatalogu = {
   pakietyMenu: PakietMenu[];
   /** Diety i catering: do sekcji „Jedzenie i picie” na profilu. */
   jedzenie: Jedzenie;
+  szczegolyLokalu?: SzczegolyLokaluKatalogu | null;
+  szczegolyUslugodawcy?: SzczegolyUslugodawcyKatalogu | null;
 };
 
 export type Jedzenie = {
@@ -119,6 +121,32 @@ export type Jedzenie = {
   wlasnyTort: boolean | null;
   cateringNaZewnatrz: boolean | null;
   cateringZasiegKm: number | null;
+};
+
+export type SzczegolyUslugodawcyKatalogu = {
+  zasiegKm: number | null;
+  dojazd: "w-cenie" | "w-cenie-do-limitu" | "platny" | null;
+  godzinWPakiecie: number | null;
+  materialPoTygodniach: number | null;
+  zastepstwo: boolean | null;
+  fakturaVat: boolean | null;
+  wCenie: string[];
+};
+
+export type SzczegolyLokaluKatalogu = {
+  miejscPrzyStolach: number | null;
+  miejscNaStojaco: number | null;
+  minimumGosci: number | null;
+  wylacznosc: boolean | null;
+  kuchnia: "wlasna" | "obcy-catering" | "tylko-nasz" | null;
+  alkohol: "nie" | "tak-bez-oplaty" | "tak-z-korkowym" | null;
+  parking: "brak" | "bezplatny" | "platny" | "uliczny" | null;
+  nocleg: "brak" | "na-miejscu" | "w-poblizu" | null;
+  teren: "brak" | "ogrod" | "taras" | "plener" | null;
+  dlaDzieci: "brak" | "kacik" | "plac-zabaw" | null;
+  klimatyzacja: boolean | null;
+  wejscieBezSchodow: boolean | null;
+  winda: boolean | null;
 };
 
 export type NajblizszaImpreza = {
@@ -269,6 +297,21 @@ const KOLUMNY = {
   wlasnyTort: venueDetails.wlasnyTort,
   cateringNaZewnatrz: venueDetails.cateringNaZewnatrz,
   cateringZasiegKm: venueDetails.cateringZasiegKm,
+  vdMiejscPrzyStolach: venueDetails.seatsSeated,
+  vdMiejscNaStojaco: venueDetails.seatsStanding,
+  vdMinimumGosci: venueDetails.minGuests,
+  vdWinda: venueDetails.elevator,
+  sdZasiegKm: serviceDetails.travelRadiusKm,
+  sdDojazd: serviceDetails.travelCost,
+  sdGodzinWPakiecie: serviceDetails.baseHours,
+  sdMaterialPoTygodniach: serviceDetails.deliveryWeeks,
+  sdZastepstwo: serviceDetails.substitute,
+  sdFakturaVat: serviceDetails.vatInvoice,
+  sdWCenieJson: sql<string | null>`(
+    select json_agg(sii.label order by sii.position asc)::text
+    from ${serviceIncludedItems} sii
+    where sii.company_id = ${companies.id}
+  )`,
 };
 
 type Wiersz = {
@@ -290,12 +333,12 @@ type Wiersz = {
   najblizszaImprezaJson: string | null;
   slugiOkazji: string[];
   szczegolyId: string | null;
-  nocleg: string | null;
-  parking: string | null;
-  teren: string | null;
-  dlaDzieci: string | null;
-  kuchnia: string | null;
-  alkohol: string | null;
+  nocleg: "brak" | "na-miejscu" | "w-poblizu" | null;
+  parking: "brak" | "bezplatny" | "platny" | "uliczny" | null;
+  teren: "brak" | "ogrod" | "taras" | "plener" | null;
+  dlaDzieci: "brak" | "kacik" | "plac-zabaw" | null;
+  kuchnia: "wlasna" | "obcy-catering" | "tylko-nasz" | null;
+  alkohol: "nie" | "tak-bez-oplaty" | "tak-z-korkowym" | null;
   wylacznosc: boolean | null;
   klimatyzacja: boolean | null;
   wejscieBezSchodow: boolean | null;
@@ -306,7 +349,26 @@ type Wiersz = {
   wlasnyTort: boolean | null;
   cateringNaZewnatrz: boolean | null;
   cateringZasiegKm: number | null;
+  vdMiejscPrzyStolach: number | null;
+  vdMiejscNaStojaco: number | null;
+  vdMinimumGosci: number | null;
+  vdWinda: boolean | null;
+  sdZasiegKm: number | null;
+  sdDojazd: "w-cenie" | "w-cenie-do-limitu" | "platny" | null;
+  sdGodzinWPakiecie: number | null;
+  sdMaterialPoTygodniach: number | null;
+  sdZastepstwo: boolean | null;
+  sdFakturaVat: boolean | null;
+  sdWCenieJson: string | null;
 };
+
+const wCenieSchemat = z.array(z.string());
+
+function wCenieZJson(json: string | null): string[] {
+  if (json === null) return [];
+  const wynik = wCenieSchemat.safeParse(JSON.parse(json));
+  return wynik.success ? wynik.data : [];
+}
 
 const najblizszaImprezaSchemat = z.object({
   okazja: z.string(),
@@ -381,6 +443,30 @@ function doFirmy(
       cateringZasiegKm: w.cateringZasiegKm,
     },
     sale,
+    szczegolyLokalu: {
+      miejscPrzyStolach: w.vdMiejscPrzyStolach,
+      miejscNaStojaco: w.vdMiejscNaStojaco,
+      minimumGosci: w.vdMinimumGosci,
+      wylacznosc: w.wylacznosc,
+      kuchnia: w.kuchnia,
+      alkohol: w.alkohol,
+      parking: w.parking,
+      nocleg: w.nocleg,
+      teren: w.teren,
+      dlaDzieci: w.dlaDzieci,
+      klimatyzacja: w.klimatyzacja,
+      wejscieBezSchodow: w.wejscieBezSchodow,
+      winda: w.vdWinda,
+    },
+    szczegolyUslugodawcy: {
+      zasiegKm: w.sdZasiegKm,
+      dojazd: w.sdDojazd,
+      godzinWPakiecie: w.sdGodzinWPakiecie,
+      materialPoTygodniach: w.sdMaterialPoTygodniach,
+      zastepstwo: w.sdZastepstwo,
+      fakturaVat: w.sdFakturaVat,
+      wCenie: wCenieZJson(w.sdWCenieJson),
+    },
   };
 }
 
@@ -408,11 +494,13 @@ export async function pobierzFirmyKatalogu(
     )
     .innerJoin(categories, eq(categories.id, companyCategories.categoryId))
     /*
-     * Szczegóły lokalu złączeniem lewym, bo usługodawca ich nie ma wcale,
-     * a lokal z pozyskania jeszcze nie ma. Brak wiersza znaczy „nie wiadomo”
-     * i tym się dalej zajmuje `szczegolyZnane`, nie to złączenie.
+     * Szczegóły lokalu i usługodawcy złączeniem lewym, bo jeden wpis jest albo
+     * lokalem, albo usługodawcą, a wpis z pozyskania może nie mieć wiersza wcale.
+     * Brak wiersza przy lokalu znaczy „nie wiadomo” i tym się dalej zajmuje
+     * `szczegolyZnane`, nie to złączenie.
      */
     .leftJoin(venueDetails, eq(venueDetails.companyId, companies.id))
+    .leftJoin(serviceDetails, eq(serviceDetails.companyId, companies.id))
     .where(and(jestWKatalogu(), inArray(categories.slug, [...slugiKategorii])))
     /*
      * Najpierw wpisy, które mają co pokazać: zdjęcie i cenę (własną albo
@@ -546,6 +634,7 @@ export async function pobierzFirmeKatalogu(
     )
     .innerJoin(categories, eq(categories.id, companyCategories.categoryId))
     .leftJoin(venueDetails, eq(venueDetails.companyId, companies.id))
+    .leftJoin(serviceDetails, eq(serviceDetails.companyId, companies.id))
     .where(and(jestWKatalogu(), eq(companies.slug, slug)))
     .limit(1);
 

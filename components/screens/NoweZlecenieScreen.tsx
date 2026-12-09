@@ -308,7 +308,7 @@ export function NoweZlecenieScreen({
             <div className="flex flex-col gap-3">
               <PytaniaPomocnicze
                 tytul="Pytania pomocnicze dla wykonawców (opcjonalnie)"
-                opis="Zaznacz kilka opcji — dopiszą się do opisu i pomogą firmom lepiej dopasować ofertę."
+                opis="Zaznacz kilka opcji. Dopiszą się do opisu i pomogą firmom lepiej dopasować ofertę."
                 pytania={pobierzPytaniaDlaOkazji(wybranaOkazja)}
                 onDopisz={dopiszDoOpisuZlecenia}
               />

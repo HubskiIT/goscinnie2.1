@@ -14,10 +14,18 @@ interface ZapytanieScreenProps {
     powiat: string;
   };
   zalogowany: boolean;
+  czyUslugodawca?: boolean;
+  wolneTerminy?: readonly string[];
   domyslneZapytanie?: DomyslneWartosciZapytania;
 }
 
-export function ZapytanieScreen({ firma, zalogowany, domyslneZapytanie }: ZapytanieScreenProps) {
+export function ZapytanieScreen({
+  firma,
+  zalogowany,
+  czyUslugodawca = false,
+  wolneTerminy = [],
+  domyslneZapytanie,
+}: ZapytanieScreenProps) {
   return (
     <div className="w-full max-w-[1440px] mx-auto bg-[#FBF7F4] text-[#241C2B] flex flex-col min-h-screen">
       <section className="grow px-6 sm:px-12 md:px-[130px] pt-12 pb-16 max-w-[920px]">
@@ -46,6 +54,8 @@ export function ZapytanieScreen({ firma, zalogowany, domyslneZapytanie }: Zapyta
             zalogowany={zalogowany}
             adresPowrotu={`/f/${firma.slug}/zapytanie`}
             domyslneWartosci={domyslneZapytanie}
+            czyUslugodawca={czyUslugodawca}
+            wolneTerminy={wolneTerminy}
           />
         </div>
       </section>

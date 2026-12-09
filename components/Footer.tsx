@@ -69,13 +69,13 @@ export function Footer({ dark }: FooterProps) {
                 Lokale na komunię
               </Link>
               <Link
-                href="/uslugodawcy?kategoria=dj"
+                href="/uslugodawcy/dj"
                 className="text-left text-[14px] text-[#D5C7D0] hover:text-white bg-transparent border-0 cursor-pointer p-0"
               >
                 DJ i zespoły
               </Link>
               <Link
-                href="/uslugodawcy?kategoria=catering"
+                href="/uslugodawcy/catering"
                 className="text-left text-[14px] text-[#D5C7D0] hover:text-white bg-transparent border-0 cursor-pointer p-0"
               >
                 Catering

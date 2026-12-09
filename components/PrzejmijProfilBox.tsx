@@ -39,7 +39,10 @@ export function PrzejmijProfilBox({ slug, nazwaFirmy }: { slug: string; nazwaFir
   }
 
   return (
-    <div className="mt-4 border border-[#E2D5CA] rounded-[20px] bg-[#FEF4E4] p-6">
+    <div
+      id="przejmij"
+      className="mt-4 scroll-mt-4 border border-[#E2D5CA] rounded-[20px] bg-[#FEF4E4] p-6"
+    >
       <h3 className="m-0 mb-1.5 font-fraunces font-medium text-[19px]">
         Prowadzisz „{nazwaFirmy}”?
       </h3>

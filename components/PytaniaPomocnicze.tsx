@@ -23,7 +23,7 @@ interface PytaniaPomocniczeProps {
  * konieczności wypełniania obowiązkowych pól.
  */
 export function PytaniaPomocnicze({
-  tytul = "Pytania pomocnicze (opcjonalnie — kliknij, aby dopisać do opisu)",
+  tytul = "Pytania pomocnicze (opcjonalnie: kliknij, aby dopisać do opisu)",
   opis,
   pytania,
   onDopisz,

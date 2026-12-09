@@ -6,7 +6,7 @@ import { ImprezaScreen } from "@/components/screens/ImprezaScreen";
 import { pobierzLokal, pobierzImpreze as pobierzPrzyklad } from "@/content/ogloszenia";
 import { adresAplikacji } from "@/lib/adres";
 import { pobierzPublicznaImpreze } from "@/lib/cache-katalog";
-import { metadaneStrony } from "@/lib/metadane";
+import { metadaneStrony, opisImprezy } from "@/lib/metadane";
 import { datyWydarzeniaJsonLd, okruszkiJsonLd } from "@/lib/seo";
 import { TRASY, firma as trasaFirmy, impreza as trasaImprezy } from "@/lib/trasy";
 
@@ -94,7 +94,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!wynik) return { title: "Nie ma takiej strony" };
   return metadaneStrony({
     tytul: wynik.impreza.nazwa,
-    opis: `${wynik.impreza.nazwa} w ${wynik.lokal.nazwa}, ${wynik.lokal.miejscowosc}.`,
+    opis: opisImprezy({
+      data: wynik.impreza.data,
+      godzinaOd: wynik.impreza.godzinaOd,
+      cenaBiletuGrosze: wynik.impreza.cenaBiletuGrosze,
+      cenaUOrganizatora: wynik.impreza.cenaUOrganizatora,
+      lokal: wynik.lokal.nazwa,
+      miejscowosc: wynik.lokal.miejscowosc,
+    }),
     sciezka: trasaImprezy(slug),
   });
 }

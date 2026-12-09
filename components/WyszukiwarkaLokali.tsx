@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PoleMiejscowosci } from "@/components/PoleMiejscowosci";
 import { pobierzOkazje } from "@/content/okazje";
 import { pobierzRodzajeLokali } from "@/content/rodzaje-lokali";
-import { type KryteriaLokali, PARAMETRY, PROMIENIE_KM } from "@/lib/wyszukiwanie";
+import { BUDZETY_ZA_OSOBE, type KryteriaLokali, PARAMETRY, PROMIENIE_KM } from "@/lib/wyszukiwanie";
 
 interface WyszukiwarkaLokaliProps {
   kryteria: KryteriaLokali;
@@ -12,28 +12,18 @@ interface WyszukiwarkaLokaliProps {
 
 const ETYKIETA = "text-[12px] text-[#6A5C70]";
 // 16 px, bo przy mniejszej czcionce iOS sam powieksza strone przy wejsciu
-// w pole. min-h-[32px] robi z pola cel dotykowy, wczesniej mial 20 do 23 px.
+// w pole. min-h-[32px] robi z pola cel dotykowy.
 const POLE =
-  "text-[16px] font-semibold text-[#241C2B] bg-transparent border-0 p-0 w-full min-h-[32px] focus:outline-none";
+  "text-[15.5px] font-semibold text-[#241C2B] bg-transparent border-0 p-0 w-full min-h-[32px] focus:outline-none";
 
 /**
  * Zwykły formularz GET. Bez JavaScriptu wpisane wartości trafiają do adresu,
  * a serwer filtruje listę. Stan wyszukiwarki żyje w adresie, nie w pamięci.
- *
- * Nagłówek nie odmienia nazw przez przypadki (punkt 3.1 planu): przy
- * wszystkich miejscowościach w Polsce nie ma wiarygodnego miejscownika
- * dla każdej nazwy, a „w Kobierzyce" wygląda źle.
  */
 export function WyszukiwarkaLokali({ kryteria, wariant = "pasek" }: WyszukiwarkaLokaliProps) {
   const duzy = wariant === "hero";
-  /*
-   * W hero na telefonie zostaja dwa pola: miejscowosc i rodzaj.
-   * Piec pol naraz to piec decyzji przed pierwszym wynikiem, a promien,
-   * liczba gosci i termin maja domyslne wartosci, ktore i tak jada
-   * z formularzem. Pelny zestaw filtrow stoi nad lista wynikow, czyli
-   * tam, gdzie i tak sie doprecyzowuje.
-   */
   const tylkoNaSzerokim = duzy ? "hidden lg:flex " : "";
+
   return (
     <>
       <form
@@ -43,7 +33,19 @@ export function WyszukiwarkaLokali({ kryteria, wariant = "pasek" }: Wyszukiwarka
           duzy ? "max-w-[980px]" : ""
         }`}
       >
-        <div className="grow flex flex-col justify-center gap-1 px-5 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]">
+        {kryteria.udogodnienia.map((u) => (
+          <input key={u} type="hidden" name={PARAMETRY.udogodnienie} value={u} />
+        ))}
+        {kryteria.cechySal.map((c) => (
+          <input key={c} type="hidden" name={PARAMETRY.cechaSali} value={c} />
+        ))}
+        {!duzy && kryteria.termin ? (
+          <input type="hidden" name={PARAMETRY.termin} value={kryteria.termin} />
+        ) : null}
+
+        <div
+          className={`${duzy ? "grow" : "w-full lg:w-[175px] shrink-0"} flex flex-col justify-center gap-1 px-4 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]`}
+        >
           <label className={ETYKIETA} htmlFor="szukaj-rodzaj">
             Rodzaj
           </label>
@@ -72,7 +74,7 @@ export function WyszukiwarkaLokali({ kryteria, wariant = "pasek" }: Wyszukiwarka
           na wesele, bo nikt tego nie zawężał.
         */}
         <div
-          className={`${tylkoNaSzerokim}grow flex flex-col justify-center gap-1 px-5 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]`}
+          className={`${tylkoNaSzerokim}${duzy ? "grow px-5" : "w-full lg:w-[165px] shrink-0 px-4"} flex flex-col justify-center gap-1 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]`}
         >
           <label className={ETYKIETA} htmlFor="szukaj-okazja">
             Okazja
@@ -92,7 +94,9 @@ export function WyszukiwarkaLokali({ kryteria, wariant = "pasek" }: Wyszukiwarka
           </select>
         </div>
 
-        <div className="grow flex flex-col justify-center gap-1 px-5 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]">
+        <div
+          className={`grow flex flex-col justify-center gap-1 ${duzy ? "px-5" : "px-4"} py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]`}
+        >
           <PoleMiejscowosci
             nazwaPola={PARAMETRY.miejscowosc}
             wartoscPoczatkowa={kryteria.miejscowosc ?? ""}
@@ -102,7 +106,7 @@ export function WyszukiwarkaLokali({ kryteria, wariant = "pasek" }: Wyszukiwarka
         </div>
 
         <div
-          className={`${tylkoNaSzerokim}w-full lg:w-[130px] shrink-0 flex flex-col justify-center gap-1 px-5 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]`}
+          className={`${tylkoNaSzerokim}w-full lg:w-[118px] shrink-0 flex flex-col justify-center gap-1 px-4 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]`}
         >
           <label className={ETYKIETA} htmlFor="szukaj-promien">
             W promieniu
@@ -122,7 +126,7 @@ export function WyszukiwarkaLokali({ kryteria, wariant = "pasek" }: Wyszukiwarka
         </div>
 
         <div
-          className={`${tylkoNaSzerokim}w-full lg:w-[120px] shrink-0 flex flex-col justify-center gap-1 px-5 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]`}
+          className={`${tylkoNaSzerokim}w-full lg:w-[108px] shrink-0 flex flex-col justify-center gap-1 px-4 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]`}
         >
           <label className={ETYKIETA} htmlFor="szukaj-goscie">
             Goście
@@ -139,25 +143,46 @@ export function WyszukiwarkaLokali({ kryteria, wariant = "pasek" }: Wyszukiwarka
           />
         </div>
 
-        <div
-          className={`${tylkoNaSzerokim}w-full lg:w-[165px] shrink-0 flex flex-col justify-center gap-1 px-5 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]`}
-        >
-          <label className={ETYKIETA} htmlFor="szukaj-termin">
-            Termin
-          </label>
-          <input
-            id="szukaj-termin"
-            name={PARAMETRY.termin}
-            type="date"
-            defaultValue={kryteria.termin ?? ""}
-            className={POLE}
-          />
-        </div>
+        {duzy ? (
+          <div
+            className={`${tylkoNaSzerokim}w-full lg:w-[155px] shrink-0 flex flex-col justify-center gap-1 px-4 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]`}
+          >
+            <label className={ETYKIETA} htmlFor="szukaj-termin">
+              Termin
+            </label>
+            <input
+              id="szukaj-termin"
+              name={PARAMETRY.termin}
+              type="date"
+              defaultValue={kryteria.termin ?? ""}
+              className={POLE}
+            />
+          </div>
+        ) : (
+          <div className="w-full lg:w-[140px] shrink-0 flex flex-col justify-center gap-1 px-4 py-3 border-b lg:border-b-0 lg:border-r border-[#EFE5DD]">
+            <label className={ETYKIETA} htmlFor="szukaj-cena-do">
+              Budżet / os.
+            </label>
+            <select
+              id="szukaj-cena-do"
+              name={PARAMETRY.cenaDo}
+              defaultValue={kryteria.cenaDoZl ? String(kryteria.cenaDoZl) : ""}
+              className={POLE}
+            >
+              <option value="">Dowolny</option>
+              {BUDZETY_ZA_OSOBE.map((kwota) => (
+                <option key={kwota} value={kwota}>
+                  do {kwota} zł
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <button
           type="submit"
-          className={`shrink-0 text-[16px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors border-0 cursor-pointer rounded-b-[14px] lg:rounded-b-none lg:rounded-r-[14px] ${
-            duzy ? "px-9 py-4" : "px-7 py-3.5"
+          className={`shrink-0 text-[15.5px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors border-0 cursor-pointer rounded-b-[14px] lg:rounded-b-none lg:rounded-r-[14px] ${
+            duzy ? "px-9 py-4" : "px-6 py-3.5"
           }`}
         >
           Pokaż miejsca
@@ -169,7 +194,7 @@ export function WyszukiwarkaLokali({ kryteria, wariant = "pasek" }: Wyszukiwarka
             href="/lokale"
             className="inline-flex min-h-[44px] items-center text-[14px] text-[#55485A] underline underline-offset-4 hover:text-[#241C2B]"
           >
-            Więcej filtrów: promień, liczba gości, termin
+            Więcej filtrów: promień, liczba gości, budżet i udogodnienia
           </Link>
         </p>
       ) : null}

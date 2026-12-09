@@ -452,8 +452,8 @@ export function CennikScreen() {
               </tr>
               <tr>
                 <td className="p-4 sm:p-5 font-medium">Dedykowany opiekun profilu</td>
-                <td className="p-4 sm:p-5 text-center text-[#8B7F91]">—</td>
-                <td className="p-4 sm:p-5 text-center text-[#8B7F91] bg-[#FBF7F4]">—</td>
+                <td className="p-4 sm:p-5 text-center text-[#8B7F91]">-</td>
+                <td className="p-4 sm:p-5 text-center text-[#8B7F91] bg-[#FBF7F4]">-</td>
                 <td className="p-4 sm:p-5 text-center text-[#5E7360] font-bold">✓</td>
               </tr>
             </tbody>

@@ -4,7 +4,7 @@ import {
   FormularzZapytania,
 } from "@/components/FormularzZapytania";
 import { JedzenieLokalu } from "@/components/JedzenieLokalu";
-import { PasekAkcjiLokalu } from "@/components/PasekAkcjiLokalu";
+import { PasekAkcjiLokalu, PrzyciskKrotkiejListy } from "@/components/PasekAkcjiLokalu";
 import { PodgladZdjec, ZdjecieDoPowiekszenia } from "@/components/PodgladZdjec";
 import { PrzejmijProfilBox } from "@/components/PrzejmijProfilBox";
 import { SaleLokalu } from "@/components/SaleLokalu";
@@ -369,6 +369,8 @@ export function ProfilFirmyScreen({
               kompaktowy
               adresPowrotu={`/f/${firma.slug}#zapytanie`}
               domyslneWartosci={domyslneZapytanie}
+              czyUslugodawca={Boolean(kategoria)}
+              wolneTerminy={wolneTerminy}
             />
             {/*
              * Przejście na stronę lokalu stoi POD formularzem, nie nad nim.
@@ -386,41 +388,38 @@ export function ProfilFirmyScreen({
                 rel="noopener noreferrer nofollow"
                 className="mt-3 block text-center text-[15px] font-semibold text-[#241C2B] bg-white border-[1.5px] border-[#241C2B] rounded-[12px] px-5 py-3 hover:bg-[#241C2B] hover:text-white transition-colors"
               >
-                Strona obiektu
+                {rodzajLokalu ? "Strona obiektu" : "Strona firmy"}
               </a>
             ) : null}
 
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <PrzyciskKrotkiejListy
+                slug={firma.slug}
+                nazwa={firma.nazwa}
+                cena={firma.cenaOd === null ? null : `od ${zlote(firma.cenaOd)}`}
+                zdjecie={firma.glowneZdjecie}
+                lokalizacja={firma.miejscowosc.nazwa}
+              />
               <UdostepnijPrzycisk tytul={firma.nazwa} />
             </div>
-
-            {wolneTerminy.length > 0 && (
-              <div className="mt-6 pt-5 border-t border-[#EFE5DD]">
-                <div className="text-[13px] font-bold uppercase tracking-wider text-[#6A5C70] mb-2.5">
-                  Najbliższe wolne terminy
-                </div>
-                <ul className="m-0 p-0 list-none flex flex-wrap gap-2">
-                  {wolneTerminy.map((termin) => (
-                    <li
-                      key={termin}
-                      className="text-[13px] font-semibold text-[#3F5142] bg-[#E7EDE7] rounded-[8px] px-3 py-1"
-                    >
-                      {dataDluga(termin)}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
 
           {wezwanieDoPrzejecia && <PrzejmijProfilBox slug={firma.slug} nazwaFirmy={firma.nazwa} />}
-          {firma.kontakt ? <PanelKontaktu kontakt={firma.kontakt} slug={firma.slug} /> : null}
+          {firma.kontakt ? (
+            <PanelKontaktu
+              kontakt={firma.kontakt}
+              slug={firma.slug}
+              czyLokal={Boolean(rodzajLokalu)}
+            />
+          ) : null}
         </aside>
       </div>
       <PasekAkcjiLokalu
         slug={firma.slug}
         nazwa={firma.nazwa}
         cena={firma.cenaOd === null ? null : `od ${zlote(firma.cenaOd)}`}
+        zdjecie={firma.glowneZdjecie}
+        lokalizacja={firma.miejscowosc.nazwa}
       />
     </div>
   );
@@ -450,7 +449,15 @@ function domenaStrony(adres: string): string | null {
  * numeru nie dało się kliknąć, żeby zadzwonić, a adres strony wyświetlał się
  * z „https://”. Panel pokazuje tylko to, co jest. Pustych wierszy nie ma.
  */
-function PanelKontaktu({ kontakt, slug }: { kontakt: KontaktFirmy; slug: string }) {
+function PanelKontaktu({
+  kontakt,
+  slug,
+  czyLokal,
+}: {
+  kontakt: KontaktFirmy;
+  slug: string;
+  czyLokal: boolean;
+}) {
   const zeStronyLokalu =
     kontakt.www !== null && kontakt.zrodlo !== null && domenaStrony(kontakt.www) === kontakt.zrodlo;
 
@@ -509,7 +516,9 @@ function PanelKontaktu({ kontakt, slug }: { kontakt: KontaktFirmy; slug: string 
       {kontakt.zrodlo ? (
         <p className="m-0 mt-5 pt-4 border-t border-[#EFE5DD] text-[13px] leading-[1.5] text-[#6A5C70]">
           {zeStronyLokalu
-            ? "Informacje ze strony internetowej lokalu."
+            ? czyLokal
+              ? "Informacje ze strony internetowej lokalu."
+              : "Informacje ze strony internetowej firmy."
             : `Informacje na podstawie ogłoszenia w serwisie ${kontakt.zrodlo}.`}
         </p>
       ) : null}

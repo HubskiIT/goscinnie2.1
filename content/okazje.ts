@@ -116,7 +116,7 @@ export const OKAZJE: readonly Okazja[] = [
     naCo: "sylwestra",
     rodzajeLokali: ["klub", "hotel", "restauracja", "sala-bankietowa", "dwor-palac"],
     kategorieUslugodawcow: ["catering", "dj", "zespol-muzyczny", "barman"],
-    opis: "Na przyjęcie sylwestrowe warto szukać miejsca z pełną obsługą gastronomiczną, dobrą muzyką na żywo lub DJ-em oraz — przy większej liczbie gości spoza miasta — z bazą noclegową. W Gościnnie porównasz zarówno propozycje kameralnych kolacji, jak i dużych bali sylwestrowych bezpośrednio od organizatorów.",
+    opis: "Na przyjęcie sylwestrowe warto szukać miejsca z pełną obsługą gastronomiczną, dobrą muzyką na żywo lub DJ-em oraz (przy większej liczbie gości spoza miasta) z bazą noclegową. W Gościnnie porównasz zarówno propozycje kameralnych kolacji, jak i dużych bali sylwestrowych bezpośrednio od organizatorów.",
   },
 ] as const;
 

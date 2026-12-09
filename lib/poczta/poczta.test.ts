@@ -82,6 +82,25 @@ describe("adres nadawcy", () => {
     expect((wyslane as { from: string }).from).toBe(DOMYSLNY_NADAWCA);
   });
 
+  it("przekazuje reply_to do API Resend, gdy podano replyTo", async () => {
+    let wyslane: unknown;
+    const pobierz = (async (_adres: string, opcje: RequestInit) => {
+      wyslane = JSON.parse(String(opcje.body));
+      return new Response('{"id":"abc"}', { status: 200 });
+    }) as unknown as typeof fetch;
+
+    await new ResendNadawca("re_testowy", undefined, pobierz).wyslij({
+      do: "firma@przyklad.pl",
+      replyTo: "zapytanie+1234@odpowiedz.goscinnie.pl",
+      temat: "Temat",
+      html: "<p>treść</p>",
+    });
+
+    expect((wyslane as { reply_to?: string }).reply_to).toBe(
+      "zapytanie+1234@odpowiedz.goscinnie.pl",
+    );
+  });
+
   it("domena nadawcy wychodzi z obu zapisów adresu", () => {
     expect(domenaNadawcy("Gościnnie <kontakt@goscinnie.pl>")).toBe("goscinnie.pl");
     expect(domenaNadawcy("kontakt@goscinnie.pl")).toBe("goscinnie.pl");
