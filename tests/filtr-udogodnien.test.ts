@@ -148,6 +148,10 @@ describe("słownik udogodnień", () => {
         exclusive: null,
         airConditioning: null,
         stepFreeEntrance: null,
+        menuDlaDzieci: null,
+        menuWegetarianskie: null,
+        wlasnyTort: null,
+        cateringNaZewnatrz: null,
       }),
     ).toEqual([]);
   });
@@ -164,6 +168,10 @@ describe("słownik udogodnień", () => {
         exclusive: false,
         airConditioning: false,
         stepFreeEntrance: false,
+        menuDlaDzieci: null,
+        menuWegetarianskie: null,
+        wlasnyTort: null,
+        cateringNaZewnatrz: null,
       }),
     ).toEqual([]);
   });
@@ -179,6 +187,10 @@ describe("słownik udogodnień", () => {
       exclusive: null,
       airConditioning: null,
       stepFreeEntrance: null,
+      menuDlaDzieci: null,
+      menuWegetarianskie: null,
+      wlasnyTort: null,
+      cateringNaZewnatrz: null,
     });
     // Nocleg „w pobliżu” też nie jest noclegiem na miejscu.
     expect(wynik).toEqual([]);

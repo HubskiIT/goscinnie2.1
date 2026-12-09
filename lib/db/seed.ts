@@ -877,6 +877,14 @@ export async function zasiej(): Promise<void> {
       kids: "plac-zabaw" as const,
       airConditioning: true,
       stepFreeEntrance: true,
+      menuWegetarianskie: true,
+      menuWeganskie: true,
+      menuBezglutenowe: true,
+      menuDlaDzieci: true,
+      wlasnyTort: true,
+      // Obsługuje też imprezy u klienta: jedyny taki wpis w zasiewie.
+      cateringNaZewnatrz: true,
+      cateringZasiegKm: 60,
     },
     {
       companyId: lokalBezNoclegu.id,
@@ -892,6 +900,14 @@ export async function zasiej(): Promise<void> {
       kids: "brak" as const,
       airConditioning: false,
       stepFreeEntrance: false,
+      // Jawne „nie”, nie puste pole: to jest instancja negatywna dla filtrów
+      // jedzenia, bez której „nie ma” nie da się odróżnić od „nie wiadomo”.
+      menuWegetarianskie: false,
+      menuWeganskie: false,
+      menuBezglutenowe: false,
+      menuDlaDzieci: false,
+      wlasnyTort: false,
+      cateringNaZewnatrz: false,
     },
   ]);
 
@@ -922,6 +938,61 @@ export async function zasiej(): Promise<void> {
     // przecząca, nie brak odpowiedzi.
     { companyId: lokalBezNoclegu.id, eventTypeId: okazjaStypa.id, cenaOd: 8000 },
     { companyId: lokalBezNoclegu.id, eventTypeId: okazjaFirmowe.id },
+  ]);
+
+  /*
+   * Pakiety menu przy lokalu z noclegiem.
+   *
+   * Dwa, bo jeden nie pokazuje tego, po co ta tabela powstała: pakiet weselny
+   * i obiad stypowy to dwie różne oferty tej samej kuchni i różnią się ceną
+   * kilkukrotnie. Jedna liczba `companies.price_from` kłamie przy obu.
+   */
+  await db.insert(schema.venueMenuPackages).values([
+    {
+      companyId: lokalZNoclegiem.id,
+      pozycja: 0,
+      nazwa: "Pakiet weselny Złoty",
+      cenaOdOsoby: 42000,
+      minOsob: 60,
+      sklad: "Obiad, dwa ciepłe dania, bufet zimny, tort, napoje bez limitu.",
+      eventTypeId: okazjaWesele.id,
+    },
+    {
+      companyId: lokalZNoclegiem.id,
+      pozycja: 1,
+      nazwa: "Obiad stypowy",
+      cenaOdOsoby: 9000,
+      minOsob: 20,
+      sklad: "Zupa, danie główne, kawa i herbata bez limitu.",
+      eventTypeId: okazjaStypa.id,
+    },
+    {
+      companyId: lokalZNoclegiem.id,
+      pozycja: 2,
+      // Bez okazji: pakiet na każdą. Trzeci wariant, żeby lewe złączenie
+      // z okazjami miało co nie dopasować.
+      nazwa: "Przerwa kawowa",
+      cenaOdOsoby: 3500,
+      sklad: "Kawa, herbata, woda, ciastka.",
+    },
+    {
+      companyId: lokalZNoclegiem.id,
+      pozycja: 3,
+      /*
+       * Pakiet zdjęty z oferty. Zostaje w bazie (zasada 5), bo bywa
+       * wymieniony w wysłanych już zapytaniach klientów, ale na profilu
+       * nie ma prawa się pokazać.
+       *
+       * Bez tego wiersza bariera „archived_at” jest niesprawdzalna: zdjęcie
+       * jej z zapytania niczego nie zmienia, gdy w bazie nie ma ani jednego
+       * zarchiwizowanego pakietu, więc test przechodzi tak samo z nią i bez
+       * niej.
+       */
+      nazwa: "Pakiet zeszłoroczny",
+      cenaOdOsoby: 28000,
+      sklad: "Oferta wycofana, zostaje w historii zapytań.",
+      archivedAt: new Date(),
+    },
   ]);
 
   /*
@@ -1560,6 +1631,10 @@ export async function zasiej(): Promise<void> {
   console.log(
     "Wnioski o przejęcie: firma-8 oczekujący, firma-11 zatwierdzony, " +
       "firma-12 odrzucony, firma-13 dwa oczekujące od różnych osób.",
+  );
+  console.log(
+    "Jedzenie: /f/lokal-z-noclegiem ma trzy pakiety menu (weselny, stypowy, kawowy), " +
+      "komplet diet i catering u klienta do 60 km; /f/lokal-bez-noclegu jawnie nie ma nic z tego.",
   );
   console.log(
     "Wyposażenie sal: Sala Konferencyjna ma komplet (rzutnik, wi-fi, zaciemnienie), " +

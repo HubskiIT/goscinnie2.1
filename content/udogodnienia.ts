@@ -23,6 +23,10 @@
 /** Odpowiedzi lokalu, z których wyliczamy udogodnienia. Podzbiór `venue_details`. */
 export interface OdpowiedziLokalu {
   lodging: string | null;
+  menuDlaDzieci: boolean | null;
+  menuWegetarianskie: boolean | null;
+  wlasnyTort: boolean | null;
+  cateringNaZewnatrz: boolean | null;
   parking: string | null;
   outdoor: string | null;
   kids: string | null;
@@ -89,6 +93,26 @@ export const UDOGODNIENIA: readonly Udogodnienie[] = [
     slug: "klimatyzacja",
     nazwa: "Klimatyzacja",
     czyMa: (o) => o.airConditioning === true,
+  },
+  {
+    slug: "menu-dla-dzieci",
+    nazwa: "Menu dla dzieci",
+    czyMa: (o) => o.menuDlaDzieci === true,
+  },
+  {
+    slug: "menu-wege",
+    nazwa: "Opcje wegetariańskie",
+    czyMa: (o) => o.menuWegetarianskie === true,
+  },
+  {
+    slug: "wlasny-tort",
+    nazwa: "Własny tort",
+    czyMa: (o) => o.wlasnyTort === true,
+  },
+  {
+    slug: "catering-na-zewnatrz",
+    nazwa: "Catering u klienta",
+    czyMa: (o) => o.cateringNaZewnatrz === true,
   },
   {
     slug: "bez-schodow",

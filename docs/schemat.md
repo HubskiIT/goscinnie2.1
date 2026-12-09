@@ -382,6 +382,41 @@ typ, rozmiar, wymiary, WebP bez metadanych). Adres, którego nie da się pobrać
 albo który nie jest zdjęciem, jest pomijany i wypisany moderatorowi; reszta
 wpisu publikuje się normalnie.
 
+## Obszar: wyżywienie
+
+### `venue_menu_packages`
+
+Pakiety menu lokalu: `nazwa`, `cena_od_osoby` (w groszach, wymagana),
+`min_osob`, `sklad`, `event_type_id` (puste znaczy „na każdą okazję”),
+`pozycja`, `archived_at`.
+
+**Po co.** `companies.price_from` jest jedną liczbą na cały obiekt, a wesele
+kosztuje tam 420 zł od osoby, stypa 90 zł, a przerwa kawowa 35 zł. Migracja
+0026 dała cenę przy okazji, ale nie mówi, co w tej cenie jest. Pakiet to jest
+ta odpowiedź.
+
+**Tabela, a nie kolumny**, bo pakietów jest kilka i będzie ich przybywać,
+a to jest lista pokazywana jako lista. Tym różni się od wyposażenia sali,
+które jest zamkniętym zestawem pytań tak lub nie.
+
+### Diety i catering w `venue_details`
+
+Doszły w migracji 0028: `menu_wegetarianskie`, `menu_weganskie`,
+`menu_bezglutenowe`, `menu_dla_dzieci`, `wlasny_tort`, `catering_na_zewnatrz`,
+`catering_zasieg_km`.
+
+Przy obiekcie, a nie przy pakiecie, bo kuchnia albo umie zrobić danie
+wegańskie, albo nie umie, i nie zmienia się to między pakietem srebrnym
+a złotym.
+
+**`catering_na_zewnatrz` to flaga, nie druga firma.** `companies.kind` jest
+enumem venue albo service, a `czyRodzajLokalu` rozstrzyga przynależność po
+samym slugu kategorii, zakładając, że zbiory są rozłączne. Hotel, który
+obsługuje imprezy u klienta, nie ma dziś jak pojawić się w katalogu
+usługodawców. Flaga jest tańsza niż łamanie tej dychotomii, która siedzi
+w kreatorze, w moderacji i w cenniku. Przebudowa `kind` na dwie niezależne
+flagi zostaje do osobnego zadania.
+
 ## Obszar: okazje lokalu
 
 ### `company_event_types`

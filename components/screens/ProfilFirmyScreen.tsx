@@ -3,6 +3,7 @@ import {
   type DomyslneWartosciZapytania,
   FormularzZapytania,
 } from "@/components/FormularzZapytania";
+import { JedzenieLokalu } from "@/components/JedzenieLokalu";
 import { PasekAkcjiLokalu } from "@/components/PasekAkcjiLokalu";
 import { PodgladZdjec, ZdjecieDoPowiekszenia } from "@/components/PodgladZdjec";
 import { PrzejmijProfilBox } from "@/components/PrzejmijProfilBox";
@@ -210,6 +211,13 @@ export function ProfilFirmyScreen({
              * w opisie, jeśli w ogóle, i nie dało się jej z niego wyjąć.
              */}
             <SaleLokalu sale={firma.sale} />
+
+            {/*
+              Jedzenie zaraz po salach, przed okazjami i imprezami. Przy
+              weselu, komunii i stypie to jest druga rzecz, o którą człowiek
+              pyta, zaraz po tym, czy się zmieści.
+            */}
+            <JedzenieLokalu pakiety={firma.pakietyMenu} jedzenie={firma.jedzenie} />
 
             {/*
               Okazje, które lokal przyjmuje. Pokazujemy tylko wtedy, gdy

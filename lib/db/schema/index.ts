@@ -4,6 +4,7 @@ export * from "./geografia";
 export * from "./gielda";
 export * from "./imprezy";
 export * from "./katalog";
+export * from "./menu";
 export * from "./moderacja";
 export * from "./pozyskania";
 export * from "./przejscia";

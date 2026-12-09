@@ -19,6 +19,7 @@ import { and, asc, desc, eq, exists, gt, inArray, isNotNull, isNull, sql } from 
 import { z } from "zod";
 import { udogodnieniaLokalu } from "@/content/udogodnienia";
 import { db } from "@/lib/db";
+import { type PakietMenu, pobierzPakietyMenu } from "@/lib/db/queries/menu";
 import type { StanWpisu } from "@/lib/db/queries/moderacja";
 import { pobierzSaleLokali, pobierzSaleLokalu, type Sala } from "@/lib/db/queries/sale";
 import { pobierzZdjeciaFirmy } from "@/lib/db/queries/zdjecia";
@@ -104,6 +105,20 @@ export type FirmaWKatalogu = {
   okazje: string[];
   /** Czy lokal w ogóle zadeklarował okazje. */
   okazjeZnane: boolean;
+  /** Pakiety menu. Pusta lista przy lokalu, który ich nie opisał. */
+  pakietyMenu: PakietMenu[];
+  /** Diety i catering: do sekcji „Jedzenie i picie” na profilu. */
+  jedzenie: Jedzenie;
+};
+
+export type Jedzenie = {
+  wegetarianskie: boolean | null;
+  weganskie: boolean | null;
+  bezglutenowe: boolean | null;
+  dlaDzieci: boolean | null;
+  wlasnyTort: boolean | null;
+  cateringNaZewnatrz: boolean | null;
+  cateringZasiegKm: number | null;
 };
 
 export type NajblizszaImpreza = {
@@ -247,6 +262,13 @@ const KOLUMNY = {
   wylacznosc: venueDetails.exclusive,
   klimatyzacja: venueDetails.airConditioning,
   wejscieBezSchodow: venueDetails.stepFreeEntrance,
+  menuDlaDzieci: venueDetails.menuDlaDzieci,
+  menuWegetarianskie: venueDetails.menuWegetarianskie,
+  menuWeganskie: venueDetails.menuWeganskie,
+  menuBezglutenowe: venueDetails.menuBezglutenowe,
+  wlasnyTort: venueDetails.wlasnyTort,
+  cateringNaZewnatrz: venueDetails.cateringNaZewnatrz,
+  cateringZasiegKm: venueDetails.cateringZasiegKm,
 };
 
 type Wiersz = {
@@ -277,6 +299,13 @@ type Wiersz = {
   wylacznosc: boolean | null;
   klimatyzacja: boolean | null;
   wejscieBezSchodow: boolean | null;
+  menuDlaDzieci: boolean | null;
+  menuWegetarianskie: boolean | null;
+  menuWeganskie: boolean | null;
+  menuBezglutenowe: boolean | null;
+  wlasnyTort: boolean | null;
+  cateringNaZewnatrz: boolean | null;
+  cateringZasiegKm: number | null;
 };
 
 const najblizszaImprezaSchemat = z.object({
@@ -296,6 +325,7 @@ function doFirmy(
   galeria: string[] = [],
   kontakt: KontaktFirmy | null = null,
   sale: Sala[] = [],
+  pakietyMenu: PakietMenu[] = [],
 ): FirmaWKatalogu {
   return {
     slug: w.slug,
@@ -332,10 +362,24 @@ function doFirmy(
       exclusive: w.wylacznosc,
       airConditioning: w.klimatyzacja,
       stepFreeEntrance: w.wejscieBezSchodow,
+      menuDlaDzieci: w.menuDlaDzieci,
+      menuWegetarianskie: w.menuWegetarianskie,
+      wlasnyTort: w.wlasnyTort,
+      cateringNaZewnatrz: w.cateringNaZewnatrz,
     }),
     szczegolyZnane: w.szczegolyId !== null,
     okazje: w.slugiOkazji,
     okazjeZnane: w.slugiOkazji.length > 0,
+    pakietyMenu,
+    jedzenie: {
+      wegetarianskie: w.menuWegetarianskie,
+      weganskie: w.menuWeganskie,
+      bezglutenowe: w.menuBezglutenowe,
+      dlaDzieci: w.menuDlaDzieci,
+      wlasnyTort: w.wlasnyTort,
+      cateringNaZewnatrz: w.cateringNaZewnatrz,
+      cateringZasiegKm: w.cateringZasiegKm,
+    },
     sale,
   };
 }
@@ -514,6 +558,7 @@ export async function pobierzFirmeKatalogu(
    * jechać do przeglądarki.
    */
   const sale = await pobierzSaleLokalu(widz, wiersz.id);
+  const pakietyMenu = await pobierzPakietyMenu(widz, wiersz.id);
   const wszystkie = await pobierzZdjeciaFirmy(widz, wiersz.id);
   const galeria = wszystkie.slice(1).flatMap((z) => {
     const adres = adresZdjecia(z.sciezka);
@@ -539,7 +584,7 @@ export async function pobierzFirmeKatalogu(
     .orderBy(desc(pozyskania.opublikowanoO))
     .limit(1);
 
-  if (!zrodlo) return doFirmy(wiersz, galeria, null, sale);
+  if (!zrodlo) return doFirmy(wiersz, galeria, null, sale, pakietyMenu);
 
   const kontakt: KontaktFirmy | null =
     zrodlo.adres || zrodlo.telefon || zrodlo.www
@@ -552,7 +597,7 @@ export async function pobierzFirmeKatalogu(
       : null;
 
   return {
-    ...doFirmy(wiersz, galeria, kontakt, sale),
+    ...doFirmy(wiersz, galeria, kontakt, sale, pakietyMenu),
     // Kontakt stoi w bocznym panelu, więc z opisu znika jego kopia.
     opis: opisBezDopisku(wiersz.opis, zrodlo),
   };
