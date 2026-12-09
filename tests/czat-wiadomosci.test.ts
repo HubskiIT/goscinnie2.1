@@ -175,7 +175,6 @@ describe("zapisywany czat zapytań do firm", () => {
     const [wzorcowa] = await db
       .select({
         cityId: companies.cityId,
-        point: companies.point,
       })
       .from(companies)
       .limit(1);
@@ -221,7 +220,7 @@ describe("zapisywany czat zapytań do firm", () => {
         name: "Studio Nieprzejęte Test",
         slug: `studio-nieprzejete-test-${terazMs}`,
         cityId: wzorcowa.cityId,
-        point: wzorcowa.point,
+        point: { lon: 21.0122, lat: 52.2297 },
         description: "Opis testowej firmy z pozyskania.",
         priceFrom: 250_000,
         status: "active",
