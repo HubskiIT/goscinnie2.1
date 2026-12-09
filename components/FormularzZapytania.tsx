@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { BladPola } from "@/components/BladPola";
 import { KomunikatFormularza } from "@/components/KomunikatFormularza";
+import { WybierakDaty } from "@/components/WybierakDaty";
 import { wyslijZapytanieDoFirmy } from "@/lib/akcje/zapytania";
 import { STAN_POCZATKOWY, wartoscPola } from "@/lib/formularze";
 
@@ -27,6 +28,10 @@ interface FormularzZapytaniaProps {
   adresPowrotu: string;
   /** Domyślne wartości z konta klienta lub z kontekstu imprezy / wyszukiwarki. */
   domyslneWartosci?: DomyslneWartosciZapytania | undefined;
+  /** Czy odbiorcą jest usługodawca (dostosowuje podpowiedzi formularza). */
+  czyUslugodawca?: boolean | undefined;
+  /** Ogłoszone przez firmę wolne terminy do kliknięcia jednym ruchem. */
+  wolneTerminy?: readonly string[] | undefined;
 }
 
 const POLA_SZKICU = ["imie", "telefon", "dataWydarzenia", "liczbaOsob", "wiadomosc"] as const;
@@ -85,6 +90,8 @@ export function FormularzZapytania({
   kompaktowy = false,
   adresPowrotu,
   domyslneWartosci,
+  czyUslugodawca = false,
+  wolneTerminy = [],
 }: FormularzZapytaniaProps) {
   const [stan, akcja, czeka] = useActionState(wyslijZapytanieDoFirmy, STAN_POCZATKOWY);
   const [szkic, setSzkic] = useState<SzkicZapytania>({});
@@ -175,14 +182,14 @@ export function FormularzZapytania({
         <div className={para}>
           <div>
             <label htmlFor="zap-data" className={KLASA_ETYKIETY}>
-              Planowana data (opcjonalnie)
+              Interesujący Cię termin (opcjonalnie)
             </label>
-            <input
+            <WybierakDaty
               id="zap-data"
-              name="dataWydarzenia"
-              type="date"
-              defaultValue={wartosc("dataWydarzenia")}
-              className={KLASA_POLA}
+              nazwaPola="dataWydarzenia"
+              wartoscPoczatkowa={wartosc("dataWydarzenia")}
+              wolneTerminy={wolneTerminy}
+              placeholder="Zaznacz datę w kalendarzu..."
             />
             <BladPola stan={stan} pole="dataWydarzenia" />
           </div>
@@ -206,7 +213,7 @@ export function FormularzZapytania({
 
         <div>
           <label htmlFor="zap-wiadomosc" className={KLASA_ETYKIETY}>
-            Wiadomość do firmy
+            {czyUslugodawca ? "Wiadomość do usługodawcy" : "Wiadomość do firmy"}
           </label>
           <textarea
             id="zap-wiadomosc"
@@ -214,7 +221,11 @@ export function FormularzZapytania({
             required
             rows={kompaktowy ? 4 : 5}
             defaultValue={wartosc("wiadomosc")}
-            placeholder="Opisz krótko, jakiego terminu, menu lub usługi szukasz..."
+            placeholder={
+              czyUslugodawca
+                ? "Napisz, o jaką uroczystość i miejscowość chodzi oraz czego potrzebujesz (np. liczba godzin, wariant usługi)..."
+                : "Opisz krótko, jakiego terminu, menu lub układu sali szukasz..."
+            }
             className={KLASA_POLA}
           />
           <BladPola stan={stan} pole="wiadomosc" />

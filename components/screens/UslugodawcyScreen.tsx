@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
 import { LejekKonwersji } from "@/components/LejekKonwersji";
 import { PasekKategoriiUslugodawcow } from "@/components/PasekKategoriiUslugodawcow";
+import { WybierakDaty } from "@/components/WybierakDaty";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { zlote } from "@/content/format";
 import { pobierzKategorie, pobierzKategorie_ } from "@/content/kategorie";
@@ -32,6 +33,7 @@ export function UslugodawcyScreen({
 }: UslugodawcyScreenProps) {
   const [searchInput, setSearchInput] = useState("");
   const [locationInput, setLocationInput] = useState("");
+  const [wybranyTermin, setWybranyTermin] = useState("");
   const [kategorieOtwarte, setKategorieOtwarte] = useState(false);
   const { czyNaLiscie, pelna: listaPelna, przelacz: przelaczKrotkaListe } = useKrotkaLista();
 
@@ -129,13 +131,26 @@ export function UslugodawcyScreen({
           <div className="hidden sm:block w-[1px] h-9 bg-[#D9CCC2]" />
 
           {/* Lokalizacja */}
-          <div className="w-full sm:w-[190px] shrink-0 px-4 py-2 text-[15px] font-semibold text-[#241C2B] flex items-center justify-between sm:justify-start">
+          <div className="w-full sm:w-[175px] shrink-0 px-4 py-2 text-[15px] font-semibold text-[#241C2B] flex items-center justify-between sm:justify-start">
             <input
               type="text"
               value={locationInput}
               onChange={(e) => setLocationInput(e.target.value)}
               placeholder="Miejscowość..."
               className="w-full text-[15px] font-semibold text-[#241C2B] bg-transparent border-0 focus:outline-none placeholder:font-normal placeholder:text-[#6A5C70]"
+            />
+          </div>
+
+          {/* Separator pionowy */}
+          <div className="hidden sm:block w-[1px] h-9 bg-[#D9CCC2]" />
+
+          {/* Wybór terminu (przekazywany automatycznie do formularza zapytania usługodawcy) */}
+          <div className="w-full sm:w-[215px] shrink-0 px-2 py-1">
+            <WybierakDaty
+              wartoscKontrolowana={wybranyTermin}
+              onChange={setWybranyTermin}
+              placeholder="Termin imprezy..."
+              kompaktowyTrigger
             />
           </div>
 
@@ -270,12 +285,13 @@ export function UslugodawcyScreen({
                 Wyczyść filtr kategorii
               </Link>
             ) : null}
-            {searchInput || locationInput ? (
+            {searchInput || locationInput || wybranyTermin ? (
               <button
                 type="button"
                 onClick={() => {
                   setSearchInput("");
                   setLocationInput("");
+                  setWybranyTermin("");
                 }}
                 className="text-[13px] text-[#8A5405] hover:text-[#241C2B] font-semibold underline bg-transparent border-0 cursor-pointer"
               >
@@ -312,7 +328,11 @@ export function UslugodawcyScreen({
                 <div className="text-[13px] text-[#3F5142] mb-1 font-medium">{p.category}</div>
                 <h3 className="m-0 mb-2 font-fraunces font-medium text-[21px]">
                   <Link
-                    href={`/f/${p.slug}`}
+                    href={
+                      wybranyTermin
+                        ? `/f/${p.slug}?termin=${encodeURIComponent(wybranyTermin)}`
+                        : `/f/${p.slug}`
+                    }
                     className="text-[#241C2B] hover:text-[#8A5405] text-left bg-transparent border-0 cursor-pointer p-0 font-inherit"
                   >
                     {p.name}
@@ -393,10 +413,14 @@ export function UslugodawcyScreen({
                       )}
                     </button>
                     <Link
-                      href={`/f/${p.slug}`}
+                      href={
+                        wybranyTermin
+                          ? `/f/${p.slug}?termin=${encodeURIComponent(wybranyTermin)}#zapytanie`
+                          : `/f/${p.slug}#zapytanie`
+                      }
                       className="text-[14px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-[10px] px-4 py-2 hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-transparent"
                     >
-                      Zobacz profil
+                      {wybranyTermin ? "Zapytaj o ten termin" : "Zapytaj / Profil"}
                     </Link>
                   </div>
                 </div>

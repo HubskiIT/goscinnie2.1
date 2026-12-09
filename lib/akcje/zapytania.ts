@@ -220,11 +220,16 @@ export async function wyslijWiadomoscWCzacie(
   if (!wynik.success) return bledyZod(wynik.error, wejscie);
 
   const widz = await widzZZadania(await headers());
+  const dopisekDaty = wynik.data.dataWydarzenia
+    ? `\n[Interesujący termin: ${wynik.data.dataWydarzenia}]`
+    : "";
+  const pelnaTresc = `${wynik.data.tresc}${dopisekDaty}`;
   const zapis = await wyslijWiadomoscCzatu(
     widz,
     wynik.data.zapytanieId,
-    wynik.data.tresc,
+    pelnaTresc,
     wynik.data.rola,
+    wynik.data.dataWydarzenia ?? null,
   );
   if (!zapis.ok) {
     return {

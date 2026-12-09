@@ -6,6 +6,7 @@ import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { BladPola } from "@/components/BladPola";
 import type { DomyslneWartosciZapytania } from "@/components/FormularzZapytania";
 import { KomunikatFormularza } from "@/components/KomunikatFormularza";
+import { WybierakDaty } from "@/components/WybierakDaty";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import {
   MAKS_KROTKA_LISTA,
@@ -322,14 +323,13 @@ export function KrotkaListaScreen({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="kl-data" className={KLASA_ETYKIETY}>
-                    Planowana data (opcjonalnie)
+                    Interesujący Cię termin (opcjonalnie)
                   </label>
-                  <input
+                  <WybierakDaty
                     id="kl-data"
-                    name="dataWydarzenia"
-                    type="date"
-                    defaultValue={wartosc("dataWydarzenia")}
-                    className={KLASA_POLA}
+                    nazwaPola="dataWydarzenia"
+                    wartoscPoczatkowa={wartosc("dataWydarzenia")}
+                    placeholder="Zaznacz datę w kalendarzu..."
                   />
                   <BladPola stan={stan} pole="dataWydarzenia" />
                 </div>
