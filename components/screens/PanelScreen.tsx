@@ -122,9 +122,14 @@ export function PanelScreen({
                   który odpowie 404, jest gorszy niż jego brak.
                 */}
                 {firma.rodzaj === "venue" ? (
-                  <Link href="/panel/imprezy" className={PRZYCISK_OBRYS}>
-                    Twoje imprezy
-                  </Link>
+                  <>
+                    <Link href="/panel/sale" className={PRZYCISK_OBRYS}>
+                      Twoje sale
+                    </Link>
+                    <Link href="/panel/imprezy" className={PRZYCISK_OBRYS}>
+                      Twoje imprezy
+                    </Link>
+                  </>
                 ) : null}
               </div>
             </li>
