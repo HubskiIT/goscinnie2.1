@@ -128,42 +128,43 @@ powstanie, liczby wpisujemy ręcznie i oznaczamy datą.
 
 Terminy wynikają z `docs/sezonowosc.md`: strona potrzebuje około dwóch do trzech
 miesięcy, żeby zacząć zbierać ruch, więc tekst ma być gotowy kwartał przed
-szczytem.
+szczytem. Piszemy wyłącznie pod intencję organizatora (osoby szukającej lokalu
+albo usługodawcy). Frazy z intencją gościa ("ile dać na komunię", "ile dać na
+wesele", "ile dać na chrzciny") zostały odrzucone jako sprzeczne z zasadą 1
+z sekcji *Czego ten poradnik nie robi*.
 
 ### Grudzień 2026
 
-| Wpis | Fraza główna | Wolumen | KD | Wyjście główne |
-| --- | --- | ---: | ---: | --- |
-| Ile kosztuje wesele na 100 osób | ile kosztuje wesele na 100 osób | 720 | 16 | `/lokale`, zlecenie |
-| Ile kosztuje sala na komunię i kiedy ją rezerwować | sala na komunię | 170 | 14 | `/okazje/komunia` |
-| Ile kosztuje fotograf na wesele | ile kosztuje fotograf na wesele | 720 | 10 | `/uslugodawcy/fotograf` |
-| Ile kosztuje stypa i co obejmuje konsolacja | konsolacja | 5400 | 16 | `/okazje/stypa` |
+| Wpis | Fraza główna | Wolumen | KD | Wyjście główne | Stan |
+| --- | --- | ---: | ---: | --- | --- |
+| Ile kosztuje wesele na 100 osób | ile kosztuje wesele na 100 osób | 720 | 16 | `/dodaj-zlecenie?okazja=wesele` | opublikowany |
+| Ile kosztuje sala na komunię | sala na komunię | 170 | 14 | `/dodaj-zlecenie?okazja=komunia` | opublikowany |
+| Ile kosztuje stypa | konsolacja | 5400 | 16 | `/dodaj-zlecenie?okazja=stypa` | opublikowany |
+| Ile kosztuje przyjęcie chrzcinowe | sala na chrzciny | 320 | 14 | `/dodaj-zlecenie?okazja=chrzciny` | opublikowany |
+| Ile kosztuje wigilia firmowa | wigilia firmowa | 1000 | 8 | `/dodaj-zlecenie?okazja=wigilia-firmowa` | opublikowany |
+| Ile kosztuje fotograf na wesele | ile kosztuje fotograf na wesele | 590 | 19 | `/uslugodawcy/fotograf` | szkic |
 
-Warunek dla wpisu o fotografie: strona `/uslugodawcy/fotograf` musi istnieć
-jako ścieżka. Dziś kategorie usługodawców żyją pod parametrem `?kategoria=`
-i nie ma do czego linkować.
+Wpis o weselu na 100 osób pełni jednocześnie rolę tekstu węzłowego z rozbiciem
+budżetu na pozycje — osobny wpis pod frazę `ile kosztuje wesele` (480, KD 18)
+został pominięty, żeby nie kanibalizować tej samej intencji.
 
-### Styczeń 2027
+Wpis o wigilii firmowej trafił do publikacji wcześniej (zamiast w sierpniu
+2027): fraza ma najniższą trudność i najwyższe CPC w całym zestawie (3,02 dolara
+dla `wigilia firmowa warszawa`), więc warto budować indeksację z zapasem przed
+szczytem w listopadzie i grudniu.
 
-| Wpis | Fraza główna | Wolumen | KD | Wyjście główne |
-| --- | --- | ---: | ---: | --- |
-| Ile dać na komunię | ile dać na komunię | 720 | 18 | `/okazje/komunia` |
-| Ile kosztuje wesele, rozbicie na pozycje | ile kosztuje wesele | 480 | 18 | wszystkie kategorie usługodawców |
+Warunek publikacji szkicu o fotografie: strona `/uslugodawcy/fotograf` musi
+istnieć jako ścieżka. Dziś kategorie usługodawców żyją pod parametrem
+`?kategoria=` i nie ma do czego linkować.
 
-Drugi wpis jest węzłowy: do niego linkują pozostałe teksty weselne, a on
-linkuje do każdej kategorii usługodawcy.
+### Styczeń – marzec 2027
 
-### Luty i marzec 2027
+Domknięcie wpisów usługodawczych po uruchomieniu ścieżek `/uslugodawcy/{kategoria}`
+oraz tekstów organizatorskich na sezon wiosenny:
 
-Ile dać na wesele (590, KD 17), ile dać na chrzciny (720, KD 14),
-plan stołów na wesele (320, KD 11), ile kosztuje zespół na wesele (110, KD 11).
-
-### Sierpień 2027
-
-Wigilia firmowa: ile kosztuje i jak zorganizować. Fraza `wigilia firmowa`
-ma 1000 wyszukiwań przy trudności 8, a `wigilia firmowa warszawa` ma CPC
-3,02 dolara, najwyższe w całym zestawie. Szczyt wypada w grudniu, więc tekst
-musi być w indeksie do września.
+- Ile kosztuje fotograf na wesele (publikacja szkicu po wdrożeniu `/uslugodawcy/fotograf`),
+- Ile kosztuje zespół na wesele (880 dla `zespół na wesele`, KD 15; `ile kosztuje zespół na wesele`: 110, KD 11),
+- Plan stołów na wesele (320, KD 11).
 
 ### Wrzesień 2027
 
