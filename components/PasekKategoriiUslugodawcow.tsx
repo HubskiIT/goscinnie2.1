@@ -67,19 +67,81 @@ interface PasekKategoriiUslugodawcowProps {
   wariant?: "dropdown" | "inline";
 }
 
+function SiatkaGrupKategorii({
+  aktywnaKategoria,
+  poWyborze,
+}: {
+  aktywnaKategoria?: string | undefined;
+  poWyborze?: (() => void) | undefined;
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-5">
+      {GRUPY_KATEGORII.map((grupa) => (
+        <div key={grupa.tytul}>
+          <div className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#6A5C70] px-2.5 mb-2">
+            {grupa.tytul}
+          </div>
+          <ul className="m-0 p-0 list-none flex flex-col gap-0.5">
+            {grupa.slugi.map((slug) => {
+              const kategoria = pobierzKategorie_(slug);
+              if (!kategoria) return null;
+              const aktywna = aktywnaKategoria === kategoria.slug;
+              const Ikona = IKONY_KATEGORII[kategoria.slug] ?? LayoutGrid;
+              const href = aktywna
+                ? TRASY.uslugodawcy
+                : `${TRASY.uslugodawcy}?kategoria=${kategoria.slug}`;
+
+              return (
+                <li key={kategoria.slug}>
+                  <Link
+                    href={href}
+                    onClick={() => poWyborze?.()}
+                    aria-current={aktywna ? "page" : undefined}
+                    className={`group flex items-center justify-between gap-2 px-2.5 py-2 rounded-[10px] text-[14px] transition-colors ${
+                      aktywna
+                        ? "bg-[#241C2B] text-white font-semibold"
+                        : "text-[#241C2B] hover:bg-[#F2E9E2]"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Ikona
+                        className={`w-4 h-4 shrink-0 transition-colors ${
+                          aktywna ? "text-[#F0A62E]" : "text-[#5E7360] group-hover:text-[#241C2B]"
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{kategoria.nazwa}</span>
+                    </span>
+                    <ArrowRight
+                      className={`w-3.5 h-3.5 shrink-0 transition-opacity ${
+                        aktywna
+                          ? "opacity-90 text-[#F0A62E]"
+                          : "opacity-0 group-hover:opacity-70 text-[#6A5C70]"
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function PasekKategoriiUslugodawcow({
   aktywnaKategoria,
   poWyborze,
   wariant = "dropdown",
 }: PasekKategoriiUslugodawcowProps) {
+  if (wariant === "inline") {
+    return <SiatkaGrupKategorii aktywnaKategoria={aktywnaKategoria} poWyborze={poWyborze} />;
+  }
+
   return (
-    <div
-      className={
-        wariant === "dropdown"
-          ? "grid grid-cols-1 lg:grid-cols-[1fr_290px] xl:grid-cols-[1fr_310px] gap-6 items-stretch"
-          : "grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6 items-stretch"
-      }
-    >
+    <div className="grid grid-cols-1 lg:grid-cols-[1fr_290px] xl:grid-cols-[1fr_310px] gap-6 items-stretch">
       <div className="flex flex-col justify-between">
         <div className="flex flex-wrap items-baseline justify-between gap-3 pb-3 mb-4 border-b border-[#E2D5CA]">
           <div className="flex flex-wrap items-baseline gap-2.5">
@@ -94,66 +156,12 @@ export function PasekKategoriiUslugodawcow({
             onClick={() => poWyborze?.()}
             className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#8A5405] hover:text-[#241C2B] transition-colors"
           >
-            <span>Wszystkie kategorie</span>
+            <span>Wszyscy usługodawcy</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-5">
-          {GRUPY_KATEGORII.map((grupa) => (
-            <div key={grupa.tytul}>
-              <div className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#6A5C70] px-2.5 mb-2">
-                {grupa.tytul}
-              </div>
-              <ul className="m-0 p-0 list-none flex flex-col gap-0.5">
-                {grupa.slugi.map((slug) => {
-                  const kategoria = pobierzKategorie_(slug);
-                  if (!kategoria) return null;
-                  const aktywna = aktywnaKategoria === kategoria.slug;
-                  const Ikona = IKONY_KATEGORII[kategoria.slug] ?? LayoutGrid;
-                  const href = aktywna
-                    ? TRASY.uslugodawcy
-                    : `${TRASY.uslugodawcy}?kategoria=${kategoria.slug}`;
-
-                  return (
-                    <li key={kategoria.slug}>
-                      <Link
-                        href={href}
-                        onClick={() => poWyborze?.()}
-                        aria-current={aktywna ? "page" : undefined}
-                        className={`group flex items-center justify-between gap-2 px-2.5 py-2 rounded-[10px] text-[14px] transition-colors ${
-                          aktywna
-                            ? "bg-[#241C2B] text-white font-semibold"
-                            : "text-[#241C2B] hover:bg-[#F2E9E2]"
-                        }`}
-                      >
-                        <span className="flex items-center gap-2.5 min-w-0">
-                          <Ikona
-                            className={`w-4 h-4 shrink-0 transition-colors ${
-                              aktywna
-                                ? "text-[#F0A62E]"
-                                : "text-[#5E7360] group-hover:text-[#241C2B]"
-                            }`}
-                            aria-hidden="true"
-                          />
-                          <span className="truncate">{kategoria.nazwa}</span>
-                        </span>
-                        <ArrowRight
-                          className={`w-3.5 h-3.5 shrink-0 transition-opacity ${
-                            aktywna
-                              ? "opacity-90 text-[#F0A62E]"
-                              : "opacity-0 group-hover:opacity-70 text-[#6A5C70]"
-                          }`}
-                          aria-hidden="true"
-                        />
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </div>
+        <SiatkaGrupKategorii aktywnaKategoria={aktywnaKategoria} poWyborze={poWyborze} />
       </div>
 
       <div className="bg-[#F2E9E2] border border-[#E2D5CA] rounded-[16px] p-5 flex flex-col justify-between gap-4">
@@ -173,7 +181,7 @@ export function PasekKategoriiUslugodawcow({
         <Link
           href={TRASY.dodajZlecenie}
           onClick={() => poWyborze?.()}
-          className="flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-[#F0A62E] hover:bg-[#e29922] transition-colors text-[#241C2B] text-[14px] font-bold rounded-[10px] shadow-xs"
+          className="flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-[#241C2B] hover:bg-[#3A2D42] transition-colors text-white text-[14px] font-semibold rounded-[10px]"
         >
           <span>Wystaw zlecenie</span>
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
