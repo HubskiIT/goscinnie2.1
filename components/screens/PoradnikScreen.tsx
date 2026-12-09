@@ -15,6 +15,8 @@ interface Props {
 }
 
 export function PoradnikScreen({ pozycje }: Props) {
+  const [wyrozniony, ...pozostale] = pozycje;
+
   return (
     <div className="bg-[#FBF7F4] text-[#241C2B] min-h-screen">
       <section
@@ -59,33 +61,73 @@ export function PoradnikScreen({ pozycje }: Props) {
             </Link>
           </div>
         ) : (
-          <ul className="grid gap-5 sm:grid-cols-2 max-w-[820px]">
-            {pozycje.map(({ wpis, nazwaOkazji }) => (
-              <li key={wpis.slug}>
-                <Link
-                  href={wpisPoradnika(wpis.slug)}
-                  className="group flex h-full flex-col rounded-2xl border border-[#E2D5CA] hover:border-[#241C2B] transition-colors bg-white/70 px-6 py-6 shadow-sm"
-                >
-                  <span className="self-start rounded-full bg-[#E7EDE7] px-3 py-1 text-[12px] font-bold uppercase tracking-wide text-[#3F5142] mb-4">
-                    {nazwaOkazji}
-                  </span>
-                  <h2 className="m-0 font-fraunces text-[23px] leading-[1.25] mb-3">
-                    {wpis.tytul}
-                  </h2>
-                  <p className="m-0 text-[15px] leading-[1.7] text-[#6A5C70] grow">{wpis.wstep}</p>
-                  <span className="mt-5 flex items-center justify-between text-[14px]">
-                    <span className="font-semibold text-[#8A5405]">
-                      Czytaj
-                      <span aria-hidden="true" className="ml-1.5">
-                        →
-                      </span>
+          <>
+            {/*
+              Pierwszy wpis szerszy od reszty. Lista bez hierarchii, w której
+              każda karta waży tyle samo, każe czytelnikowi wybierać z pięciu
+              równorzędnych rzeczy naraz. Wyróżniony pierwszy daje oku punkt
+              zaczepienia, a przy jednym wpisie strona nadal wygląda celowo.
+            */}
+            {wyrozniony !== undefined && (
+              <Link
+                href={wpisPoradnika(wyrozniony.wpis.slug)}
+                className="group mb-5 flex flex-col rounded-2xl border border-[#E2D5CA] hover:border-[#241C2B] transition-colors bg-white/70 px-6 py-7 sm:px-9 sm:py-9 shadow-sm max-w-[1180px]"
+              >
+                <span className="self-start rounded-full bg-[#E7EDE7] px-3 py-1 text-[12px] font-bold uppercase tracking-wide text-[#3F5142] mb-4">
+                  {wyrozniony.nazwaOkazji}
+                </span>
+                <h2 className="m-0 font-fraunces text-[28px] sm:text-[36px] leading-[1.18] mb-3 max-w-[680px]">
+                  {wyrozniony.wpis.tytul}
+                </h2>
+                <p className="m-0 text-[16px] sm:text-[17px] leading-[1.7] text-[#6A5C70] max-w-[620px]">
+                  {wyrozniony.wpis.wstep}
+                </p>
+                <span className="mt-6 flex items-center justify-between text-[14px]">
+                  <span className="font-semibold text-[#8A5405]">
+                    Czytaj
+                    <span aria-hidden="true" className="ml-1.5">
+                      →
                     </span>
-                    <span className="text-[13px] text-[#6A5C70]">{wpis.zaktualizowano}</span>
                   </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                  <span className="text-[13px] text-[#6A5C70]">
+                    {wyrozniony.wpis.zaktualizowano}
+                  </span>
+                </span>
+              </Link>
+            )}
+
+            {pozostale.length > 0 && (
+              <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 max-w-[1180px]">
+                {pozostale.map(({ wpis, nazwaOkazji }) => (
+                  <li key={wpis.slug}>
+                    <Link
+                      href={wpisPoradnika(wpis.slug)}
+                      className="group flex h-full flex-col rounded-2xl border border-[#E2D5CA] hover:border-[#241C2B] transition-colors bg-white/70 px-6 py-6 shadow-sm"
+                    >
+                      <span className="self-start rounded-full bg-[#E7EDE7] px-3 py-1 text-[12px] font-bold uppercase tracking-wide text-[#3F5142] mb-4">
+                        {nazwaOkazji}
+                      </span>
+                      <h2 className="m-0 font-fraunces text-[22px] leading-[1.25] mb-3">
+                        {wpis.tytul}
+                      </h2>
+                      <p className="m-0 text-[15px] leading-[1.7] text-[#6A5C70] grow">
+                        {wpis.wstep}
+                      </p>
+                      <span className="mt-5 flex items-center justify-between text-[14px]">
+                        <span className="font-semibold text-[#8A5405]">
+                          Czytaj
+                          <span aria-hidden="true" className="ml-1.5">
+                            →
+                          </span>
+                        </span>
+                        <span className="text-[13px] text-[#6A5C70]">{wpis.zaktualizowano}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
 
         {/*
@@ -93,7 +135,7 @@ export function PoradnikScreen({ pozycje }: Props) {
           Przy jednym wpisie to jedyna rzecz, która broni tej strony przed byciem
           ślepym zaułkiem.
         */}
-        <section className="mt-14 rounded-2xl bg-[#241C2B] text-[#FBF7F4] px-6 sm:px-8 py-8 sm:py-10 max-w-[820px]">
+        <section className="mt-14 rounded-2xl bg-[#241C2B] text-[#FBF7F4] px-6 sm:px-8 py-8 sm:py-10 max-w-[1180px]">
           <h2 className="m-0 mb-3 font-fraunces text-[24px] sm:text-[28px] leading-[1.25]">
             Nie ma tu Twojego pytania?
           </h2>
