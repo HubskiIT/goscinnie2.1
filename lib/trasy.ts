@@ -66,5 +66,6 @@ export const zlecenie = (id: string) => `/zlecenia/${id}`;
 export const okazja = (nazwa: string) => `/okazje/${nazwa}`;
 export const okazjaWg = (nazwa: string, miejscowosc: string) => `/okazje/${nazwa}/${miejscowosc}`;
 export const lokaleWg = (rodzaj: string, miejscowosc: string) => `/lokale/${rodzaj}/${miejscowosc}`;
+export const uslugodawcyKategoria = (kategoria: string) => `/uslugodawcy/${kategoria}`;
 export const uslugodawcyWg = (kategoria: string, miejscowosc: string) =>
   `/uslugodawcy/${kategoria}/${miejscowosc}`;

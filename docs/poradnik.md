@@ -142,7 +142,7 @@ z sekcji *Czego ten poradnik nie robi*.
 | Ile kosztuje stypa | konsolacja | 5400 | 16 | `/dodaj-zlecenie?okazja=stypa` | opublikowany |
 | Ile kosztuje przyjęcie chrzcinowe | sala na chrzciny | 320 | 14 | `/dodaj-zlecenie?okazja=chrzciny` | opublikowany |
 | Ile kosztuje wigilia firmowa | wigilia firmowa | 1000 | 8 | `/dodaj-zlecenie?okazja=wigilia-firmowa` | opublikowany |
-| Ile kosztuje fotograf na wesele | ile kosztuje fotograf na wesele | 590 | 19 | `/uslugodawcy/fotograf` | szkic |
+| Ile kosztuje fotograf na wesele | ile kosztuje fotograf na wesele | 590 | 19 | `/uslugodawcy/fotograf` | opublikowany |
 
 Wpis o weselu na 100 osób pełni jednocześnie rolę tekstu węzłowego z rozbiciem
 budżetu na pozycje — osobny wpis pod frazę `ile kosztuje wesele` (480, KD 18)
@@ -153,17 +153,11 @@ Wpis o wigilii firmowej trafił do publikacji wcześniej (zamiast w sierpniu
 dla `wigilia firmowa warszawa`), więc warto budować indeksację z zapasem przed
 szczytem w listopadzie i grudniu.
 
-Warunek publikacji szkicu o fotografie: strona `/uslugodawcy/fotograf` musi
-istnieć jako ścieżka. Dziś kategorie usługodawców żyją pod parametrem
-`?kategoria=` i nie ma do czego linkować.
-
 ### Styczeń – marzec 2027
 
-Domknięcie wpisów usługodawczych po uruchomieniu ścieżek `/uslugodawcy/{kategoria}`
-oraz tekstów organizatorskich na sezon wiosenny:
+Domknięcie wpisów usługodawczych i tekstów organizatorskich na sezon wiosenny:
 
-- Ile kosztuje fotograf na wesele (publikacja szkicu po wdrożeniu `/uslugodawcy/fotograf`),
-- Ile kosztuje zespół na wesele (880 dla `zespół na wesele`, KD 15; `ile kosztuje zespół na wesele`: 110, KD 11),
+- Ile kosztuje zespół na wesele (880 dla `zespół na wesele`, KD 15; `ile kosztuje zespół na wesele`: 110, KD 11) — szkic czeka na pełną treść,
 - Plan stołów na wesele (320, KD 11).
 
 ### Wrzesień 2027

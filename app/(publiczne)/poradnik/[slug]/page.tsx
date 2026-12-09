@@ -15,7 +15,7 @@ import { pobierzPubliczneAktywneTrasy, pobierzPubliczneLokale } from "@/lib/cach
 import { metadaneStrony } from "@/lib/metadane";
 import { statystykiCen } from "@/lib/poradnik";
 import { aktywneTrasyOkazji, artykulJsonLd, faqJsonLd, okruszkiJsonLd } from "@/lib/seo";
-import { okazjaWg, TRASY, wpisPoradnika } from "@/lib/trasy";
+import { okazjaWg, TRASY, uslugodawcyKategoria, wpisPoradnika } from "@/lib/trasy";
 
 /** Ilu gości dotyczy akapit z odpowiedzią. Z tytułu pierwszego wpisu. */
 const GOSCI = 100;
@@ -88,10 +88,7 @@ export default async function Strona({ params }: Props) {
       udzialOd: pozycja.udzialOd,
       udzialDo: pozycja.udzialDo,
       uwaga: pozycja.uwaga,
-      trasa:
-        kategoria === undefined
-          ? null
-          : `${TRASY.uslugodawcy}?kategoria=${encodeURIComponent(kategoria.slug)}`,
+      trasa: kategoria === undefined ? null : uslugodawcyKategoria(kategoria.slug),
     };
   });
 

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { KATEGORIE_USLUGODAWCOW } from "@/content/kategorie";
 import { OKAZJE } from "@/content/okazje";
 import { wpisyDoPublikacji } from "@/content/poradnik";
 import { adresAplikacji } from "@/lib/adres";
@@ -7,7 +8,15 @@ import { pobierzAktywneTrasyKatalogu, pobierzSlugiFirmDoSitemapy } from "@/lib/d
 import type { Widz } from "@/lib/permissions";
 import { aktywneTrasyOkazji } from "@/lib/seo";
 import { PLATNOSCI_WLACZONE } from "@/lib/serwis";
-import { firma, impreza, okazja, okazjaWg, TRASY, wpisPoradnika } from "@/lib/trasy";
+import {
+  firma,
+  impreza,
+  okazja,
+  okazjaWg,
+  TRASY,
+  uslugodawcyKategoria,
+  wpisPoradnika,
+} from "@/lib/trasy";
 
 /**
  * Mapa witryny.
@@ -60,6 +69,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     TRASY.rejestracjaKlienta,
     TRASY.rejestracjaFirmy,
     TRASY.poradnik,
+    ...KATEGORIE_USLUGODAWCOW.map((k) => uslugodawcyKategoria(k.slug)),
     ...OKAZJE.map((o) => okazja(o.slug)),
   ];
 
