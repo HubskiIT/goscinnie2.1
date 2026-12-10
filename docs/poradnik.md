@@ -40,6 +40,17 @@ Nie `/blog`. Słowo "poradnik" jest bliższe temu, jak ludzie o tym myślą, i t
 ma to konkurencja, która wygrywa. `{okazja}` używa tych samych kluczy co
 `content/okazje.ts`, żeby nie powstał drugi słownik.
 
+Węzeł okazji powstaje dopiero od **dwóch wpisów** (`MIN_WPISOW_NA_WEZEL`
+w `content/poradnik.ts`). Węzeł z jednym odnośnikiem powtarza tytuł i opis
+wpisu, do którego prowadzi, i staje z nim w wynikach o tę samą frazę. Poniżej
+progu adres oddaje 404 i nie ma go w mapie witryny, a wejście do wpisu daje
+strona okazji w katalogu. Lista węzłów liczy się sama z wpisów, więc drugi
+wpis o danej okazji otwiera węzeł bez osobnej zmiany w kodzie.
+
+Paginacji `/poradnik` jeszcze nie ma: przy sześciu wpisach dzieliłaby listę,
+która mieści się na jednym ekranie. Do napisania, gdy lista przekroczy
+kilkanaście pozycji.
+
 Każdy wpis ma dokładnie jedno **wyjście główne**, zapisane w metadanych wpisu,
 i to ono dostaje link z sekcji zamykającej oraz z bloku po tabeli cen. Linki
 poboczne są dozwolone w treści, ale nie konkurują z wyjściem głównym.
@@ -177,6 +188,7 @@ w całym planie, której konkurencja nie skopiuje, bo nie ma danych.
 - [ ] meta description z liczbą, nie z zachętą
 - [ ] wpis dodany do sitemapy z własnym `lastmod`
 - [ ] link z odpowiedniej strony okazji do wpisu i z wpisu z powrotem
+      (oba powstają same z `okazja` we wpisie — nic do dopisania ręcznie)
 - [ ] `pnpm check` przechodzi
 
 ## Jak mierzymy, czy działa

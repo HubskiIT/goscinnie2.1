@@ -10,11 +10,35 @@ export interface PozycjaListy {
   nazwaOkazji: string;
 }
 
-interface Props {
-  pozycje: readonly PozycjaListy[];
+/** Element okruszków. `trasa` `null` oznacza pozycję bieżącą, bez odnośnika. */
+export interface Okruszek {
+  nazwa: string;
+  trasa: string | null;
 }
 
-export function PoradnikScreen({ pozycje }: Props) {
+interface Props {
+  pozycje: readonly PozycjaListy[];
+  /**
+   * Nagłówek i zapowiedź. Domyślne wartości opisują cały poradnik; węzeł
+   * okazji podaje własne, bo ten sam H1 na dwóch adresach każe wyszukiwarce
+   * wybierać między nimi.
+   */
+  naglowek?: string;
+  wstep?: string;
+  /** Pusta lista albo brak: zamiast okruszków sama etykieta „Poradnik". */
+  okruszki?: readonly Okruszek[];
+}
+
+const NAGLOWEK = "Ile to kosztuje i jak to zorganizować";
+const WSTEP =
+  "Odpowiedzi liczone z katalogu Gościnnie, nie z cudzych zestawień. Przy każdej liczbie piszemy, z ilu obiektów ją policzyliśmy i kiedy.";
+
+export function PoradnikScreen({
+  pozycje,
+  naglowek = NAGLOWEK,
+  wstep = WSTEP,
+  okruszki = [],
+}: Props) {
   const [wyrozniony, ...pozostale] = pozycje;
 
   return (
@@ -27,15 +51,31 @@ export function PoradnikScreen({ pozycje }: Props) {
         }}
       >
         <div className={KONTENER}>
-          <div className="text-[13px] font-bold tracking-wider uppercase text-[#3F5142] mb-3">
-            Poradnik
-          </div>
+          {okruszki.length === 0 ? (
+            <div className="text-[13px] font-bold tracking-wider uppercase text-[#3F5142] mb-3">
+              Poradnik
+            </div>
+          ) : (
+            <nav className="text-[13px] text-[#6A5C70] mb-4" aria-label="Okruszki">
+              {okruszki.map((okruszek, i) => (
+                <span key={okruszek.nazwa}>
+                  {i > 0 && <span className="mx-2">›</span>}
+                  {okruszek.trasa === null ? (
+                    okruszek.nazwa
+                  ) : (
+                    <Link href={okruszek.trasa} className="hover:text-[#241C2B]">
+                      {okruszek.nazwa}
+                    </Link>
+                  )}
+                </span>
+              ))}
+            </nav>
+          )}
           <h1 className="m-0 mb-5 font-fraunces font-normal text-[34px] sm:text-[46px] lg:text-[58px] leading-[1.12] tracking-tight max-w-[860px]">
-            Ile to kosztuje i jak to zorganizować
+            {naglowek}
           </h1>
           <p className="m-0 text-[17px] sm:text-[19px] leading-[1.7] text-[#6A5C70] max-w-[640px]">
-            Odpowiedzi liczone z katalogu Gościnnie, nie z cudzych zestawień. Przy każdej liczbie
-            piszemy, z ilu obiektów ją policzyliśmy i kiedy.
+            {wstep}
           </p>
         </div>
       </section>

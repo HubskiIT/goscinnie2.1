@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import {
+  type KontekstOkazji,
   type MiastoWpisu,
   type PozycjaZeSciezka,
   WpisScreen,
@@ -10,12 +11,19 @@ import { pobierzKategorie } from "@/content/kategorie";
 import { nazwaMiejscowosci } from "@/content/miejscowosci";
 import type { Lokal } from "@/content/ogloszenia";
 import { pobierzOkazje_ } from "@/content/okazje";
-import { pobierzWpis, wpisyDoPublikacji } from "@/content/poradnik";
+import { okazjeZWezlem, pobierzWpis, wpisyDoPublikacji, wpisyOkazji } from "@/content/poradnik";
 import { pobierzPubliczneAktywneTrasy, pobierzPubliczneLokale } from "@/lib/cache-katalog";
 import { metadaneStrony } from "@/lib/metadane";
 import { statystykiCen } from "@/lib/poradnik";
 import { aktywneTrasyOkazji, artykulJsonLd, faqJsonLd, okruszkiJsonLd } from "@/lib/seo";
-import { okazjaWg, TRASY, uslugodawcyKategoria, wpisPoradnika } from "@/lib/trasy";
+import {
+  okazjaWg,
+  poradnikOkazji,
+  TRASY,
+  okazja as trasaOkazji,
+  uslugodawcyKategoria,
+  wpisPoradnika,
+} from "@/lib/trasy";
 
 /** Ilu gości dotyczy akapit z odpowiedzią. Z tytułu pierwszego wpisu. */
 const GOSCI = 100;
@@ -79,6 +87,25 @@ export default async function Strona({ params }: Props) {
   const statystyki =
     blad || okazjaWpisu === undefined ? null : statystykiCen(lokale, okazjaWpisu.rodzajeLokali);
 
+  /*
+   * Kontekst okazji i wpisy pokrewne. Oba z `content/`, więc stoją poza
+   * `try` wyżej: awaria bazy zabiera ceny, nie odnośniki.
+   */
+  const kontekstOkazji: KontekstOkazji | null =
+    okazjaWpisu === undefined
+      ? null
+      : {
+          nazwa: okazjaWpisu.nazwa,
+          naCo: okazjaWpisu.naCo,
+          trasaKatalogu: trasaOkazji(okazjaWpisu.slug),
+          trasaWezla: okazjeZWezlem().includes(okazjaWpisu.slug)
+            ? poradnikOkazji(okazjaWpisu.slug)
+            : null,
+        };
+  const pokrewne = wpisyOkazji(wpis.okazja)
+    .filter((inny) => inny.slug !== wpis.slug)
+    .map((inny) => ({ tytul: inny.tytul, trasa: wpisPoradnika(inny.slug) }));
+
   const kategorie = pobierzKategorie();
   const pozycje: PozycjaZeSciezka[] = wpis.pozycje.map((pozycja) => {
     const kategoria =
@@ -117,6 +144,8 @@ export default async function Strona({ params }: Props) {
         pozycje={pozycje}
         miasta={miasta}
         gosci={GOSCI}
+        okazja={kontekstOkazji}
+        pokrewne={pokrewne}
       />
     </>
   );

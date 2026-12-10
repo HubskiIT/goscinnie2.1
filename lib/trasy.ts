@@ -78,6 +78,12 @@ export const wyjscie = (
 };
 export const impreza = (slug: string) => `/imprezy/${slug}`;
 export const wpisPoradnika = (slug: string) => `/poradnik/${slug}`;
+/*
+ * Węzeł okazji w poradniku. Dwa segmenty, więc nie zasłania `/poradnik/[slug]`;
+ * segment stały „okazja" wygrywa z dynamicznym tylko dla samego siebie, a wpisu
+ * o slugu „okazja" nie ma i mieć nie będzie.
+ */
+export const poradnikOkazji = (okazja: string) => `/poradnik/okazja/${okazja}`;
 export const zlecenie = (id: string) => `/zlecenia/${id}`;
 export const okazja = (nazwa: string) => `/okazje/${nazwa}`;
 export const okazjaWg = (nazwa: string, miejscowosc: string) => `/okazje/${nazwa}/${miejscowosc}`;

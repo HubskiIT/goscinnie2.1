@@ -14,6 +14,7 @@ import {
 import { pobierzKategorie } from "@/content/kategorie";
 import type { Lokal } from "@/content/ogloszenia";
 import { czyOkazjaImprezyOtwartej, OKAZJE, pobierzOkazje_ } from "@/content/okazje";
+import { MIN_WPISOW_NA_WEZEL, wpisyOkazji } from "@/content/poradnik";
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
 import {
   pobierzPubliczneAktywneTrasy,
@@ -24,7 +25,14 @@ import type { ImprezaPubliczna } from "@/lib/db/queries/imprezy";
 import { metadaneStrony } from "@/lib/metadane";
 import { miastaOkazji } from "@/lib/miasta-okazji";
 import { aktywneTrasyOkazji, listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
-import { okazjaWg, TRASY, impreza as trasaImprezy, okazja as trasaOkazji } from "@/lib/trasy";
+import {
+  okazjaWg,
+  poradnikOkazji,
+  TRASY,
+  impreza as trasaImprezy,
+  okazja as trasaOkazji,
+  wpisPoradnika,
+} from "@/lib/trasy";
 import { wybraneLokale } from "@/lib/wybor-lokali";
 import { PARAMETRY } from "@/lib/wyszukiwanie";
 
@@ -59,6 +67,11 @@ export default async function Strona({ params }: Props) {
     .map((r) => pobierzRodzajLokalu(r))
     .filter((r) => r !== undefined);
   const kategorie = pobierzKategorie().filter((k) => okazja.kategorieUslugodawcow.includes(k.slug));
+  /*
+   * Wpisy poradnika dla tej okazji. Z `content/`, nie z bazy, więc nie
+   * potrzebują `try` ani stanu błędu jak katalog niżej.
+   */
+  const wpisy = wpisyOkazji(okazja.slug);
 
   let aktywneMiasta: string[] = [];
   let lokaleOkazji: Lokal[] = [];
@@ -208,6 +221,48 @@ export default async function Strona({ params }: Props) {
             Dodaj zlecenie
           </Link>
         </div>
+
+        {/*
+          Odnośnik do poradnika stoi wysoko, zaraz pod przyciskami, a nie na
+          końcu strony. Pytanie „ile to kosztuje" pada przed wyborem obiektu,
+          więc odnośnik ma być tam, gdzie pada, a nie tam, gdzie zostało
+          miejsce. Blok jest zwięzły, żeby nie odepchnąć kart lokali poniżej
+          pierwszego ekranu.
+        */}
+        {wpisy.length > 0 ? (
+          <section className="mb-14 max-w-[74ch] rounded-[16px] border border-[#E2D5CA] bg-white px-5 py-5 sm:px-6">
+            <h2 className="m-0 mb-1.5 font-fraunces font-medium text-[22px]">
+              Ile kosztuje {okazja.naCo}
+            </h2>
+            <p className="m-0 mb-4 text-[15px] leading-[1.65] text-[#55485A]">
+              Widełki policzone z obiektów w katalogu, z datą przeliczenia i liczbą ofert, na
+              których się opierają.
+            </p>
+            <ul className="m-0 list-none p-0 flex flex-col gap-2.5">
+              {wpisy.map((wpis) => (
+                <li key={wpis.slug}>
+                  <Link
+                    href={wpisPoradnika(wpis.slug)}
+                    className="text-[16px] font-semibold text-[#8A5405] hover:text-[#241C2B] underline"
+                  >
+                    {wpis.tytul}
+                  </Link>
+                  <span className="ml-2 text-[13px] text-[#6A5C70]">
+                    zaktualizowano {wpis.zaktualizowano}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {wpisy.length >= MIN_WPISOW_NA_WEZEL ? (
+              <Link
+                href={poradnikOkazji(okazja.slug)}
+                className="inline-block mt-4 text-[15px] font-semibold text-[#8A5405] hover:text-[#241C2B] underline"
+              >
+                Wszystkie wpisy o {okazja.naCo} ({wpisy.length})
+              </Link>
+            ) : null}
+          </section>
+        ) : null}
 
         {polecane.length > 0 ? (
           <section className="mb-14">

@@ -553,3 +553,35 @@ export function wpisyDoPublikacji(): readonly Wpis[] {
 export function pobierzWpis(slug: string): Wpis | undefined {
   return wpisyDoPublikacji().find((wpis) => wpis.slug === slug);
 }
+
+/**
+ * Opublikowane wpisy przypisane do jednej okazji.
+ *
+ * Z tego żyją trzy rzeczy naraz: blok „ile to kosztuje" na stronie okazji,
+ * wpisy pokrewne pod tekstem i węzeł `/poradnik/okazja/{okazja}`. Jedna
+ * funkcja, bo trzy filtry po tym samym polu rozjechałyby się przy pierwszej
+ * zmianie zasad publikacji.
+ */
+export function wpisyOkazji(okazja: string): readonly Wpis[] {
+  return wpisyDoPublikacji().filter((wpis) => wpis.okazja === okazja);
+}
+
+/**
+ * Ile wpisów musi mieć okazja, żeby dostała własny węzeł.
+ *
+ * Węzeł z jednym odnośnikiem nie jest stroną: powtarza tytuł i opis wpisu,
+ * do którego prowadzi, i staje z nim w wynikach o tę samą frazę. Przy jednym
+ * wpisie strona okazji linkuje do niego wprost i to wystarcza.
+ */
+export const MIN_WPISOW_NA_WEZEL = 2;
+
+/** Okazje, które mają dość wpisów na własny węzeł. Zasila trasy i sitemapę. */
+export function okazjeZWezlem(): readonly string[] {
+  const liczby = new Map<string, number>();
+  for (const wpis of wpisyDoPublikacji()) {
+    liczby.set(wpis.okazja, (liczby.get(wpis.okazja) ?? 0) + 1);
+  }
+  return [...liczby.entries()]
+    .filter(([, ile]) => ile >= MIN_WPISOW_NA_WEZEL)
+    .map(([okazja]) => okazja);
+}

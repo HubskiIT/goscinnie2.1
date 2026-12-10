@@ -7,11 +7,24 @@
  *
  * Czułość sprawdzona: po zamianie `wpisyDoPublikacji` na zwracanie całego
  * `WPISY` bez filtra padają testy „wpis bez wyjścia głównego nie wychodzi
- * do publikacji" i „pobierzWpis nie znajduje wpisu bez wyjścia głównego".
+ * do publikacji", „pobierzWpis nie znajduje wpisu bez wyjścia głównego"
+ * oraz „wpisyOkazji nie zwraca szkicu".
+ *
+ * Druga reguła w tym pliku: węzeł `/poradnik/okazja/{okazja}` powstaje tylko
+ * tam, gdzie ma co zebrać. Węzeł z jednym odnośnikiem powtarza tytuł i opis
+ * wpisu, do którego prowadzi, i staje z nim w wynikach o tę samą frazę.
  */
 import { describe, expect, it } from "vitest";
 import type { Lokal } from "@/content/ogloszenia";
-import { pobierzWpis, WPISY, wpisyDoPublikacji } from "@/content/poradnik";
+import { pobierzOkazje_ } from "@/content/okazje";
+import {
+  MIN_WPISOW_NA_WEZEL,
+  okazjeZWezlem,
+  pobierzWpis,
+  WPISY,
+  wpisyDoPublikacji,
+  wpisyOkazji,
+} from "@/content/poradnik";
 import { kosztPrzyjecia, statystykiCen } from "./poradnik";
 
 function lokal(rodzaj: string, cenaOdGrosze: number | null): Lokal {
@@ -136,5 +149,66 @@ describe("kosztPrzyjecia", () => {
 
     expect(kosztPrzyjecia(statystyki, 100).najtanszy).toBe(2_000_000);
     expect(kosztPrzyjecia(statystyki, 100).najdrozszy).toBe(4_000_000);
+  });
+});
+
+describe("wpisyOkazji", () => {
+  it("nie zwraca szkicu", () => {
+    /*
+     * Zasiew jest prawdziwy: szkic w `WPISY` ma okazję „wesele", tę samą co
+     * wpisy opublikowane. Gdyby `wpisyOkazji` filtrowało `WPISY` zamiast
+     * `wpisyDoPublikacji`, szkic trafiłby i do bloku na stronie okazji,
+     * i do wpisów pokrewnych, i do węzła.
+     */
+    const szkice = WPISY.filter((w) => w.wyjscieGlowne === null);
+    expect(szkice.length, "zasiew testu jest zły: w WPISY nie ma żadnego szkicu").toBeGreaterThan(
+      0,
+    );
+
+    for (const szkic of szkice) {
+      expect(wpisyOkazji(szkic.okazja)).not.toContain(szkic);
+    }
+  });
+
+  it("zwraca wyłącznie wpisy o wskazanej okazji", () => {
+    for (const wpis of wpisyDoPublikacji()) {
+      const znalezione = wpisyOkazji(wpis.okazja);
+      expect(znalezione).toContain(wpis);
+      for (const inny of znalezione) {
+        expect(inny.okazja).toBe(wpis.okazja);
+      }
+    }
+  });
+});
+
+describe("reguła: węzeł okazji tylko tam, gdzie ma co zebrać", () => {
+  it("każda okazja z węzłem ma co najmniej tyle wpisów, ile wymaga próg", () => {
+    for (const okazja of okazjeZWezlem()) {
+      expect(wpisyOkazji(okazja).length).toBeGreaterThanOrEqual(MIN_WPISOW_NA_WEZEL);
+    }
+  });
+
+  it("okazja poniżej progu nie dostaje węzła", () => {
+    const okazjeWpisow = [...new Set(wpisyDoPublikacji().map((w) => w.okazja))];
+    const ponizejProgu = okazjeWpisow.filter((o) => wpisyOkazji(o).length < MIN_WPISOW_NA_WEZEL);
+    expect(
+      ponizejProgu.length,
+      "zasiew testu jest zły: każda okazja z wpisami przekracza próg, więc test nie sprawdza niczego",
+    ).toBeGreaterThan(0);
+
+    for (const okazja of ponizejProgu) {
+      expect(okazjeZWezlem()).not.toContain(okazja);
+    }
+  });
+
+  it("okazja z węzłem istnieje w słowniku okazji", () => {
+    /*
+     * `generateStaticParams` węzła bierze slugi stąd. Slug, którego nie ma
+     * w `content/okazje.ts`, zbudowałby adres oddający 404 i wpisany
+     * jednocześnie do mapy witryny.
+     */
+    for (const okazja of okazjeZWezlem()) {
+      expect(pobierzOkazje_(okazja), `okazji „${okazja}" nie ma w słowniku`).toBeDefined();
+    }
   });
 });

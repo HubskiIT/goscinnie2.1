@@ -12,6 +12,25 @@ export interface MiastoWpisu {
   trasa: string;
 }
 
+/**
+ * Okazja wpisu z gotowymi adresami.
+ *
+ * `trasaWezla` jest `null`, gdy okazja ma za mało wpisów na własny węzeł.
+ * Decyduje o tym `content/poradnik.ts`, nie ekran.
+ */
+export interface KontekstOkazji {
+  nazwa: string;
+  naCo: string;
+  trasaKatalogu: string;
+  trasaWezla: string | null;
+}
+
+/** Inny wpis poradnika, do bloku „czytaj dalej". */
+export interface WpisPokrewny {
+  tytul: string;
+  trasa: string;
+}
+
 /** Pozycja kosztu z gotowym adresem kategorii. Ekran nie składa ścieżek sam. */
 export interface PozycjaZeSciezka {
   nazwa: string;
@@ -31,6 +50,10 @@ interface Props {
   miasta: readonly MiastoWpisu[];
   /** Ilu gości dotyczy wyliczenie w hero. */
   gosci: number;
+  /** `null`, gdy okazji wpisu nie ma w słowniku. Blok „dalej" wtedy nie powstaje. */
+  okazja: KontekstOkazji | null;
+  /** Inne wpisy o tej samej okazji, bez tego wpisu. */
+  pokrewne: readonly WpisPokrewny[];
 }
 
 const GRUPY_GOSCI = [50, 100, 150] as const;
@@ -61,7 +84,16 @@ const SEKCJE = [
   { id: "pytania", etykieta: "Najczęstsze pytania" },
 ] as const;
 
-export function WpisScreen({ wpis, statystyki, blad, pozycje, miasta, gosci }: Props) {
+export function WpisScreen({
+  wpis,
+  statystyki,
+  blad,
+  pozycje,
+  miasta,
+  gosci,
+  okazja,
+  pokrewne,
+}: Props) {
   const wyjscie = wpis.wyjscieGlowne;
   const maDane = statystyki !== null && !blad;
   const maWidelki = maDane && statystyki.zCena >= MIN_CEN_NA_WIDELKI;
@@ -302,6 +334,51 @@ export function WpisScreen({ wpis, statystyki, blad, pozycje, miasta, gosci }: P
                 ))}
               </dl>
             </section>
+
+            {/*
+              Wyjście z tekstu do katalogu i do pozostałych wpisów. Bez tego
+              wpis jest ślepym zaułkiem: zbiera wejście z wyszukiwarki i nie
+              oddaje go dalej, a to jest koszt hostingu, nie treść
+              (`docs/poradnik.md`). Stoi nad stopką, bo data aktualizacji
+              zamyka wpis jako ostatnia.
+            */}
+            {okazja !== null && (
+              <section className="mt-12 border-t border-[#E2D5CA] pt-8">
+                <h2 className="m-0 mb-4 font-fraunces text-[24px] sm:text-[26px] leading-[1.25]">
+                  Dalej
+                </h2>
+                <ul className="m-0 list-none p-0 flex flex-col gap-3">
+                  <li>
+                    <Link
+                      href={okazja.trasaKatalogu}
+                      className="text-[16px] font-semibold text-[#8A5405] hover:text-[#241C2B] underline"
+                    >
+                      Lokale na {okazja.naCo} w katalogu
+                    </Link>
+                  </li>
+                  {pokrewne.map((inny) => (
+                    <li key={inny.trasa}>
+                      <Link
+                        href={inny.trasa}
+                        className="text-[16px] font-semibold text-[#8A5405] hover:text-[#241C2B] underline"
+                      >
+                        {inny.tytul}
+                      </Link>
+                    </li>
+                  ))}
+                  {okazja.trasaWezla !== null && (
+                    <li>
+                      <Link
+                        href={okazja.trasaWezla}
+                        className="text-[16px] font-semibold text-[#8A5405] hover:text-[#241C2B] underline"
+                      >
+                        Cały poradnik: {okazja.nazwa}
+                      </Link>
+                    </li>
+                  )}
+                </ul>
+              </section>
+            )}
 
             <footer className="mt-10 border-t border-[#E2D5CA] pt-5 text-[13px] text-[#6A5C70]">
               Zaktualizowano {wpis.zaktualizowano}.{" "}
