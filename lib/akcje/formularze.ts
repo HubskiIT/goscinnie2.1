@@ -1,7 +1,12 @@
 "use server";
 
+import { headers } from "next/headers";
+
 import type { ZodType } from "zod";
-import type { StanFormularza } from "@/lib/formularze";
+import { CENNIK, cena, NAZWY_OKRESOW, NAZWY_PLANOW, zlotePelne } from "@/content/cennik";
+import { widzZZadania } from "@/lib/auth/widz";
+import { zapiszZamowienieAbonamentu as zapiszZamowienie } from "@/lib/db/queries/zamowienia";
+import { bledyZod, type StanFormularza } from "@/lib/formularze";
 import { pobierzNadawce } from "@/lib/poczta";
 import { KONTAKT_EMAIL } from "@/lib/serwis";
 import {
@@ -126,6 +131,105 @@ export async function wyslijOferte(_poprzedni: StanFormularza, dane: FormData) {
   return sprawdz(schematOferty, dane);
 }
 
-export async function wyslijZamowienieAbonamentu(_poprzedni: StanFormularza, dane: FormData) {
-  return sprawdz(schematAbonamentu, dane);
+/**
+ * Zamówienie abonamentu z formularza na /cennik.
+ *
+ * Najważniejsza ścieżka w całym serwisie, bo jedyna, na której ktoś mówi
+ * „chcę zapłacić”. Do 10 grudnia 2026 kończyła się komunikatem „serwis jest
+ * w budowie” przy jednocześnie otwartym katalogu, który w pierwszym tygodniu
+ * grudnia miał 5 540 wyświetleń w Google. Firma, która chciała kupić
+ * abonament, odbijała się od atrapy, a my nie wiedzieliśmy, że przyszła.
+ *
+ * NIE POBIERA PIENIĘDZY i nie udaje, że pobiera. `utworzPlatnosc`
+ * w lib/akcje/platnosc.ts istnieje, ale nie jest podpięte do żadnego ekranu
+ * i wstawia `subscriptions.planId` jako zerowy identyfikator, którego nie ma
+ * w tabeli `plans`, więc wywaliłoby się na kluczu obcym przy pierwszym
+ * prawdziwym wywołaniu. Zamówienie jest więc zgłoszeniem woli zapłaty,
+ * a fakturę wystawia się ręcznie. Przycisk na ekranie mówi dokładnie to.
+ *
+ * KOLEJNOŚĆ JEST CZĘŚCIĄ PROJEKTU: najpierw zapis, potem list. Awaria poczty
+ * nie przewraca zapisu, bo wiersz w bazie jest tym, co zostaje, a list jest
+ * tylko sposobem, żeby ktoś na niego spojrzał. Odwrotna kolejność znaczyłaby,
+ * że chwilowa awaria Resenda odrzuca komuś zamówienie.
+ *
+ * CZŁOWIEK PO DRUGIEJ STRONIE NIE WIDZI AWARII POCZTY, inaczej niż przy
+ * formularzu kontaktowym wyżej. Tam odbiorca komunikatu może napisać
+ * bezpośrednio na podany adres i to go ratuje. Tutaj zamówienie jest już
+ * zapisane i to jest cała prawda, jaka firmy dotyczy; komunikat o naszej
+ * poczcie byłby dla niej wyłącznie niepokojący. Awaria idzie do dziennika
+ * serwera, głośno, bo to my mamy z nią coś zrobić.
+ *
+ * KWOTA LICZONA NA SERWERZE, nie przyjmowana z formularza. Przeglądarka
+ * podaje klasę, plan i okres, a `cena()` zamienia je na złotówki. Gdyby
+ * kwota jechała w polu formularza, każdy mógłby zamówić plan za złotówkę
+ * i mielibyśmy w skrzynce zamówienie nie do odróżnienia od prawdziwego.
+ */
+export async function wyslijZamowienieAbonamentu(
+  _poprzedni: StanFormularza,
+  dane: FormData,
+): Promise<StanFormularza> {
+  const wejscie = Object.fromEntries(dane.entries());
+  const wynik = schematAbonamentu.safeParse(wejscie);
+  if (!wynik.success) return bledyZod(wynik.error, wejscie);
+
+  const pola = wynik.data;
+  const klasa = pola["a-klasa"];
+  const plan = pola["a-plan"];
+  const okres = pola["a-okres"];
+  const kwotaZl = cena(klasa, okres, plan);
+
+  const widz = await widzZZadania(await headers());
+
+  const numer = await zapiszZamowienie(widz, {
+    klasa,
+    plan,
+    okres,
+    amountNetGrosze: kwotaZl * 100,
+    nazwa: pola["a-nazwa"],
+    nip: pola["a-nip"],
+    ulica: pola["a-ulica"],
+    kodMiasto: pola["a-kod-miasto"],
+    email: pola["a-email"],
+    /*
+     * Firma dowiązywana tylko wtedy, gdy zamawiał ktoś, kto jest firmą.
+     * Widz „klient” i „moderator” nie mają `companyId`, a „anonim” nie ma
+     * nawet konta, i to jest najczęstszy przypadek, bo cennik jest publiczny.
+     */
+    companyId: widz.rodzaj === "firma" ? widz.companyId : null,
+  });
+
+  const wiersz = (etykieta: string, wartosc: string) =>
+    `<tr><td style="padding:4px 16px 4px 0;color:#777">${etykieta}</td>` +
+    `<td style="padding:4px 0"><strong>${ucieknijHtml(wartosc)}</strong></td></tr>`;
+
+  try {
+    const nadawca = await pobierzNadawce();
+    await nadawca.wyslij({
+      do: KONTAKT_EMAIL,
+      temat: `[Zamówienie abonamentu] ${pola["a-nazwa"]} — ${zlotePelne(kwotaZl)} netto`,
+      html:
+        `<p>Firma wypełniła zamówienie na stronie cennika. Pieniądze jeszcze nie wpłynęły: ` +
+        `wystaw fakturę i włącz abonament ręcznie, kiedy wpłyną.</p><table>` +
+        wiersz("Zamówienie", numer) +
+        wiersz("Podmiot", pola["a-nazwa"]) +
+        wiersz("NIP", pola["a-nip"]) +
+        wiersz("Adres", `${pola["a-ulica"]}, ${pola["a-kod-miasto"]}`) +
+        wiersz("E-mail", pola["a-email"]) +
+        wiersz("Klasa", CENNIK[klasa].etykieta) +
+        wiersz("Plan", NAZWY_PLANOW[plan]) +
+        wiersz("Okres", NAZWY_OKRESOW[okres]) +
+        wiersz("Kwota netto", zlotePelne(kwotaZl)) +
+        `</table><p style="color:#999;font-size:13px">Kwota jest wyliczona na serwerze z cennika ` +
+        `i zapisana przy zamówieniu, więc późniejsza zmiana cennika jej nie ruszy.</p>`,
+    });
+  } catch (blad) {
+    console.error(`[zamowienie ${numer}] zapisane, powiadomienie nie poszło:`, blad);
+  }
+
+  return {
+    status: "informacja",
+    tresc:
+      `Zamówienie przyjęte. Odezwiemy się na ${pola["a-email"]} z fakturą i ustalimy ` +
+      "termin publikacji. Nie pobraliśmy żadnej opłaty.",
+  };
 }

@@ -1642,6 +1642,50 @@ export async function zasiej(): Promise<void> {
     },
   ]);
 
+  /*
+   * Zamówienia abonamentu: dwa, w dwóch różnych stanach.
+   *
+   * Jedno od firmy, która jest już w katalogu, i jedno od kogoś spoza
+   * systemu, bez `companyId`. Ten drugi przypadek jest najczęstszy na
+   * produkcji, bo formularz cennika jest publiczny, a jednocześnie to on
+   * najłatwiej umyka przy pracy ręcznej: łatwo napisać panel, który
+   * zakłada, że każde zamówienie ma firmę, i nie zauważyć tego, dopóki
+   * ktoś taki nie przyjdzie.
+   *
+   * Kwoty wprost, a nie z `cena()`: zasiew ma pokazywać zamrożoną kwotę
+   * sprzed zmiany cennika, czyli dokładnie to, do czego ta kolumna służy.
+   * Wyliczanie ich z aktualnego cennika zacierałoby różnicę, której ten
+   * zasiew ma dowodzić.
+   */
+  await db.insert(schema.subscriptionOrders).values([
+    {
+      companyId: firmy[0]?.id ?? null,
+      klasa: "A",
+      plan: "pelny",
+      okres: "rok",
+      amountNetGrosze: 299_000,
+      nazwa: "Dwór pod Lipami sp. z o.o.",
+      nip: "5252248481",
+      ulica: "ul. Pałacowa 4",
+      kodMiasto: "55-040 Kobierzyce",
+      email: "ksiegowosc@przyklad.test",
+      status: "kontakt",
+    },
+    {
+      companyId: null,
+      klasa: "C",
+      plan: "start",
+      okres: "miesiac",
+      amountNetGrosze: 4_900,
+      nazwa: "DJ Przykładowy Jan Kowalski",
+      nip: "1180040942",
+      ulica: "ul. Krótka 7",
+      kodMiasto: "00-001 Warszawa",
+      email: "dj@przyklad.test",
+      status: "nowe",
+    },
+  ]);
+
   console.log(
     `Zasiane: ${wierszeMiast.length} miast, ${kategorie.length} kategorii, ${okazje.length} okazji, ` +
       `${uzytkownicy.length} użytkowników, ${firmy.length} firm, ${zlecenia.length} zleceń, ` +
@@ -1690,6 +1734,9 @@ export async function zasiej(): Promise<void> {
   );
   console.log(
     "Pozyskania: dwa do publikacji w /moderacja/pozyskania (karczma z imprezą, DJ) i jedno wstrzymane.",
+  );
+  console.log(
+    "Zamówienia abonamentu: jedno od firmy z katalogu (stan kontakt), jedno bez konta (nowe).",
   );
   console.log("Zlecenia: numer 0 bez ofert, numer 1 z dziewięcioma, numer 4 pełne (dziesięć).");
   console.log(

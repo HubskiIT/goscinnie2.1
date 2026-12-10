@@ -95,7 +95,28 @@ export const schematOferty = z.object({
   "o-waznosc": dataWydarzenia,
 });
 
+/**
+ * Zamówienie abonamentu.
+ *
+ * Klasa, plan i okres są tu, a nie tylko w stanie komponentu, i to jest
+ * sedno tego schematu. Wcześniej wybór siedział w `useState` i nie jechał
+ * z formularzem, więc serwer dostawał dane do faktury bez informacji, co
+ * ktoś właściwie zamawia. Zamówienie bez planu nie jest zamówieniem.
+ *
+ * Wartości pokrywają się ze słownikami z `content/cennik.ts` i z tym samym
+ * zbiorem, którego pilnują ograniczenia `CHECK` z migracji 0031.
+ *
+ * CZEGO TU NIE MA: kwoty. Cena nie przychodzi z przeglądarki, bo przeglądarka
+ * mogła ją zmienić. Serwer liczy ją sam przez `cena()` z klasy, planu
+ * i okresu, a formularz co najwyżej pokazuje człowiekowi, ile to będzie.
+ *
+ * Nie ma tu też metody płatności. Nie pobieramy jeszcze pieniędzy, więc pole
+ * „karta albo BLIK” byłoby pytaniem, na które nic nie odpowiada.
+ */
 export const schematAbonamentu = z.object({
+  "a-klasa": z.enum(["A", "B", "C"], { message: "Wybierz klasę kategorii." }),
+  "a-plan": z.enum(["start", "pelny", "wyrozniony"], { message: "Wybierz plan abonamentu." }),
+  "a-okres": z.enum(["miesiac", "pol_roku", "rok"], { message: "Wybierz okres rozliczenia." }),
   "a-nazwa": tekst(2, 200, "Nazwa podmiotu"),
   "a-nip": nip,
   "a-ulica": tekst(3, 120, "Ulica i numer"),
