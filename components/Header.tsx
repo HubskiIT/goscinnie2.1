@@ -395,6 +395,17 @@ export function Header({
               Imprezy
             </Link>
             <Link
+              href="/poradnik"
+              onClick={() => setPasekUslugodawcow(false)}
+              className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 ${
+                sciezka.startsWith("/poradnik")
+                  ? "text-[#241C2B] font-bold border-b-2 border-[#241C2B]"
+                  : "text-[#4A3D50] hover:text-[#241C2B]"
+              }`}
+            >
+              Poradnik
+            </Link>
+            <Link
               href="/dla-firm"
               onClick={() => setPasekUslugodawcow(false)}
               className={`text-[15px] cursor-pointer bg-transparent border-0 pb-1 ${
