@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
 import { RejestracjaKlientaScreen } from "@/components/screens/RejestracjaKlientaScreen";
-import { metadaneStrony } from "@/lib/metadane";
-import { bezpiecznyPowrot, TRASY } from "@/lib/trasy";
+import { metadaneBezIndeksu } from "@/lib/metadane";
+import { bezpiecznyPowrot } from "@/lib/trasy";
 
-export const metadata: Metadata = metadaneStrony({
-  tytul: "Konto klienta",
-  opis: "Załóż konto, żeby wystawić zlecenie i zbierać oferty w jednym miejscu.",
-  sciezka: TRASY.rejestracjaKlienta,
-});
+/**
+ * Formularz konta klienta, poza indeksem.
+ *
+ * Przy zapytaniu o samą domenę „Konto klienta” wychodziło w wynikach nad
+ * stroną główną. Człowiek, który wpisuje w wyszukiwarkę nazwę serwisu,
+ * nie szuka formularza rejestracji, tylko serwisu.
+ */
+export const metadata: Metadata = metadaneBezIndeksu(
+  "Konto klienta",
+  "Załóż konto, żeby wystawić zlecenie i zbierać oferty w jednym miejscu.",
+);
 
 interface Props {
   searchParams: Promise<{ powrot?: string }>;
