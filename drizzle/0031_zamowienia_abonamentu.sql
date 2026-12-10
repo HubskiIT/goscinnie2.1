@@ -109,4 +109,17 @@ CREATE INDEX "subscription_orders_status_created_at_idx"
 -- Częściowy, bo wiersze bez firmy to większość i nie ma po nich czego szukać.
 CREATE INDEX "subscription_orders_company_id_idx"
   ON "subscription_orders" ("company_id")
-  WHERE "company_id" IS NOT NULL;
+  WHERE "company_id" IS NOT NULL;--> statement-breakpoint
+
+-- RLS, tak jak na każdej tabeli w `public`. Patrz migracja 0020 i test
+-- tests/rls.test.ts, który tego pilnuje.
+--
+-- Tutaj zamek jest szczególnie na miejscu, bo ta tabela trzyma nazwę firmy,
+-- NIP, adres i adres e-mail kogoś, kto dopiero chce z nami rozmawiać.
+-- Supabase wystawia schemat `public` pod jawnym kluczem `anon`, więc bez RLS
+-- lista leadów sprzedażowych razem z danymi do faktury byłaby do odczytania
+-- z przeglądarki przez każdego, kto zajrzy w kod strony.
+--
+-- Aplikacja łączy się jako właściciel tabel i RLS ją omija, więc po stronie
+-- zapytań nie trzeba nic dodawać.
+ALTER TABLE "subscription_orders" ENABLE ROW LEVEL SECURITY;
