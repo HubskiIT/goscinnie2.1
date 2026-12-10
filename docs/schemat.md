@@ -268,6 +268,40 @@ Idempotencja webhooków. Sedno: `provider_event_id` ma **ograniczenie unikalnoś
 Cała obsługa w jednej transakcji. Duplikat kończy się bez efektu i zwraca 200.
 Trzy dostarczenia tego samego zdarzenia nie mogą dać trzech lat abonamentu.
 
+### `subscription_orders`
+
+Zamówienia z publicznego formularza na `/cennik`. Migracja 0031.
+
+**To nie jest subskrypcja.** `subscriptions` mówi, że firma ma opłacony abonament
+i od kiedy do kiedy. Wiersz tutaj mówi tylko, że ktoś wypełnił formularz i chce
+zapłacić. Jedno nie przechodzi w drugie automatycznie i nie ma między nimi klucza
+obcego, który by to sugerował: abonament włącza się po wpływie pieniędzy, ręcznie.
+
+Gdyby obie rzeczy dzieliły tabelę, każde pytanie „czy ta firma ma abonament"
+musiałoby odróżniać opłacone od zamówionych, a pomyłka w tym miejscu daje darmowy
+dostęp do treści za abonamentem, czyli kasuje model przychodowy.
+
+| Kolumna | Typ | Uwagi |
+| --- | --- | --- |
+| `company_id` | uuid | **może być puste**, bo cennik jest publiczny i zwykle zamawia ktoś bez konta |
+| `klasa`, `plan`, `okres` | text | `CHECK` na wartości z `content/cennik.ts` |
+| `amount_net_grosze` | integer | **kwota zamrożona w chwili zamówienia**, `CHECK > 0` |
+| `nazwa`, `nip`, `ulica`, `kod_miasto`, `email` | text | dane do faktury, przepisane z formularza |
+| `status` | text | `nowe`, `kontakt`, `oplacone`, `odpadlo` |
+
+Kwota jest **zapisana, a nie wyliczana przy odczycie**. Cennik się zmieni,
+a zamówienie ma mówić, na jaką cenę ktoś się wtedy zgodził.
+
+Kolumny słownikowe to `text` z `CHECK`, nie typy wyliczeniowe: klasa, plan i okres
+pochodzą ze słownika, który zmienia się razem z ofertą, a wycofanie wartości z typu
+wyliczeniowego wymaga odtworzenia typu razem z kolumnami. W tej bazie taki rozjazd
+już jest, `plan_code` ma `('start', 'pro')`, a `Plan` w cenniku
+`('start', 'pelny', 'wyrozniony')`.
+
+`odpadlo` jest stanem, nie usunięciem wiersza. To przy okazji najcenniejszy stan
+ze wszystkich: lista zamówień, które się nie zamknęły, mówi o cenniku więcej niż
+lista tych udanych.
+
 ---
 
 ## Obszar: giełda zleceń
