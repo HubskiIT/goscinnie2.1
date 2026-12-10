@@ -119,6 +119,12 @@ export function Footer({ dark }: FooterProps) {
             <div className="flex flex-col gap-2.5">
               <span className="text-[15px] font-bold text-[#FBF7F4]">Serwis</span>
               <Link
+                href="/o-nas"
+                className="text-left text-[14px] text-[#D5C7D0] hover:text-white bg-transparent border-0 cursor-pointer p-0"
+              >
+                O Gościnnie
+              </Link>
+              <Link
                 href="/regulamin"
                 className="text-left text-[14px] text-[#D5C7D0] hover:text-white bg-transparent border-0 cursor-pointer p-0"
               >
@@ -234,6 +240,12 @@ export function Footer({ dark }: FooterProps) {
             <div className="text-[13px] font-bold tracking-wider uppercase text-[#55485A] mb-4">
               Serwis
             </div>
+            <Link
+              href="/o-nas"
+              className="block text-left text-[14px] text-[#3E3344] hover:text-[#241C2B] mb-2.5 bg-transparent border-0 cursor-pointer p-0"
+            >
+              O Gościnnie
+            </Link>
             <Link
               href="/regulamin"
               className="block text-left text-[14px] text-[#3E3344] hover:text-[#241C2B] mb-2.5 bg-transparent border-0 cursor-pointer p-0"

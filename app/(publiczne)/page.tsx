@@ -6,6 +6,7 @@ import { adresAplikacji } from "@/lib/adres";
 import { pobierzPubliczneImprezy, pobierzPubliczneLokale } from "@/lib/cache-katalog";
 import type { ImprezaPubliczna } from "@/lib/db/queries/imprezy";
 import { PARAMETRY_IMPREZ } from "@/lib/filtry";
+import { markaJsonLd } from "@/lib/seo";
 import { TRASY } from "@/lib/trasy";
 import { PARAMETRY } from "@/lib/wyszukiwanie";
 
@@ -144,42 +145,16 @@ export default async function Strona() {
   ]);
 
   const adres = adresAplikacji();
-  const jsonLd = [
-    {
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      "@id": `${adres}/#website`,
-      name: "Gościnnie",
-      alternateName: "goscinnie.pl",
-      url: adres,
-      inLanguage: "pl-PL",
-      potentialAction: {
-        "@type": "SearchAction",
-        target: `${adres}${TRASY.lokale}?${PARAMETRY.miejscowosc}={search_term_string}`,
-        "query-input": "required name=search_term_string",
-      },
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "@id": `${adres}/#organization`,
-      name: "Gościnnie",
-      url: adres,
-      logo: new URL("/opengraph-image", adres).toString(),
-      description:
-        "Katalog sal, lokali i usługodawców na wesela, komunie, chrzciny, osiemnastki i przyjęcia firmowe oraz giełda zleceń bez prowizji od umów.",
-      areaServed: {
-        "@type": "Country",
-        name: "Polska",
-      },
-      contactPoint: {
-        "@type": "ContactPoint",
-        contactType: "customer support",
-        url: new URL(TRASY.kontakt, adres).toString(),
-        availableLanguage: ["Polish"],
-      },
-    },
-  ];
+  /*
+   * Schemat marki siedzi w `lib/seo.ts` razem z pozostałymi budowniczymi
+   * JSON-LD, a nie tutaj, bo `WebSite` i `Organization` muszą zostać
+   * spięte jednym identyfikatorem i rozdzielone rozjechałyby się cicho.
+   */
+  const jsonLd = markaJsonLd({
+    adres,
+    sciezkaKontaktu: TRASY.kontakt,
+    celWyszukiwania: `${adres}${TRASY.lokale}?${PARAMETRY.miejscowosc}={search_term_string}`,
+  });
 
   return (
     <>

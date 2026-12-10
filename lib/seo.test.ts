@@ -4,8 +4,11 @@ import {
   aktywneTrasyOkazji,
   bezpiecznyJsonLd,
   datyWydarzeniaJsonLd,
+  LOGO_MARKI,
   listaPozycjiJsonLd,
+  markaJsonLd,
   okruszkiJsonLd,
+  stronaOPodmiocieJsonLd,
 } from "./seo";
 
 describe("okruszkiJsonLd", () => {
@@ -120,5 +123,90 @@ describe("opisy okazji SEO", () => {
     for (const o of OKAZJE) {
       expect(o.opis.trim().length, `brak opisu dla ${o.slug}`).toBeGreaterThan(80);
     }
+  });
+});
+
+/**
+ * Schemat marki.
+ *
+ * Reguła biznesowa: **witryna i podmiot, który ją prowadzi, są w schemacie
+ * jednym bytem, nie dwoma o tej samej nazwie.** To jest cała treść tego
+ * obiektu. „Gościnnie” jest w polszczyźnie przysłówkiem i przy zapytaniu
+ * o samą nazwę wyszukiwarka pokazuje słowniki, więc potwierdzenie, że za
+ * nazwą stoi podmiot, musi przyjść z danych strukturalnych. Rozpięcie
+ * `publisher` niczego nie psuje na ekranie i dlatego nie zauważyłby tego
+ * nikt poza tym testem.
+ */
+describe("markaJsonLd", () => {
+  const dane = markaJsonLd({
+    adres: "https://goscinnie.pl",
+    sciezkaKontaktu: "/kontakt",
+    celWyszukiwania: "https://goscinnie.pl/lokale?m={search_term_string}",
+  });
+  const witryna = dane.find((w) => w["@type"] === "WebSite");
+  const podmiot = dane.find((w) => w["@type"] === "Organization");
+
+  it("wiąże witrynę z podmiotem tym samym identyfikatorem", () => {
+    expect(witryna?.publisher).toEqual({ "@id": podmiot?.["@id"] });
+    expect(podmiot?.["@id"]).toBe("https://goscinnie.pl/#organization");
+  });
+
+  it("podaje kwadratowe logo, nie obrazek Open Graph", () => {
+    /*
+     * Panorama 1200x630 w tym polu jest odrzucana, a `/opengraph-image`
+     * jest właśnie panoramą. Sprawdzamy proporcje, nie samą obecność pola:
+     * wpisanie tam z powrotem obrazka OG przeszłoby na sprawdzeniu
+     * „logo istnieje”.
+     */
+    expect(podmiot?.logo).toEqual({
+      "@type": "ImageObject",
+      url: `https://goscinnie.pl${LOGO_MARKI.sciezka}`,
+      width: LOGO_MARKI.bok,
+      height: LOGO_MARKI.bok,
+    });
+    expect(String(podmiot?.logo?.url)).not.toContain("opengraph");
+  });
+
+  it("nie zgłasza profili, których nie ma", () => {
+    /*
+     * `sameAs` z adresami, pod którymi nic nie ma, jest gorsze niż brak
+     * pola, bo wyszukiwarka te linki sprawdza. To sprawdzenie ma paść
+     * w dniu, w którym ktoś wpisze tam adres na wyrost: wtedy należy je
+     * zmienić razem z powstaniem profilu, a nie przy okazji.
+     */
+    expect(podmiot).not.toHaveProperty("sameAs");
+  });
+});
+
+/**
+ * Strona o podmiocie.
+ *
+ * Reguła biznesowa: **`/o-nas` wskazuje na ten sam podmiot co strona
+ * główna, zamiast opisywać drugi o tej samej nazwie.** Powielony opis
+ * rozjeżdża się przy pierwszej zmianie i wtedy serwis mówi o sobie dwie
+ * różne rzeczy pod dwoma adresami, a wyszukiwarka nie ma jak rozstrzygnąć,
+ * która jest prawdziwa. Na ekranie nie widać między tymi wariantami
+ * żadnej różnicy.
+ */
+describe("stronaOPodmiocieJsonLd", () => {
+  const adres = "https://goscinnie.pl";
+  const dane = stronaOPodmiocieJsonLd(adres, "/o-nas");
+  const marka = markaJsonLd({
+    adres,
+    sciezkaKontaktu: "/kontakt",
+    celWyszukiwania: `${adres}/lokale?m={search_term_string}`,
+  });
+
+  it("wskazuje podmiot ze strony głównej, a nie własną kopię", () => {
+    const podmiot = marka.find((w) => w["@type"] === "Organization");
+    expect(dane.mainEntity).toEqual({ "@id": podmiot?.["@id"] });
+    // Kopia poznaje się po tym, że niesie własne dane podmiotu.
+    expect(dane.mainEntity).not.toHaveProperty("name");
+    expect(dane).not.toHaveProperty("logo");
+  });
+
+  it("przypisuje się do tej samej witryny", () => {
+    const witryna = marka.find((w) => w["@type"] === "WebSite");
+    expect(dane.isPartOf).toEqual({ "@id": witryna?.["@id"] });
   });
 });
