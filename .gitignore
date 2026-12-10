@@ -64,3 +64,13 @@ scripts/dane/
 # Lokalne zmienne srodowiskowe
 .env.local
 .env*
+
+# Dane pozyskiwania firm: robocze listy z polami `email` i `telefon`, zbierane
+# do importu (`docs/instrukcja-pozyskiwania.md`). Do repo nie trafiają, bo
+# commit zapisałby dane kontaktowe w historii na stałe — późniejsze usunięcie
+# pliku ich nie wymazuje. Wzorce zaczepione na `/`, czyli tylko korzeń repo:
+# bez tego `sylwester-*.json` wyciszyłby też plik treści o tej samej nazwie
+# gdziekolwiek w `content/`.
+/pozyskania-*.json
+/pozyskiwanie-*.patch
+/sylwester-*.json
