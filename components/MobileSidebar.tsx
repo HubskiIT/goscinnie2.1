@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BookOpen,
   Briefcase,
   Building2,
   ChevronRight,
@@ -79,6 +80,12 @@ export function MobileSidebar({
       label: "Imprezy",
       subtitle: "Wesela, osiemnastki, komunie, firmowe",
       icon: PartyPopper,
+    },
+    {
+      href: "/poradnik",
+      label: "Poradnik",
+      subtitle: "Ile co kosztuje i jak to zorganizować",
+      icon: BookOpen,
     },
     {
       href: "/dla-firm",
