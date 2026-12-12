@@ -130,12 +130,23 @@ wymiar produktu, a lista będzie rosła bez migracji schematu.
 | `price_from` | integer | grosze; **wymagane do publikacji** |
 | `capacity_min` / `capacity_max` | integer | null dla usług bez pojemności |
 | `status` | enum `company_status` | `draft`, `active`, `visitcard`, `suspended` |
+| `przejety_o` | timestamptz | null znaczy: nikt z firmy jeszcze nie odebrał profilu |
 
 `visitcard` to stan po wygaśnięciu abonamentu: profil zostaje widoczny, ale
 schodzi do wizytówki. Firma nie znika z katalogu — zgodnie z zakazem usuwania.
 
 `price_from` jest `NOT NULL` dla statusu `active`, bo `docs/tokeny.md` zasada 2
 mówi wprost: karta lokalu bez ceny nie przechodzi moderacji.
+
+**`przejety_o` (migracja 0032) jest jedynym rozstrzygnięciem o tym, czy za
+profilem stoi człowiek z firmy.** Nie `status` i nie obecność wiersza
+w `company_members`. Powód jest konkretny: publikacja pozyskania zakłada firmę
+od razu jako `active`, z darmowym abonamentem i z moderatorem w członkostwie,
+więc oba tamte sygnały mówiły „przejęty” o wpisie, którego nikt z firmy nie
+widział. Przez to zapytania klientów o takie wpisy szły na konto techniczne
+moderacji, a wezwanie do przejęcia profilu nie pokazywało się na żadnej
+z dwustu kilkudziesięciu stron z pozyskań. Kolumnę ustawia kreator firmy
+(właściciel zakłada profil sam) i zatwierdzony wniosek o przejęcie.
 
 Indeksy wymagane: GiST na `point` (bez niego wyszukiwanie po promieniu zabije
 bazę), `companies(city_id, status)` pod strony kategoria plus miasto, GIN
@@ -529,6 +540,43 @@ Dzienne agregaty zapytań wpisywanych przez odwiedzających w wyszukiwarkach na
 odwiedzający bezpośrednio w serwisie oraz gdzie wyszukiwarka zwraca zero wyników
 (`ma_wyniki = false`), bez zbierania żadnych danych osobowych (ten sam kształt
 co `przejscia`: brak IP, sesji i użytkownika).
+
+## Obszar: zaproszenia do przejęcia (`zaproszenia_do_przejecia`)
+
+### `zaproszenia_do_przejecia`
+
+Dziennik wysyłek zaproszeń do odbioru profilu, po jednej wiadomości na
+kliknięcie w `/moderacja/zaproszenia`. Kolumny: `company_id`, `email`, `temat`,
+`przypomnienie`, `wyslal_user_id`, `wyslano_o`, `blad`.
+
+**Wiersz powstaje PRZED wysłaniem maila, nie po.** Kolejność odwrotna gubi
+wiadomości wysłane w chwili awarii i wysyła je drugi raz przy następnym
+kliknięciu. Tak awaria zostawia wiersz z powodem w `blad`, widoczny w panelu
+i gotowy do ponowienia, a nikt nie dostaje dwóch listów.
+
+Stan wiersza czyta się z dwóch kolumn: puste `wyslano_o` i puste `blad` znaczą
+rezerwację w locie, `wyslano_o` wysyłkę, `blad` nieudaną próbę. Ograniczenie
+`zaproszenia_wyslane_albo_nieudane` pilnuje, żeby nie ustawiły się obie naraz.
+
+Indeksy:
+
+- `zaproszenia_rezerwacja_uniq`, unikalny częściowy na `(company_id)`
+  z warunkiem `wyslano_o IS NULL AND blad IS NULL`. Daje najwyżej jedną
+  rezerwację w locie na firmę, więc podwójne kliknięcie nie wyśle dwóch listów.
+  Rozstrzyga o tym baza, a nie warunek w kodzie: dwa równoległe żądania
+  sprawdziłyby warunek oba, zanim którekolwiek zapisze. Częściowy, bo wysyłek
+  z przeszłości ma być na firmę kilka.
+- `zaproszenia_firma_wyslano_idx` na `(company_id, wyslano_o DESC)` z warunkiem
+  `wyslano_o IS NOT NULL`, pod liczenie wysyłek i datę ostatniej.
+
+Odstęp między zaproszeniami i górna ich liczba na firmę nie są w bazie, tylko
+w `lib/serwis.ts` (`ODSTEP_ZAPROSZEN_DNI`, `MAKS_ZAPROSZEN_NA_FIRME`) i w
+zapytaniu: to polityka do strojenia, a okna czasowego indeks i tak nie wyrazi.
+
+Adres bierze się z `pozyskania.email` przez `rozstrzygnijOdbiorceFirm`, czyli tą
+samą drogą co powiadomienia o zapytaniach klientów. Wpis, dla którego ta funkcja
+nie daje skrzynki lokalu, nie trafia na listę: inaczej zaproszenie poszłoby na
+konto techniczne moderacji, czyli do nas samych.
 
 ## Dostęp z zewnątrz: RLS bez polityk
 

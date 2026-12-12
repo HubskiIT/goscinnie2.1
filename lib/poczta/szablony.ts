@@ -602,3 +602,109 @@ export function przypomnienieOOfertachDlaKlienta(dane: {
     ),
   };
 }
+
+/**
+ * Temat zaproszenia do przejęcia profilu.
+ *
+ * Wydzielony z szablonu, bo `zarezerwujZaproszenie` zapisuje temat do
+ * dziennika PRZED wysłaniem maila, a dziennik ma mówić, co dokładnie dostał
+ * odbiorca. Jeden tekst w dwóch miejscach rozjechałby się przy pierwszej
+ * zmianie wiadomości.
+ */
+export function tematZaproszeniaDoPrzejecia(nazwaFirmy: string, przypomnienie: boolean): string {
+  return przypomnienie
+    ? `Przypomnienie: profil „${nazwaFirmy}” w Gościnnie czeka na odbiór`
+    : `Profil „${nazwaFirmy}” w Gościnnie czeka na odbiór`;
+}
+
+/**
+ * Zaproszenie do odbioru profilu, wysyłane pojedynczo z panelu moderacji.
+ *
+ * CZEGO TU NIE MA I DLACZEGO: obietnicy ruchu. Katalog dopiero powstaje,
+ * a zdanie o „setkach klientów” wraca jako pretensja przy pierwszej rozmowie
+ * telefonicznej. To samo uzasadnienie co przy `CZYM_JESTESMY`.
+ *
+ * ZNIŻKA JEST OPARTA NA DACIE, nie na ogólniku. „Dedykowane zniżki” bez
+ * wskazania komu i od kiedy to obietnica, której po roku nikt nie umie
+ * rozliczyć. Data odbioru profilu siedzi w `companies.przejety_o`, a data
+ * zaproszenia w `zaproszenia_do_przejecia`, więc listę uprawnionych wyciąga
+ * się jednym zapytaniem.
+ *
+ * ZDANIE O REZYGNACJI jest obowiązkowe i trzeba go dotrzymać. Bez niego
+ * wiadomość do firmy, która nie prosiła o kontakt, nie ma żadnego wyjścia
+ * poza zgłoszeniem spamu, a to jest najdroższa możliwa odpowiedź: kasuje
+ * reputację domeny, przez którą idą też kody weryfikacyjne.
+ */
+export function zaproszenieDoPrzejeciaProfilu(dane: {
+  do: string;
+  replyTo?: string;
+  nazwaFirmy: string;
+  miejscowosc: string;
+  przypomnienie: boolean;
+  adresWizytowki: string;
+  adresPrzejecia: string;
+}): Email {
+  const nazwa = bezpiecznyHtml(dane.nazwaFirmy);
+  const wstep = dane.przypomnienie
+    ? `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 14px 0;">
+          Pisaliśmy niedawno w sprawie profilu <strong>${nazwa}</strong>
+          w katalogu <a href="${bezpiecznyHtml(dane.adresWizytowki)}" style="color: #8A5405;">Gościnnie</a>.
+          Wiadomość mogła się zgubić, więc powtarzam krótko, o co chodzi.
+        </p>`
+    : `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 14px 0;">
+          Prowadzimy <a href="${bezpiecznyHtml(dane.adresWizytowki)}" style="color: #8A5405;">Gościnnie</a>,
+          katalog lokali i usługodawców na wesela, komunie, chrzciny i imprezy firmowe.
+          <strong>${nazwa}</strong> z ${bezpiecznyHtml(dane.miejscowosc)} jest u nas opisany
+          na podstawie informacji z Państwa strony.
+        </p>`;
+
+  return {
+    do: dane.do,
+    ...(dane.replyTo ? { replyTo: dane.replyTo } : {}),
+    temat: tematZaproszeniaDoPrzejecia(dane.nazwaFirmy, dane.przypomnienie),
+    html: ramkaWiadomosci(
+      dane.przypomnienie
+        ? `Profil „${dane.nazwaFirmy}” nadal czeka`
+        : `Profil „${dane.nazwaFirmy}” czeka na Państwa`,
+      `
+        ${wstep}
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 14px 0;">
+          Profil możemy przekazać Państwu do prowadzenia. Po odbiorze da się
+          poprawiać opis, cennik i zdjęcia, dodawać własne wydarzenia
+          i odbierać zapytania o nie oraz o wynajem sal, bez prowizji
+          od rezerwacji.
+        </p>
+        <div style="background: #FEF4E4; border: 1px solid #E2D5CA; border-radius: 14px; padding: 18px; margin-bottom: 18px;">
+          <p style="font-size: 16px; font-weight: bold; margin: 0 0 8px 0; color: #241C2B;">
+            Odbiór profilu jest bezpłatny
+          </p>
+          <p style="font-size: 14px; line-height: 1.6; margin: 0 0 14px 0; color: #3E3344;">
+            Dostęp jest bezpłatny do końca 2027 roku. Firmom, które odbiorą
+            profil teraz, przy wejściu planów płatnych damy zniżkę: datę odbioru
+            zapisujemy u siebie, więc nie trzeba o niej przypominać.
+            Kolejne narzędzia do pozyskiwania klientów dochodzą na bieżąco
+            i obejmą Państwa bez dopłaty.
+          </p>
+          <p style="margin: 0;">
+            <a href="${bezpiecznyHtml(dane.adresPrzejecia)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
+              Odbierz profil „${nazwa}” →
+            </a>
+          </p>
+        </div>
+        <p style="font-size: 15px; line-height: 1.6; margin: 0 0 14px 0; color: #3E3344;">
+          Katalog dopiero budujemy, więc nie obiecuję dużego ruchu. Obiecuję
+          tyle, że zapytania, które przyjdą, trafią prosto do Państwa, a nie
+          do nas.
+        </p>
+        <p style="font-size: 15px; line-height: 1.6; margin: 0;">
+          Jeśli coś w opisie wymaga poprawy albo nie chcą Państwo więcej
+          wiadomości w tej sprawie, wystarczy odpisać na ten e-mail. Poprawimy
+          albo przestaniemy pisać, zależnie od tego, o co poproszą.
+        </p>
+      `,
+      `Wiadomość wysłana na publiczny adres kontaktowy firmy, w sprawie wpisu „${bezpiecznyHtml(dane.nazwaFirmy)}” w katalogu Gościnnie.`,
+    ),
+  };
+}

@@ -1379,6 +1379,140 @@ export async function zasiej(): Promise<void> {
     opublikowanoO: new Date(),
   });
 
+  /*
+   * Cztery wpisy pod panel zaproszeń do przejęcia (/moderacja/zaproszenia).
+   *
+   * Każdy stoi w innym stanie wysyłki, bo panel rozstrzyga o przycisku po
+   * trzech rzeczach naraz: czy trwa rezerwacja, czy minął odstęp i czy nie
+   * wyczerpał się limit. Jeden wpis pokazałby jedną z nich i reguła dla
+   * pozostałych nie miałaby w bazie przypadku do sprawdzenia.
+   *
+   * WSZYSTKIE SĄ WŁASNOŚCIĄ MODERATORA I MAJĄ GO W `company_members`,
+   * dokładnie tak jak wpisy z `utworzOgloszenieModeratora` na produkcji.
+   * To nie ozdoba: gdyby zaproszenie szło na adres właściciela konta, poszłoby
+   * do nas samych, a przy tym zasiewie taki błąd od razu widać, bo adres
+   * lokalu i adres właściciela to dwie różne skrzynki.
+   */
+  const terazZaproszenia = new Date();
+  const czterdziesciDniTemu = new Date(terazZaproszenia.getTime() - 40 * 24 * 60 * 60 * 1000);
+
+  const lokaleZaproszen = await db
+    .insert(schema.companies)
+    .values(
+      [
+        // Nazwa ze znakami, które trzeba uciec w HTML i w temacie maila:
+        // ampersand, cudzysłowy drukarskie i polskie znaki diakrytyczne.
+        { slug: "zaproszenie-swieze", nazwa: 'Dwór Żółć & Spółka „Pod Dębem"' },
+        { slug: "zaproszenie-niedawne", nazwa: "Sala Zaproszona Niedawno" },
+        { slug: "zaproszenie-limit", nazwa: "Sala Po Trzech Listach" },
+        { slug: "zaproszenie-nieudane", nazwa: "Sala Z Nieudaną Wysyłką" },
+      ].map((w, i) => ({
+        ownerUserId: moderator.id,
+        name: w.nazwa,
+        slug: w.slug,
+        cityId: miastoFiltrow.id,
+        point: { lon: miastoFiltrow.lon + 0.01 + i * 0.001, lat: miastoFiltrow.lat + 0.01 },
+        description: "Sala na sto osób, wpis z publicznego ogłoszenia.",
+        priceFrom: 18000,
+        capacityMin: 20,
+        capacityMax: 100,
+        status: "active" as const,
+        kind: "venue" as const,
+        // Nieprzejęty, więc panel ma po co o nim pytać.
+        przejetyO: null,
+      })),
+    )
+    .returning();
+
+  await db
+    .insert(schema.companyCategories)
+    .values(lokaleZaproszen.map((f) => ({ companyId: f.id, categoryId: kategoriaSal.id })));
+
+  await db.insert(schema.moderationSubmissions).values(
+    lokaleZaproszen.map((f) => ({
+      subjectKind: "company" as const,
+      subjectId: f.id,
+      status: "approved" as const,
+      decidedAt: terazZaproszenia,
+      decidedByUserId: moderator.id,
+    })),
+  );
+
+  await db.insert(schema.subscriptions).values(
+    lokaleZaproszen.map((f) => ({
+      companyId: f.id,
+      planId: planSal,
+      status: "active" as const,
+      expiresAt: zaRok,
+    })),
+  );
+
+  await db.insert(schema.companyMembers).values(
+    lokaleZaproszen.map((f) => ({
+      companyId: f.id,
+      userId: moderator.id,
+      role: "owner" as const,
+    })),
+  );
+
+  await db.insert(schema.pozyskania).values(
+    lokaleZaproszen.map((f, i) => ({
+      status: "opublikowane" as const,
+      zrodloUrl: `https://przyklad.pl/ogloszenie/${f.slug}`,
+      nazwaFirmy: f.name,
+      kategoria: "sale",
+      cityId: miastoFiltrow.id,
+      // Adres lokalu, inny niż konto moderatora. Na tym stoi cały panel.
+      email: `kontakt@${f.slug}.przyklad.pl`,
+      telefon: `71 200 30 ${10 + i}`,
+      opisFirmy: "Sala na sto osób, wpis z publicznego ogłoszenia.",
+      dodalUserId: moderator.id,
+      companyId: f.id,
+      opublikowanoO: terazZaproszenia,
+    })),
+  );
+
+  const [swieze, niedawne, poLimicie, nieudane] = lokaleZaproszen;
+  if (!swieze || !niedawne || !poLimicie || !nieudane) {
+    throw new Error("Zasiew: nie powstały lokale pod panel zaproszeń.");
+  }
+
+  await db.insert(schema.zaproszeniaDoPrzejecia).values([
+    // Wysłane dzisiaj: przycisk ma być wstrzymany odstępem.
+    {
+      companyId: niedawne.id,
+      email: "kontakt@zaproszenie-niedawne.przyklad.pl",
+      temat: "Profil „Sala Zaproszona Niedawno” w Gościnnie czeka na odbiór",
+      wyslalUserId: moderator.id,
+      wyslanoO: terazZaproszenia,
+    },
+    /*
+     * Trzy wysyłki, czyli wyczerpany `MAKS_ZAPROSZEN_NA_FIRME`. Daty cofnięte,
+     * żeby o blokadzie rozstrzygał limit, a nie odstęp: inaczej ten wiersz
+     * sprawdzałby to samo co wiersz wyżej.
+     */
+    ...[0, 1, 2].map((n) => ({
+      companyId: poLimicie.id,
+      email: "kontakt@zaproszenie-limit.przyklad.pl",
+      temat: "Profil „Sala Po Trzech Listach” w Gościnnie czeka na odbiór",
+      przypomnienie: n > 0,
+      wyslalUserId: moderator.id,
+      wyslanoO: new Date(czterdziesciDniTemu.getTime() - n * 30 * 24 * 60 * 60 * 1000),
+    })),
+    /*
+     * Próba nieudana: wiersz zostaje razem z powodem (zasada 5), ale nie liczy
+     * się do limitu i nie blokuje rezerwacji. Bez tego wiersza nie dałoby się
+     * sprawdzić, że nieudana wysyłka wolno ponowić.
+     */
+    {
+      companyId: nieudane.id,
+      email: "kontakt@zaproszenie-nieudane.przyklad.pl",
+      temat: "Profil „Sala Z Nieudaną Wysyłką” w Gościnnie czeka na odbiór",
+      wyslalUserId: moderator.id,
+      blad: "Resend: 422, adres odrzucony przez serwer odbiorcy.",
+    },
+  ]);
+
   await db.insert(schema.companyClaims).values([
     {
       companyId: firmaDoPrzejecia.id,
@@ -1724,6 +1858,7 @@ export async function zasiej(): Promise<void> {
   );
   console.log(
     "Pozyskania: dwa do publikacji w /moderacja/pozyskania (karczma z imprezą, DJ) i jedno wstrzymane.",
+    "Zaproszenia: /moderacja/zaproszenia ma cztery wpisy, po jednym na każdy stan wysyłki (świeży, po wysłaniu, po limicie, po nieudanej próbie).",
   );
   console.log("Zlecenia: numer 0 bez ofert, numer 1 z dziewięcioma, numer 4 pełne (dziesięć).");
   console.log(
