@@ -341,14 +341,19 @@ describe("zapisywany czat zapytań do firm", () => {
       tresc: "Tak, mamy wolny ten termin. Pakiet od 3500 zł.",
     });
 
-    await db.insert(companyMembers).values({
-      companyId: firma.id,
-      userId: wlascicielPoPrzejeciu.id,
-      role: "owner",
-    });
+    /*
+     * Przejęcie profilu odwzorowane JEDNĄ rzeczą, która o nim rozstrzyga:
+     * datą w `przejety_o`. Celowo bez wiersza w `company_members`, choć
+     * prawdziwe zatwierdzenie wniosku zakłada też członkostwo.
+     *
+     * Chodzi o izolację bariery. Gdyby zasiew ustawiał oba, test przechodziłby
+     * tak samo przy starej regule („ma członka, czyli przejęty”) i przy nowej,
+     * więc nie dowodziłby niczego o żadnej z nich. Przy samym `przejety_o`
+     * członkostwo wskazuje odwrotnie: nie ma go, a profil ma wyjść przejęty.
+     */
     await db
       .update(companies)
-      .set({ ownerUserId: wlascicielPoPrzejeciu.id })
+      .set({ ownerUserId: wlascicielPoPrzejeciu.id, przejetyO: new Date() })
       .where(eq(companies.id, firma.id));
 
     const poPrzejeciu = await wyslijWiadomoscCzatu(

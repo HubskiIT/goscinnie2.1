@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { BaseSequencer } from "vitest/node";
 
@@ -51,6 +52,17 @@ export default defineConfig({
     sequence: { sequencer: KolejnoscAlfabetyczna },
   },
   resolve: {
-    alias: { "@": new URL(".", import.meta.url).pathname },
+    /*
+     * Katalog projektu przez `fileURLToPath`, nie przez `.pathname`.
+     *
+     * `import.meta.url` jest adresem URL, więc spacja w ścieżce stoi w nim
+     * jako `%20` i `.pathname` zwraca ją tak samo zakodowaną. Alias celował
+     * wtedy w katalog, którego nie ma, i **cały zestaw nie startował**:
+     * każdy plik z importem przez `@/` padał na „Cannot find package”,
+     * a przechodziło tylko te dziesięć plików, które takiego importu nie mają.
+     * Wystarczy do tego katalog projektu z nazwą ze spacją, na przykład
+     * „goscinnie 3.0”.
+     */
+    alias: { "@": fileURLToPath(new URL(".", import.meta.url)) },
   },
 });

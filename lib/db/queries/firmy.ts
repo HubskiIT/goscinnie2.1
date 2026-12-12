@@ -77,6 +77,12 @@ export async function pobierzProfilFirmy(widz: Widz, slug: string): Promise<Prof
       pojemnoscMax: companies.capacityMax,
       status: companies.status,
       /*
+       * Data przejęcia profilu przez człowieka z firmy. `null` znaczy, że
+       * wpis nadal czeka na odbiór, i to ona, a nie status, decyduje
+       * o wezwaniu do przejęcia.
+       */
+      przejetyO: companies.przejetyO,
+      /*
        * Czy wpis przeszedł moderację. Podzapytanie, a nie złączenie, bo
        * zgłoszeń dla jednej firmy jest wiele: pierwsze przy publikacji,
        * potem po jednym na każdą zmianę. Złączenie zwielokrotniłoby wiersz
@@ -110,6 +116,7 @@ export async function pobierzProfilFirmy(widz: Widz, slug: string): Promise<Prof
     status: firma.status,
     czlonekTejFirmy,
     zaakceptowany: firma.zaakceptowany,
+    przejety: firma.przejetyO !== null,
   });
 
   // Zawieszony albo nieprzejrzany profil kończy się tutaj i nie pobieramy

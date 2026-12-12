@@ -338,6 +338,25 @@ describe("krok kategorii", () => {
     expect(czlonek?.role).toBe("owner");
   });
 
+  it("oznacza szkic jako profil przejęty, bo zakłada go sam właściciel", async () => {
+    const widz = await klientBezFirmy();
+    const wynik = await zapiszKategorieSzkicu(widz, KATEGORIA_LOKALU);
+    expect(wynik.ok).toBe(true);
+    if (!wynik.ok) return;
+
+    const [firma] = await db
+      .select({ przejetyO: companies.przejetyO })
+      .from(companies)
+      .where(eq(companies.id, wynik.dane.companyId));
+
+    /*
+     * Bez tej daty profil z kreatora byłby nieodróżnialny od wpisu z ogłoszenia
+     * i `lib/db/odbiorcy-firm.ts` skierowałoby zapytania klientów na adres
+     * z pozyskania zamiast do właściciela, który właśnie zakłada konto.
+     */
+    expect(firma?.przejetyO).not.toBeNull();
+  });
+
   it("drugie przejście kroku nie zakłada drugiej firmy, tylko podmienia kategorię", async () => {
     const widz = await klientBezFirmy();
 

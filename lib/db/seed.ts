@@ -414,6 +414,17 @@ export async function zasiej(): Promise<void> {
                 : !wyrozniona && i % 10 === 0
                   ? ("visitcard" as const)
                   : ("active" as const),
+          /*
+           * Profil importowany zostaje nieprzejęty, cała reszta jest przejęta.
+           *
+           * To nie jest ozdoba zasiewu. `lib/db/odbiorcy-firm.ts` rozstrzyga
+           * po tej kolumnie, czy zapytanie klienta idzie na adres firmy
+           * z pozyskania razem z zaproszeniem do przejęcia profilu, czy
+           * do właściciela konta. Gdyby wszystkie wiersze zasiewu były
+           * przejęte albo wszystkie nieprzejęte, połowa tej reguły nie
+           * miałaby w bazie ani jednego przypadku do sprawdzenia.
+           */
+          przejetyO: importowany ? null : new Date(),
         };
       }),
     )
@@ -811,6 +822,14 @@ export async function zasiej(): Promise<void> {
         capacityMax: 100,
         status: "active" as const,
         kind: "venue" as const,
+        /*
+         * Lokale filtrów zostają NIEPRZEJĘTE, bo dwa z nich mają niżej
+         * opublikowane pozyskanie, czyli odwzorowują wpis założony przez
+         * moderację z ogłoszenia. `owner_user_id` wskazuje właściciela
+         * technicznego, dokładnie jak na produkcji, gdzie do chwili przejęcia
+         * jest tam konto moderatora.
+         */
+        przejetyO: null,
       })),
     )
     .returning();
@@ -1033,6 +1052,10 @@ export async function zasiej(): Promise<void> {
       capacityMax: 450,
       status: "active" as const,
       kind: "venue" as const,
+      // Hotel ma prawdziwego właściciela z członkostwem niżej, więc profil
+      // jest przejęty i zapytania mają iść na jego konto, nie na adres
+      // z pozyskania.
+      przejetyO: new Date(),
     })
     .returning();
   if (!hotelZSalami) throw new Error("Zasiew: nie powstał hotel z salami.");
@@ -1323,6 +1346,17 @@ export async function zasiej(): Promise<void> {
     adres: "ul. Cicha 3, 00-002 Przykładowo",
     telefon: "71 100 20 40",
     www: "https://sala-milczaca.przyklad.pl",
+    /*
+     * Prawdziwy adres lokalu z ogłoszenia, i to jedyny taki w zasiewie.
+     *
+     * Na nim stoi cała ścieżka dla nieprzejętego profilu: zapytanie klienta
+     * idzie tutaj, a nie na konto właściciela technicznego, odpowiedź wraca
+     * zwykłym mailem do czatu, a do listu dołącza zaproszenie do przejęcia
+     * profilu. Drugie pozyskanie (Dwór z Pokojami) adresu nie ma celowo:
+     * dwieście czterdzieści jeden wpisów z produkcji adres ma, dziewięć nie
+     * ma, i oba stany muszą mieć na czym się pokazać.
+     */
+    email: "biuro@sala-milczaca.przyklad.pl",
     opisFirmy:
       "Sala na 180 osób, bezpłatny parking na 50 miejsc postojowych. Bez noclegu na miejscu.",
     dodalUserId: moderator.id,

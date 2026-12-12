@@ -1165,9 +1165,20 @@ export async function rozstrzygnijPrzejecie(
       .where(eq(companyClaims.id, wniosek.id));
 
     if (decyzja === "zatwierdz") {
+      /*
+       * `przejetyO` ustawiamy dokładnie tutaj, bo to jedyna chwila, w której
+       * profil z pozyskania przechodzi w ręce człowieka z firmy. Od niej
+       * powiadomienia o zapytaniach przestają iść na adres z pozyskania
+       * i trafiają do właściciela, razem z końcem zaproszeń do przejęcia.
+       */
       await tx
         .update(companies)
-        .set({ ownerUserId: wniosek.userId, status: "active", updatedAt: teraz })
+        .set({
+          ownerUserId: wniosek.userId,
+          status: "active",
+          przejetyO: teraz,
+          updatedAt: teraz,
+        })
         .where(eq(companies.id, wniosek.companyId));
 
       await tx

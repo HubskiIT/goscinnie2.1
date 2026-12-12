@@ -325,6 +325,13 @@ export async function zapiszKategorieSzkicu(
         status: "draft",
         // Rodzaj znamy już tutaj, bo wynika z wybranej kategorii.
         kind: rodzaj,
+        /*
+         * Szkic z kreatora zakłada człowiek z firmy na własnym koncie, więc
+         * profil jest przejęty od pierwszej chwili. Bez tego trafiłby na
+         * ścieżkę dla wpisów z pozyskania i powiadomienia o zapytaniach
+         * poszłyby na adres z pozyskania zamiast do właściciela.
+         */
+        przejetyO: new Date(),
       })
       .returning({ id: companies.id });
 

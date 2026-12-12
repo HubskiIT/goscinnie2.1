@@ -88,6 +88,29 @@ export const companies = pgTable(
      * pole mówi „jeszcze nie wiadomo” i tylko to.
      */
     kind: companyKind("kind"),
+    /**
+     * Kiedy profil trafił w ręce prawdziwego właściciela.
+     *
+     * Puste znaczy „profil założyła moderacja z pozyskania i nikt go jeszcze
+     * nie przejął”. Wypełnione znaczy, że za tym wpisem stoi człowiek z firmy:
+     * albo założył go sam w kreatorze, albo przeszedł przez zatwierdzony
+     * wniosek o przejęcie.
+     *
+     * DLACZEGO OSOBNA KOLUMNA, A NIE ODPOWIEDŹ Z `company_members`. Bo
+     * członkostwo odpowiada na inne pytanie: „kto ma dostęp do panelu tej
+     * firmy”. Moderator ma ten dostęp do każdego wpisu z pozyskania od chwili
+     * publikacji i ma go mieć, bo inaczej nie ma czym poprawić literówki
+     * w opisie. Dopóki jedna tabela odpowiadała na oba pytania, każdy wpis
+     * z pozyskania wyglądał na przejęty, a to wyłączało całą wysyłkę zapytań
+     * na adres firmy: `lib/db/odbiorcy-firm.ts` kierowało je na konto
+     * moderatora. Przez to żadne zapytanie klienta nie dotarło do żadnego
+     * lokalu, a zaproszenie do przejęcia profilu nie poszło ani razu.
+     *
+     * Nullowalna celowo, bez domyślnej wartości: `now()` w domyślnej wartości
+     * oznaczałoby, że każdy nowy wiersz jest przejęty w chwili wstawienia,
+     * czyli dokładnie to kłamstwo, które ta kolumna ma usunąć.
+     */
+    przejetyO: timestamp("przejety_o", { withTimezone: true }),
     ...znacznikiCzasu,
   },
   (t) => [
