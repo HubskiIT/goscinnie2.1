@@ -164,6 +164,12 @@ export function ModeracjaScreen({ pozycje, statystyki, firmy, przejecia }: Moder
               Pozyskania z ogłoszeń
             </Link>
             <Link
+              href="/moderacja/zaproszenia"
+              className="text-[14px] font-semibold text-[#241C2B] bg-white border border-[#D9CCC2] hover:bg-[#F2E9E2] rounded-[12px] px-4 py-2.5 transition-colors"
+            >
+              Zaproszenia do przejęcia
+            </Link>
+            <Link
               href="/rejestracja-firmy?nowa=1"
               className="text-[14px] font-semibold text-[#241C2B] bg-white border border-[#D9CCC2] hover:bg-[#F2E9E2] rounded-[12px] px-4 py-2.5 transition-colors"
             >

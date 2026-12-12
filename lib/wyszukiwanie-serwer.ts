@@ -4,7 +4,7 @@ import {
   pobierzMiejscowosc,
   podpowiedzMiejscowosci,
 } from "@/content/miejscowosci";
-import { type Lokal, pobierzLokale } from "@/content/ogloszenia";
+import { type Lokal, pobierzLokale, type Uslugodawca } from "@/content/ogloszenia";
 import { UDOGODNIENIA } from "@/content/udogodnienia";
 import { pobierzCecheSali } from "@/content/wyposazenie-sal";
 import { salaDlaIluGosci } from "@/lib/sale";
@@ -17,7 +17,7 @@ import type { KryteriaLokali } from "@/lib/wyszukiwanie";
 
 const PROMIEN_ZIEMI_KM = 6371;
 
-function odlegloscKm(
+export function odlegloscKm(
   aSzerokosc: number,
   aDlugosc: number,
   bSzerokosc: number,
@@ -95,6 +95,53 @@ function przyjmieGosci(lokal: Lokal, goscie: number): boolean {
   if (lokal.pojemnoscMax !== null && lokal.pojemnoscMax < goscie) return false;
   if (lokal.pojemnoscMin !== null && lokal.pojemnoscMin > goscie) return false;
   return true;
+}
+
+/** Domyślny promień dla usługodawcy bez podanego `zasiegDojazduKm`, w km. */
+const DOMYSLNY_ZASIEG_USLUGODAWCY_KM = 50;
+
+/**
+ * Dopasowuje usługodawców z danej kategorii do wybranej miejscowości.
+ *
+ * W przeciwieństwie do lokalu, usługodawca dojeżdża do klienta: pasuje firma
+ * z tego samego miasta, z okolicy mieszczącej się w jej zasięgu dojazdu
+ * (albo w domyślnym promieniu 50 km) oraz usługodawca obsługujący całą Polskę.
+ * Lokalni wykonawcy idą przed ogólnopolskimi.
+ */
+export function filtrujUslugodawcowWgMiejscowosci(
+  uslugodawcy: readonly Uslugodawca[],
+  miasto: Miejscowosc,
+): Uslugodawca[] {
+  const zRankingiem: { u: Uslugodawca; priorytet: number; dystans: number }[] = [];
+
+  for (const u of uslugodawcy) {
+    if (u.miejscowosc.slug === miasto.slug) {
+      zRankingiem.push({ u, priorytet: 0, dystans: 0 });
+      continue;
+    }
+
+    const calaPolska = /ca[łl][aeą]\s*polsk|ca[łl]y\s*kraj/i.test(u.opis);
+    const tutaj = pobierzMiejscowosc(u.miejscowosc.slug);
+    const dystans =
+      tutaj !== undefined &&
+      tutaj.szerokosc !== null &&
+      tutaj.dlugosc !== null &&
+      miasto.szerokosc !== null &&
+      miasto.dlugosc !== null
+        ? odlegloscKm(miasto.szerokosc, miasto.dlugosc, tutaj.szerokosc, tutaj.dlugosc)
+        : Number.POSITIVE_INFINITY;
+    const zasieg = u.zasiegDojazduKm ?? DOMYSLNY_ZASIEG_USLUGODAWCY_KM;
+
+    if (dystans <= zasieg) {
+      zRankingiem.push({ u, priorytet: 1, dystans });
+    } else if (calaPolska) {
+      zRankingiem.push({ u, priorytet: 2, dystans });
+    }
+  }
+
+  return zRankingiem
+    .sort((a, b) => a.priorytet - b.priorytet || a.dystans - b.dystans)
+    .map((w) => w.u);
 }
 
 /** Kryteria bez udogodnień: rodzaj, pojemność i okolica. */

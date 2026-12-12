@@ -25,6 +25,14 @@ const KOMPLETNY = "firma-1";
 const IMPORTOWANY = "firma-8";
 const ZAWIESZONY = "firma-9";
 const WIZYTOWKA = "firma-10";
+/*
+ * Dwa wpisy z zasiewu, oba `active`, oba z wierszem w `company_members`,
+ * różniące się wyłącznie kolumną `przejety_o`. Dzięki temu o wyniku nie
+ * może rozstrzygnąć ani status, ani członkostwo. `firma-8` nie nadaje się
+ * do tego, bo jest jednocześnie szkicem i wpisem nieprzejętym.
+ */
+const AKTYWNY_NIEPRZEJETY = "lokal-bez-szczegolow";
+const AKTYWNY_PRZEJETY = "hotel-trzy-sale";
 
 /**
  * Domyślnie wpis **zaakceptowany**, bo ten plik bada zachowanie statusów,
@@ -33,15 +41,21 @@ const WIZYTOWKA = "firma-10";
  * cokolwiek sprawdzać, przechodząc z właściwego wyniku z niewłaściwego
  * powodu. Moderacja ma własny blok na końcu pliku i tam ustawia to jawnie.
  */
-function kontekst(status: StatusProfilu, czlonek = false, zaakceptowany = true) {
-  return { status, czlonekTejFirmy: czlonek, zaakceptowany };
+/*
+ * `przejety` jest domyślnie prawdą z tego samego powodu, z którego
+ * `zaakceptowany` jest: gdyby domyślną wartością było `false`, każdy
+ * przypadek w bloku statusów pokazywałby wezwanie do przejęcia i testy
+ * statusów orzekałyby o regule, której nie badają. Wezwanie ma własny
+ * blok i tam ustawia to jawnie.
+ */
+function kontekst(status: StatusProfilu, czlonek = false, zaakceptowany = true, przejety = true) {
+  return { status, czlonekTejFirmy: czlonek, zaakceptowany, przejety };
 }
 
 describe("cztery statusy, trzy zachowania", () => {
-  it("draft jest widoczny i zaprasza do przejęcia", () => {
+  it("draft jest widoczny, ale bez kalendarza", () => {
     const widocznosc = widocznoscProfilu(ANONIM, kontekst("draft"));
     expect(widocznosc.widoczny).toBe(true);
-    expect(widocznosc.wezwanieDoPrzejecia).toBe(true);
     expect(widocznosc.kalendarz).toBe(false);
   });
 
@@ -70,10 +84,6 @@ describe("cztery statusy, trzy zachowania", () => {
     }
   });
 
-  it("członkowi tej firmy nie proponujemy przejęcia jej własnego profilu", () => {
-    expect(widocznoscProfilu(ANONIM, kontekst("draft", true)).wezwanieDoPrzejecia).toBe(false);
-  });
-
   it("moderator widzi profil tak jak każdy inny widz", () => {
     // Gałąź moderatora weszła razem z kolejką moderacji. Profil jest
     // publiczny, więc rola nie zmienia zakresu treści; zmienia tylko to,
@@ -81,6 +91,47 @@ describe("cztery statusy, trzy zachowania", () => {
     const widocznosc = widocznoscProfilu(MODERATOR, kontekst("active"));
     expect(widocznosc.widoczny).toBe(true);
     expect(widocznosc.kalendarz).toBe(true);
+  });
+});
+
+describe("wezwanie do przejęcia profilu", () => {
+  /*
+   * Bariera jest sprawdzalna tylko przy zasiewie ustawionym pod nią, więc
+   * status jest tu wszędzie `active`. Wcześniej o wezwaniu rozstrzygał
+   * warunek `status === "draft"`, a wpis z pozyskania jest publikowany jako
+   * `active` razem z darmowym abonamentem. Wezwanie nie pokazywało się więc
+   * ani razu na tych dwustu pięćdziesięciu profilach, dla których istnieje,
+   * a e-mail z zaproszeniem do odbioru prowadził na stronę bez przycisku.
+   */
+  it("nieprzejęty profil zaprasza do przejęcia, choć nie jest szkicem", () => {
+    const widocznosc = widocznoscProfilu(ANONIM, kontekst("active", false, true, false));
+    expect(widocznosc.wezwanieDoPrzejecia).toBe(true);
+  });
+
+  it("profil przejęty nie zaprasza do przejęcia", () => {
+    /*
+     * Instancja pozytywna obok przypadku negatywnego. Bez niej funkcja
+     * zwracająca zawsze `true` przechodziłaby test wyżej i nikt by nie
+     * zauważył, że przejęcie niczego nie zmienia.
+     */
+    const widocznosc = widocznoscProfilu(ANONIM, kontekst("active", false, true, true));
+    expect(widocznosc.wezwanieDoPrzejecia).toBe(false);
+  });
+
+  it("członkowi tej firmy nie proponujemy przejęcia jej własnego profilu", () => {
+    // Nieprzejęty, więc o odmowie rozstrzyga samo członkostwo.
+    const widocznosc = widocznoscProfilu(ANONIM, kontekst("active", true, true, false));
+    expect(widocznosc.wezwanieDoPrzejecia).toBe(false);
+  });
+
+  it("wizytówka nieprzejęta też zaprasza, bo wpis nadal czeka na odbiór", () => {
+    const widocznosc = widocznoscProfilu(ANONIM, kontekst("visitcard", false, true, false));
+    expect(widocznosc.wezwanieDoPrzejecia).toBe(true);
+  });
+
+  it("profil zawieszony nie zaprasza do niczego, bo go nie ma", () => {
+    const widocznosc = widocznoscProfilu(ANONIM, kontekst("suspended", false, true, false));
+    expect(widocznosc.wezwanieDoPrzejecia).toBe(false);
   });
 });
 
@@ -194,6 +245,27 @@ describe("zapytanie o profil", () => {
     };
     const wlasny = await pobierzProfilFirmy(czlonek, IMPORTOWANY);
     expect(wlasny?.widocznosc.wezwanieDoPrzejecia).toBe(false);
+  });
+
+  it("aktywny wpis z pozyskania zaprasza do przejęcia", async () => {
+    /*
+     * Ten przypadek jest całym katalogiem, nie przypadkiem brzegowym:
+     * publikacja pozyskania zakłada firmę jako `active` i wpisuje
+     * moderatora do `company_members`, więc wpis jest aktywny, ma członka
+     * i nadal czeka na odbiór przez firmę. Dopóki o wezwaniu rozstrzygał
+     * status, nie pokazywało się tutaj nigdy.
+     */
+    const profil = await pobierzProfilFirmy(ANONIM, AKTYWNY_NIEPRZEJETY);
+    expect(profil).not.toBeNull();
+    expect(profil?.widocznosc.wezwanieDoPrzejecia).toBe(true);
+  });
+
+  it("profil przejęty nie zaprasza do przejęcia", async () => {
+    // Instancja pozytywna: ten sam status i też z członkostwem, różni się
+    // wyłącznie datą przejęcia.
+    const profil = await pobierzProfilFirmy(ANONIM, AKTYWNY_PRZEJETY);
+    expect(profil).not.toBeNull();
+    expect(profil?.widocznosc.wezwanieDoPrzejecia).toBe(false);
   });
 });
 

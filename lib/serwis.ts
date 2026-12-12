@@ -77,3 +77,24 @@ export const PLATNOSCI_WLACZONE = false;
  * danych dla wszystkich abonamentów z tego okresu naraz.
  */
 export const DARMOWY_DOSTEP_DO = new Date("2027-12-31T23:59:59+01:00");
+
+/**
+ * Najkrótszy odstęp między zaproszeniami do przejęcia profilu, w dniach.
+ *
+ * Trzy tygodnie, bo tyle trwa cykl odpowiedzi w tej branży: właściciel sali
+ * czyta pocztę między weselami, a nie codziennie. Krótszy odstęp nie daje
+ * szansy na odpowiedź i zamienia przypomnienie w ponaglanie.
+ */
+export const ODSTEP_ZAPROSZEN_DNI = 21;
+
+/**
+ * Ile razy w sumie piszemy do jednej firmy w sprawie przejęcia profilu.
+ *
+ * Trzy: pierwszy list i dwa przypomnienia. Po trzecim milczenie jest
+ * odpowiedzią i dalsze pisanie jest już nagabywaniem, nie informowaniem.
+ *
+ * Górna granica stoi w kodzie, a nie w głowie wysyłającego, bo wysyłka idzie
+ * ręcznie z panelu. Człowiek liczący do trzech przy dwustu sześćdziesięciu
+ * wierszach pomyli się przy pierwszej przerwie na kawę.
+ */
+export const MAKS_ZAPROSZEN_NA_FIRME = 3;

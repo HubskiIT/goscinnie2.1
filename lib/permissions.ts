@@ -537,6 +537,16 @@ export type KontekstProfilu = {
    * na akceptację zmiany, i może być szkicem już zaakceptowanym.
    */
   zaakceptowany: boolean;
+  /**
+   * Czy profil jest już w rękach człowieka z tej firmy.
+   *
+   * Odpowiada kolumnie `companies.przejety_o`. Osobno od `status`, bo wpis
+   * z pozyskania jest publikowany od razu jako `active` razem z darmowym
+   * abonamentem, a mimo to nikt z firmy go jeszcze nie odebrał. Dopóki
+   * o przejęciu rozstrzygał status, cały katalog z pozyskań był dla reguły
+   * nieodróżnialny od profili prowadzonych przez właścicieli.
+   */
+  przejety: boolean;
 };
 
 export type WidocznoscProfilu = {
@@ -555,8 +565,7 @@ export type WidocznoscProfilu = {
  *
  * Cztery statusy, trzy różne zachowania:
  *
- *   draft      widoczny, z wezwaniem do przejęcia. To profil zaimportowany,
- *              którego właściciel jeszcze nie odebrał.
+ *   draft      widoczny. To profil zaimportowany, czekający na moderację.
  *   active     widoczny w pełni, z kalendarzem dostępności.
  *   visitcard  widoczny w okrojonej formie, bez kalendarza. Tu trafia firma
  *              po wygaśnięciu abonamentu: profil nie znika, schodzi do wizytówki.
@@ -567,6 +576,11 @@ export type WidocznoscProfilu = {
  * Profil jest publiczny, więc widz nie zmienia zakresu treści. Zmienia tylko
  * to, czy widzi wezwanie do przejęcia: członkowi tej firmy nie proponujemy
  * przejęcia czegoś, co już do niego należy.
+ *
+ * O wezwaniu do przejęcia rozstrzyga `przejety`, nie status. Wpis z pozyskania
+ * jest publikowany jako `active`, więc warunek na status pokazywał wezwanie
+ * tylko przy szkicach, czyli nigdzie, gdzie było potrzebne. E-mail
+ * z zaproszeniem do odbioru profilu prowadził wtedy na stronę bez przycisku.
  */
 export function widocznoscProfilu(widz: Widz, kontekst: KontekstProfilu): WidocznoscProfilu {
   // Domyślna odmowa dla gałęzi, których jeszcze nie ma.
@@ -605,7 +619,7 @@ export function widocznoscProfilu(widz: Widz, kontekst: KontekstProfilu): Widocz
   return {
     widoczny: true,
     kalendarz: kontekst.status === "active",
-    wezwanieDoPrzejecia: kontekst.status === "draft" && !kontekst.czlonekTejFirmy,
+    wezwanieDoPrzejecia: !kontekst.przejety && !kontekst.czlonekTejFirmy,
     // Kontakt do firmy idzie przez formularz zapytania, a tego jeszcze nie ma.
     // Nie ma też kolumn z telefonem i mailem i nie dodajemy ich tutaj.
     daneKontaktowe: false,

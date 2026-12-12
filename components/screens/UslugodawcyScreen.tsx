@@ -3,7 +3,7 @@
 import { Bookmark, Check, ChevronDown, LayoutGrid, SlidersHorizontal, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
 import { LejekKonwersji } from "@/components/LejekKonwersji";
 import { PasekKategoriiUslugodawcow } from "@/components/PasekKategoriiUslugodawcow";
@@ -19,6 +19,7 @@ import {
   cechyDlaKategorii,
   pobierzCecheUslugodawcy,
 } from "@/lib/filtry-uslugodawcow";
+import { rejestrujWyszukiwanie } from "@/lib/rejestruj-wyszukiwanie";
 import { TRASY, uslugodawcyKategoria } from "@/lib/trasy";
 
 const SZYBKIE_KATEGORIE = ["catering", "fotograf", "zespol-muzyczny", "dj", "dekoracje"] as const;
@@ -31,6 +32,12 @@ interface UslugodawcyScreenProps {
   uslugodawcy: readonly Uslugodawca[];
   /** Slug kategorii z adresu /uslugodawcy/[kategoria] albo ?kategoria=. */
   kategoria?: string;
+  /** Miejscowość ze strony lokalnej /uslugodawcy/[kategoria]/[miejscowosc]. */
+  miasto?: {
+    slug: string;
+    nazwa: string;
+    pasujaceSlugi: readonly string[];
+  };
 }
 
 function pasujeDoOkazji(u: Uslugodawca, slugOkazji: string): boolean {
@@ -43,9 +50,10 @@ function pasujeDoOkazji(u: Uslugodawca, slugOkazji: string): boolean {
 export function UslugodawcyScreen({
   uslugodawcy,
   kategoria: slugKategorii,
+  miasto,
 }: UslugodawcyScreenProps) {
   const [searchInput, setSearchInput] = useState("");
-  const [locationInput, setLocationInput] = useState("");
+  const [locationInput, setLocationInput] = useState(miasto?.nazwa ?? "");
   const [wybranaOkazja, setWybranaOkazja] = useState("");
   const [budzetDoZl, setBudzetDoZl] = useState("");
   const [wybranyTermin, setWybranyTermin] = useState("");
@@ -63,12 +71,24 @@ export function UslugodawcyScreen({
 
   const dostepneCechy = useMemo(() => cechyDlaKategorii(slugKategorii), [slugKategorii]);
 
+  const czyAktywneMiastoStrony =
+    miasto !== undefined && locationInput.trim().toLowerCase() === miasto.nazwa.toLowerCase();
+
+  const kolejnosciMiasta = useMemo(() => {
+    const mapa = new Map<string, number>();
+    if (!miasto) return mapa;
+    for (const [idx, slug] of miasto.pasujaceSlugi.entries()) {
+      mapa.set(slug, idx);
+    }
+    return mapa;
+  }, [miasto]);
+
   const bazowoPrzefiltrowani = useMemo(() => {
     const fraza = searchInput.trim().toLowerCase();
     const miejscowosc = locationInput.trim().toLowerCase();
     const limitGrosze = budzetDoZl ? Number.parseInt(budzetDoZl, 10) * 100 : null;
 
-    return uslugodawcy.filter((u) => {
+    const wyniki = uslugodawcy.filter((u) => {
       if (slugKategorii !== undefined && u.kategoriaGlowna !== slugKategorii) return false;
       if (wybranaOkazja && !pasujeDoOkazji(u, wybranaOkazja)) return false;
       if (limitGrosze !== null && (u.cenaOdGrosze === null || u.cenaOdGrosze > limitGrosze)) {
@@ -76,10 +96,14 @@ export function UslugodawcyScreen({
       }
 
       if (miejscowosc) {
-        const tekstMiejsca =
-          `${u.miejscowosc.nazwa} ${u.miejscowosc.powiat} ${u.miejscowosc.wojewodztwo}`.toLowerCase();
-        const calaPolska = /ca[łl][aeą]\s*polsk|ca[łl]y\s*kraj/i.test(u.opis);
-        if (!tekstMiejsca.includes(miejscowosc) && !calaPolska) return false;
+        if (czyAktywneMiastoStrony) {
+          if (!kolejnosciMiasta.has(u.slug)) return false;
+        } else {
+          const tekstMiejsca =
+            `${u.miejscowosc.nazwa} ${u.miejscowosc.powiat} ${u.miejscowosc.wojewodztwo}`.toLowerCase();
+          const calaPolska = /ca[łl][aeą]\s*polsk|ca[łl]y\s*kraj/i.test(u.opis);
+          if (!tekstMiejsca.includes(miejscowosc) && !calaPolska) return false;
+        }
       }
 
       if (!fraza) return true;
@@ -92,6 +116,16 @@ export function UslugodawcyScreen({
         u.opis.toLowerCase().includes(fraza)
       );
     });
+
+    if (czyAktywneMiastoStrony) {
+      return [...wyniki].sort(
+        (a, b) =>
+          (kolejnosciMiasta.get(a.slug) ?? Number.MAX_SAFE_INTEGER) -
+          (kolejnosciMiasta.get(b.slug) ?? Number.MAX_SAFE_INTEGER),
+      );
+    }
+
+    return wyniki;
   }, [
     uslugodawcy,
     slugKategorii,
@@ -100,6 +134,8 @@ export function UslugodawcyScreen({
     locationInput,
     searchInput,
     kategorie,
+    czyAktywneMiastoStrony,
+    kolejnosciMiasta,
   ]);
 
   const licznikiCech = useMemo(() => {
@@ -155,6 +191,34 @@ export function UslugodawcyScreen({
     setWybraneCechy([]);
   };
 
+  const ostatnieZapytanie = useRef("");
+  useEffect(() => {
+    const fraza = searchInput.trim().toLowerCase();
+    const miejscowosc = locationInput.trim().toLowerCase();
+    const okazja = wybranaOkazja.trim().toLowerCase();
+    const kategoria = (slugKategorii ?? "").trim().toLowerCase();
+
+    const maPopytDoZapisu = fraza.length >= 2 || miejscowosc.length >= 2 || okazja.length > 0;
+    if (!maPopytDoZapisu) return;
+
+    const dane = {
+      sekcja: "uslugodawcy" as const,
+      fraza: fraza.slice(0, 80),
+      kategoria,
+      okazja,
+      miejscowosc: miejscowosc.slice(0, 80),
+      maWyniki: filteredProviders.length > 0,
+    };
+    const klucz = JSON.stringify(dane);
+    if (ostatnieZapytanie.current === klucz) return;
+
+    const timer = window.setTimeout(() => {
+      ostatnieZapytanie.current = klucz;
+      rejestrujWyszukiwanie(dane);
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, locationInput, wybranaOkazja, slugKategorii, filteredProviders.length]);
+
   const czyMaAktywneFiltry = Boolean(
     searchInput ||
       locationInput ||
@@ -172,9 +236,13 @@ export function UslugodawcyScreen({
           <div>
             <h1 className="m-0 mb-2.5 font-fraunces font-normal text-[36px] sm:text-[46px] md:text-[50px] tracking-tight leading-[1.12]">
               {aktywnaKategoria
-                ? aktywnaKategoria.slug === "inne"
-                  ? "Inne usługi na uroczystości"
-                  : `${aktywnaKategoria.nazwa} na uroczystości`
+                ? czyAktywneMiastoStrony && miasto
+                  ? aktywnaKategoria.slug === "inne"
+                    ? `Inne usługi: ${miasto.nazwa}`
+                    : `${aktywnaKategoria.nazwa}: ${miasto.nazwa}`
+                  : aktywnaKategoria.slug === "inne"
+                    ? "Inne usługi na uroczystości"
+                    : `${aktywnaKategoria.nazwa} na uroczystości`
                 : "Usługodawcy na każdą okazję"}
             </h1>
             <p className="m-0 text-[16.5px] leading-[1.6] text-[#3E3344] max-w-[74ch]">
@@ -464,10 +532,29 @@ export function UslugodawcyScreen({
                 </button>
               )}
               <Link
-                href={TRASY.rejestracjaFirmy}
+                href={(() => {
+                  const params = new URLSearchParams();
+                  if (wybranaOkazja) params.set("okazja", wybranaOkazja);
+                  const m = locationInput.trim();
+                  if (m) params.set("miejscowosc", m);
+                  if (wybranyTermin) params.set("termin", wybranyTermin);
+                  const fragmenty = [
+                    aktywnaKategoria ? `Szukam usługodawcy (${aktywnaKategoria.nazwa})` : null,
+                    searchInput.trim() ? `Wymagania: ${searchInput.trim()}` : null,
+                  ].filter(Boolean);
+                  if (fragmenty.length > 0) params.set("opis", fragmenty.join(". "));
+                  const qs = params.toString();
+                  return qs ? `${TRASY.dodajZlecenie}?${qs}` : TRASY.dodajZlecenie;
+                })()}
                 className="inline-block text-[15px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors rounded-[12px] px-6 py-3"
               >
-                Dodaj swoją usługę bezpłatnie
+                Wystaw bezpłatne zlecenie
+              </Link>
+              <Link
+                href={TRASY.rejestracjaFirmy}
+                className="inline-block text-[15px] font-semibold text-[#241C2B] bg-white border border-[#D9CCC2] hover:border-[#241C2B] transition-colors rounded-[12px] px-5 py-3"
+              >
+                Dodaj swoją firmę
               </Link>
             </div>
           </div>

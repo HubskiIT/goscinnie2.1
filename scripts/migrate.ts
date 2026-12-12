@@ -12,7 +12,8 @@
  * Użycie: tsx scripts/migrate.ts up | down [ile]
  */
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import postgres from "postgres";
 
 const KATALOG = join(process.cwd(), "drizzle");
@@ -32,7 +33,7 @@ const KATALOG_DOWN = join(KATALOG, "down");
  *
  * Patrz docs/decyzje/007.
  */
-const url = process.env.DATABASE_URL_MIGRACJE ?? process.env.DATABASE_URL;
+const url = process.env.DATABASE_URL_MIGRACJE?.trim() || process.env.DATABASE_URL?.trim();
 if (!url) {
   console.error(
     [
@@ -152,8 +153,17 @@ export async function zamknij(): Promise<void> {
  * połączenie. Wywołanie `wPrzod()` linijkę dalej trafiało na zamkniętego
  * klienta i wdrożenie kończyło się `CONNECTION_ENDED` tuż po ostatniej
  * migracji, czyli w miejscu, w którym wszystko wyglądało na udane.
+ *
+ * ADRES SKLEJAMY PRZEZ `pathToFileURL`, NIE PRZEZ `file://` I DOKLEJENIE.
+ * `import.meta.url` jest adresem URL, więc spacja w ścieżce stoi w nim jako
+ * `%20`, a `process.argv[1]` ma w tym miejscu zwykłą spację. Porównanie
+ * napisów wychodziło wtedy fałszywe i skrypt **nie robił nic**: ani jednej
+ * migracji, bez żadnego komunikatu i z kodem wyjścia 0. To samo dotyczyło
+ * przygotowania testów, które woła ten plik, więc zestaw startował na bazie
+ * z poprzedniego przebiegu. Wystarczy do tego katalog projektu z nazwą
+ * zawierającą spację, na przykład „goscinnie 3.0”.
  */
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const polecenie = process.argv[2] ?? "up";
   const ile = Number(process.argv[3] ?? "1");
 

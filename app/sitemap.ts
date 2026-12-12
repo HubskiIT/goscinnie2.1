@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { KATEGORIE_USLUGODAWCOW } from "@/content/kategorie";
 import { OKAZJE } from "@/content/okazje";
-import { wpisyDoPublikacji } from "@/content/poradnik";
+import { okazjeZWezlem, wpisyDoPublikacji } from "@/content/poradnik";
 import { adresAplikacji } from "@/lib/adres";
 import { pobierzImprezy } from "@/lib/db/queries/imprezy";
 import { pobierzAktywneTrasyKatalogu, pobierzSlugiFirmDoSitemapy } from "@/lib/db/queries/katalog";
@@ -13,6 +13,7 @@ import {
   impreza,
   okazja,
   okazjaWg,
+  poradnikOkazji,
   TRASY,
   uslugodawcyKategoria,
   wpisPoradnika,
@@ -69,6 +70,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     TRASY.rejestracjaKlienta,
     TRASY.rejestracjaFirmy,
     TRASY.poradnik,
+    /*
+     * Węzły okazji w poradniku. Przez `okazjeZWezlem`, czyli przez ten sam
+     * próg, który decyduje o istnieniu adresu: okazja bez węzła oddaje 404,
+     * a adres z mapy witryny prowadzący w 404 to błąd pokrycia w Search
+     * Console.
+     */
+    ...okazjeZWezlem().map((o) => poradnikOkazji(o)),
     ...KATEGORIE_USLUGODAWCOW.map((k) => uslugodawcyKategoria(k.slug)),
     ...OKAZJE.map((o) => okazja(o.slug)),
   ];

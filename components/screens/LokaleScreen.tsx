@@ -2,7 +2,7 @@
 
 import { ArrowRight, Bookmark, Check, ExternalLink, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { EtykietaPrzykladu } from "@/components/EtykietaPrzykladu";
 import { PasekFiltrowLokali } from "@/components/PasekFiltrowLokali";
 import { WyszukiwarkaLokali } from "@/components/WyszukiwarkaLokali";
@@ -13,6 +13,7 @@ import type { Lokal } from "@/content/ogloszenia";
 import { nazwaUdogodnienia } from "@/content/udogodnienia";
 import { MAKS_KROTKA_LISTA, useKrotkaLista } from "@/hooks/use-krotka-lista";
 import { adresDodajZlecenieZKontekstem, adresProfiluZKontekstem } from "@/lib/kontekst-klienta";
+import { rejestrujWyszukiwanie } from "@/lib/rejestruj-wyszukiwanie";
 import { czySaFiltry, type KryteriaLokali } from "@/lib/wyszukiwanie";
 
 function naKarte(lokal: Lokal) {
@@ -127,6 +128,29 @@ export function LokaleScreen({
       })),
     );
   }, [uzupelnijDane, venues, kartyBezDanych]);
+
+  const ostatnieZapytanie = useRef("");
+  useEffect(() => {
+    if (!czySaFiltry(kryteria)) return;
+    const fraza = [...kryteria.udogodnienia, ...kryteria.cechySal].join(", ").trim().slice(0, 80);
+    const kategoria = (kryteria.rodzaj ?? "").trim().toLowerCase();
+    const okazja = (kryteria.okazja ?? "").trim().toLowerCase();
+    const miejscowosc = (okolica ?? kryteria.miejscowosc ?? "").trim().toLowerCase();
+    if (!fraza && !kategoria && !okazja && !miejscowosc) return;
+
+    const dane = {
+      sekcja: "lokale" as const,
+      fraza,
+      kategoria,
+      okazja,
+      miejscowosc,
+      maWyniki: wszystkich > 0,
+    };
+    const klucz = JSON.stringify(dane);
+    if (ostatnieZapytanie.current === klucz) return;
+    ostatnieZapytanie.current = klucz;
+    rejestrujWyszukiwanie(dane);
+  }, [kryteria, okolica, wszystkich]);
 
   const kartaLokalu = (venue: Karta) => {
     const isShortlisted = czyNaLiscie(venue.slug);

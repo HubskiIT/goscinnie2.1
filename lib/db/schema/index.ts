@@ -13,4 +13,6 @@ export * from "./sesje";
 export * from "./szczegoly";
 export * from "./tozsamosc";
 export * from "./typy";
+export * from "./wyszukiwania";
+export * from "./zaproszenia";
 export * from "./zapytania";

@@ -87,6 +87,12 @@ export function Footer({ dark }: FooterProps) {
                 Imprezy
               </Link>
               <Link
+                href="/poradnik"
+                className="text-left text-[14px] text-[#D5C7D0] hover:text-white bg-transparent border-0 cursor-pointer p-0"
+              >
+                Poradnik
+              </Link>
+              <Link
                 href="/dodaj-zlecenie"
                 className="text-left text-[14px] text-[#D5C7D0] hover:text-white bg-transparent border-0 cursor-pointer p-0"
               >
@@ -171,6 +177,12 @@ export function Footer({ dark }: FooterProps) {
               className="block text-left text-[14px] text-[#3E3344] hover:text-[#241C2B] mb-2.5 bg-transparent border-0 cursor-pointer p-0"
             >
               Imprezy
+            </Link>
+            <Link
+              href="/poradnik"
+              className="block text-left text-[14px] text-[#3E3344] hover:text-[#241C2B] mb-2.5 bg-transparent border-0 cursor-pointer p-0"
+            >
+              Poradnik
             </Link>
             <Link
               href="/dodaj-zlecenie"

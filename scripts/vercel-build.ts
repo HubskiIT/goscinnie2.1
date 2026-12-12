@@ -5,6 +5,8 @@
  * W każdym innym środowisku (preview, brak zmiennej) buduje tylko frontend.
  */
 import { execSync } from "node:child_process";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 export type Krok = "migracja" | "slowniki" | "budowanie";
 
@@ -45,6 +47,6 @@ async function main(): Promise<void> {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   await main();
 }
