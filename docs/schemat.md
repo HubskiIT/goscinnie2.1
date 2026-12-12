@@ -517,6 +517,19 @@ dodała się sama przez kreator, nie ma dziś gdzie podać adresu strony, więc
 nie ma dokąd przechodzić. To jest dziura w modelu do zamknięcia osobnym
 zadaniem, nie przeoczenie w tej tabeli.
 
+## Obszar: wyszukiwania popytu (`wyszukiwania`)
+
+### `wyszukiwania`
+
+Dzienne agregaty zapytań wpisywanych przez odwiedzających w wyszukiwarkach na
+`/lokale` i `/uslugodawcy`. Kolumny: `sekcja`, `fraza`, `kategoria`, `okazja`,
+`miejscowosc`, `ma_wyniki`, `dzien`, `ile`.
+
+**Po co to jest.** Pokazuje, jakich usług, miejscowości i okazji szukają
+odwiedzający bezpośrednio w serwisie oraz gdzie wyszukiwarka zwraca zero wyników
+(`ma_wyniki = false`), bez zbierania żadnych danych osobowych (ten sam kształt
+co `przejscia`: brak IP, sesji i użytkownika).
+
 ## Dostęp z zewnątrz: RLS bez polityk
 
 Od migracji 0020 każda tabela w `public` ma włączone RLS i **żadnej polityki**.
