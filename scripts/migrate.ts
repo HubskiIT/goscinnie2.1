@@ -40,7 +40,7 @@ if (!url) {
       "Brak DATABASE_URL.",
       "",
       "Lokalnie:  cp .env.example .env, potem pnpm db:up",
-      "Na Vercelu: ustaw DATABASE_URL w zmiennych środowiskowych projektu.",
+      "Na produkcji: ustaw DATABASE_URL w zmiennych usługi na Railwayu.",
       "            Aplikacja przez pulę (port 6543), migracje bezpośrednio (5432)",
       "            w osobnej zmiennej DATABASE_URL_MIGRACJE. Patrz docs/decyzje/007.",
     ].join("\n"),

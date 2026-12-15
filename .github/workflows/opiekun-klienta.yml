@@ -1,10 +1,10 @@
 # Codzienne wywołanie opiekuna klienta.
 #
-# PO CO TO JEST. Harmonogram tego zadania stoi w `vercel.json`, a crony
-# z tego pliku działają wyłącznie na Vercelu. Produkcję serwuje Railway,
-# więc przez cały czas nikt tego endpointu nie wołał: zapytania klientów
-# bez odpowiedzi nie były eskalowane, zlecenia bez ofert nie poszerzały
-# zasięgu, a przeterminowane zlecenia zostawały otwarte.
+# PO CO TO JEST. Produkcję serwuje Railway, który nie ma własnego
+# harmonogramu dla trasy HTTP. To jest jedyne miejsce, z którego
+# `/api/cron/opiekun-klienta` jest wołany: bez niego zapytania klientów
+# bez odpowiedzi nie są eskalowane, zlecenia bez ofert nie poszerzają
+# zasięgu, a przeterminowane zlecenia zostają otwarte.
 #
 # GitHub Actions jest tu jedynym harmonogramem, który stoi obok aplikacji
 # i nie wymaga trzymania osobnej usługi. Uruchamia się z opóźnieniem rzędu
@@ -14,14 +14,13 @@
 # UWAGA: harmonogram `schedule` działa tylko z gałęzi domyślnej. Ten plik
 # musi siedzieć na `main`, na gałęzi roboczej nie wystartuje.
 #
-# Wpis w `vercel.json` zostaje nienaruszony, żeby powrót na Vercela nic nie
-# kosztował. Podwójne wywołanie niczego nie psuje, bo każde zdarzenie jest
-# rejestrowane w `automation_events` z unikalnym kluczem.
+# Podwójne wywołanie niczego nie psuje, bo każde zdarzenie jest rejestrowane
+# w `automation_events` z unikalnym kluczem.
 name: Opiekun klienta
 
 on:
   schedule:
-    # 8:00 UTC, tak samo jak w vercel.json.
+    # 8:00 UTC, czyli 9:00 naszego czasu zimą.
     - cron: "0 8 * * *"
   # Ręczne uruchomienie z zakładki Actions, gdy coś trzeba pchnąć od razu.
   workflow_dispatch:
@@ -42,8 +41,7 @@ jobs:
         run: |
           if [ -z "$SEKRET" ]; then
             echo "Brak sekretu CRON_SECRET w ustawieniach repozytorium."
-            echo "Bez niego endpoint odrzuci wywołanie, a na Railway przepuszcza"
-            echo "każde żądanie podszywające się nagłówkiem vercel-cron/."
+            echo "Bez niego endpoint odrzuca każde wywołanie maszynowe."
             echo "Ustaw tę samą wartość w sekretach repozytorium i w zmiennych Railwaya."
             exit 1
           fi
