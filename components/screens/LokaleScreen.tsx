@@ -226,7 +226,7 @@ export function LokaleScreen({
                 href={adresProfilu}
                 className="text-[15px] font-semibold text-[#241C2B] border-[1.5px] border-[#241C2B] rounded-[10px] px-5 py-2.5 hover:bg-[#241C2B] hover:text-white transition-colors cursor-pointer bg-transparent"
               >
-                Zobacz wpis / Przejmij profil
+                Zobacz wpis
               </Link>
             ) : (
               <Link

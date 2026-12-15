@@ -32,6 +32,7 @@ import { bledyZod } from "@/lib/formularze";
 import { pobierzNadawce } from "@/lib/poczta";
 import { zaproszenieDoPrzejeciaProfilu } from "@/lib/poczta/szablony";
 import { MAKS_ZAPROSZEN_NA_FIRME, ODSTEP_ZAPROSZEN_DNI } from "@/lib/serwis";
+import { przejecieProfilu as trasaPrzejecia } from "@/lib/trasy";
 import { daneZaproszenia } from "@/lib/validators/zaproszenia";
 
 const KOMUNIKAT_ODMOWY: Record<OdmowaZaproszenia, string> = {
@@ -87,7 +88,7 @@ export async function wyslijZaproszenieAkcja(
         miejscowosc: zaproszenie.miejscowosc,
         przypomnienie: zaproszenie.przypomnienie,
         adresWizytowki: `${baza}/f/${zaproszenie.slugFirmy}`,
-        adresPrzejecia: `${baza}/f/${zaproszenie.slugFirmy}#przejmij`,
+        adresPrzejecia: `${baza}${trasaPrzejecia(zaproszenie.slugFirmy)}`,
       }),
     );
   } catch (blad) {

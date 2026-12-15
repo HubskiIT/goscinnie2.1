@@ -56,7 +56,7 @@ const FAQ = [
   },
   {
     q: "Co jeśli mój lokal jest już w katalogu jako wizytówka?",
-    a: "Wejdź na stronę swojego lokalu i kliknij „Przejmij ten profil”. Po szybkiej weryfikacji przekażemy Ci pełny dostęp.",
+    a: "Napisz do nas, a odeślemy link do odbioru profilu. Po szybkiej weryfikacji przekażemy Ci pełny dostęp.",
   },
 ] as const;
 

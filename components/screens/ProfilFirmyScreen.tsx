@@ -6,7 +6,6 @@ import {
 import { JedzenieLokalu } from "@/components/JedzenieLokalu";
 import { PasekAkcjiLokalu, PrzyciskKrotkiejListy } from "@/components/PasekAkcjiLokalu";
 import { PodgladZdjec, ZdjecieDoPowiekszenia } from "@/components/PodgladZdjec";
-import { PrzejmijProfilBox } from "@/components/PrzejmijProfilBox";
 import { SaleLokalu } from "@/components/SaleLokalu";
 import { UdostepnijPrzycisk } from "@/components/UdostepnijPrzycisk";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
@@ -30,7 +29,6 @@ interface ProfilFirmyScreenProps {
   szczegoly?: readonly GrupaOdpowiedzi[];
   firma: FirmaWKatalogu;
   wolneTerminy?: readonly string[];
-  wezwanieDoPrzejecia?: boolean;
   /** Zapowiedziane imprezy tego lokalu, od najbliższej. */
   imprezy?: readonly ImprezaPubliczna[];
   /** Czy ktoś jest zalogowany: formularz zapytania wymaga konta. */
@@ -55,7 +53,6 @@ export function ProfilFirmyScreen({
   firma,
   szczegoly = [],
   wolneTerminy = [],
-  wezwanieDoPrzejecia = false,
   imprezy = [],
   zalogowany = false,
   domyslneZapytanie,
@@ -404,7 +401,6 @@ export function ProfilFirmyScreen({
             </div>
           </div>
 
-          {wezwanieDoPrzejecia && <PrzejmijProfilBox slug={firma.slug} nazwaFirmy={firma.nazwa} />}
           {firma.kontakt ? (
             <PanelKontaktu
               kontakt={firma.kontakt}
@@ -472,7 +468,7 @@ function PanelKontaktu({
               <a
                 href={wyjscie(slug, "mapa")}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener noreferrer nofollow"
                 className="text-[#241C2B] underline decoration-[#E2D5CA] underline-offset-4 hover:decoration-[#241C2B]"
               >
                 {kontakt.adres}
@@ -488,6 +484,7 @@ function PanelKontaktu({
             <dd className="m-0 mt-0.5 text-[15px]">
               <a
                 href={wyjscie(slug, "telefon")}
+                rel="nofollow"
                 className="text-[#241C2B] font-semibold underline decoration-[#E2D5CA] underline-offset-4 hover:decoration-[#241C2B]"
               >
                 {kontakt.telefon}
