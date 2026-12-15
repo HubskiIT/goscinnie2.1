@@ -7,17 +7,23 @@ import { pobierzSzkicFirmy } from "@/lib/db/queries/kreator";
 import { pobierzSzczegolyFirmy } from "@/lib/db/queries/szczegoly";
 import { pobierzZdjeciaFirmy } from "@/lib/db/queries/zdjecia";
 import type { SzkicKreatora } from "@/lib/kreator-krok";
-import { metadaneStrony } from "@/lib/metadane";
+import { metadaneBezIndeksu } from "@/lib/metadane";
 import { wartosciSzczegolowDoFormularza } from "@/lib/szczegoly-formularz";
-import { TRASY } from "@/lib/trasy";
 import { brakiLokalu, brakiUslugodawcy } from "@/lib/validators/szczegoly";
 import { adresZdjecia } from "@/lib/zdjecia/skladowanie";
 
-export const metadata: Metadata = metadaneStrony({
-  tytul: "Dodaj firmę do katalogu",
-  opis: "Dodaj swój lokal albo usługi do katalogu Gościnnie. Dodanie firmy i prowadzenie profilu jest bezpłatne.",
-  sciezka: TRASY.rejestracjaFirmy,
-});
+/**
+ * Kreator dodania firmy, poza indeksem.
+ *
+ * Stroną, która ma przyprowadzać firmy z wyszukiwarki, jest `/dla-firm`:
+ * tłumaczy ofertę i odpowiada na pytanie, które ktoś wpisuje. Kreator jest
+ * krokiem po tej stronie i w wynikach konkurował z nią oraz ze stroną główną
+ * przy zapytaniach o samą markę.
+ */
+export const metadata: Metadata = metadaneBezIndeksu(
+  "Dodaj firmę do katalogu",
+  "Dodaj swój lokal albo usługi do katalogu Gościnnie. Dodanie firmy i prowadzenie profilu jest bezpłatne.",
+);
 
 /**
  * Kreator nie trzyma stanu w adresie ani w pamięci przeglądarki.

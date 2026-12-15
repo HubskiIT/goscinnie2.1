@@ -63,12 +63,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
      * przy znaczniku `noindex` na stronie to sprzeczność, którą Search
      * Console zgłasza jako błąd pokrycia.
      *
-     * Rozdroże rejestracji i obie jego drogi zostają: to strony wejściowe
-     * dla firm i dla klientów, a nie bramki wymagające sesji.
+     * Rozdroża rejestracji i obu jego dróg też tu nie ma, z tego samego
+     * powodu i od tej samej zmiany. Wcześniej stały w mapie jako „strony
+     * wejściowe dla firm i dla klientów”, ale wejściem z wyszukiwarki nie
+     * był żaden z tych formularzy, tylko `/dla-firm`, `/lokale` i `/okazje`.
+     * Przy marce, której wyszukiwarka jeszcze nie rozpoznaje, te trzy adresy
+     * wychodziły w wynikach nad stroną główną.
      */
-    TRASY.rejestracja,
-    TRASY.rejestracjaKlienta,
-    TRASY.rejestracjaFirmy,
+    TRASY.oNas,
     TRASY.poradnik,
     /*
      * Węzły okazji w poradniku. Przez `okazjeZWezlem`, czyli przez ten sam

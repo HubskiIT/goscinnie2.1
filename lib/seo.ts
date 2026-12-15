@@ -207,3 +207,119 @@ export function faqJsonLd(pytania: readonly { pytanie: string; odpowiedz: string
     })),
   };
 }
+
+/** Adres kwadratowego logo marki i jego wymiary, patrz `public/logo.png`. */
+export const LOGO_MARKI = { sciezka: "/logo.png", bok: 256 } as const;
+
+/**
+ * `WebSite` i `Organization` strony głównej, jako jedna para.
+ *
+ * DLACZEGO TO JEST JEDNA FUNKCJA, A NIE DWA OBIEKTY W STRONIE
+ *
+ * Bo te dwa obiekty mają sens wyłącznie razem. `WebSite` bez `publisher`
+ * i `Organization` bez pasującego `@id` to dla wyszukiwarki witryna
+ * i firma, które przypadkiem nazywają się tak samo. Rozdzielone w kodzie,
+ * rozjeżdżają się przy pierwszej zmianie adresu i nikt tego nie zauważy,
+ * bo strona dalej się renderuje.
+ *
+ * CO TO MA ZAŁATWIĆ
+ *
+ * „Gościnnie” jest w polszczyźnie przysłówkiem i pierwsza strona wyników
+ * dla samej nazwy to słowniki: PWN, WSJP, Wikisłownik. Przy nazwie
+ * dwuznacznej wyszukiwarka potrzebuje potwierdzenia, że chodzi o podmiot,
+ * a nie o hasło słownikowe. Te dane są jednym z dwóch źródeł takiego
+ * potwierdzenia; drugim są linki z zewnątrz, których kod nie wyprodukuje.
+ *
+ * CZEGO TU JESZCZE NIE MA
+ *
+ * `sameAs`, czyli adresy profili marki w innych serwisach. To jest
+ * najmocniejsze pole w całym tym obiekcie i zostaje puste do czasu, aż
+ * profile powstaną. Wpisanie adresów, pod którymi nic nie ma, jest gorsze
+ * niż brak pola: wyszukiwarka sprawdza te linki.
+ */
+export function markaJsonLd({
+  adres,
+  sciezkaKontaktu,
+  celWyszukiwania,
+}: {
+  adres: string;
+  sciezkaKontaktu: string;
+  /** Adres wyszukiwarki katalogu z `{search_term_string}` w miejscu frazy. */
+  celWyszukiwania: string;
+}) {
+  const idOrganizacji = `${adres}/#organization`;
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "@id": `${adres}/#website`,
+      name: "Gościnnie",
+      alternateName: "goscinnie.pl",
+      url: adres,
+      inLanguage: "pl-PL",
+      publisher: { "@id": idOrganizacji },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: celWyszukiwania,
+        "query-input": "required name=search_term_string",
+      },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "@id": idOrganizacji,
+      name: "Gościnnie",
+      alternateName: "Gościnnie.pl",
+      url: adres,
+      /*
+       * Kwadratowe logo, nie obrazek Open Graph. `/opengraph-image` ma
+       * 1200x630 i jest kartą do wklejenia w komunikator; w tym polu
+       * wyszukiwarka oczekuje znaku marki i odrzuca panoramę. Wymiary
+       * podane wprost, żeby robot nie musiał pobierać pliku.
+       */
+      logo: {
+        "@type": "ImageObject",
+        url: new URL(LOGO_MARKI.sciezka, adres).toString(),
+        width: LOGO_MARKI.bok,
+        height: LOGO_MARKI.bok,
+      },
+      description:
+        "Katalog sal, lokali i usługodawców na wesela, komunie, chrzciny, osiemnastki i przyjęcia firmowe oraz giełda zleceń bez prowizji od umów.",
+      areaServed: { "@type": "Country", name: "Polska" },
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer support",
+        url: new URL(sciezkaKontaktu, adres).toString(),
+        availableLanguage: ["Polish"],
+      },
+    },
+  ];
+}
+
+/**
+ * `AboutPage` strony `/o-nas`, wskazujący na ten sam podmiot co strona główna.
+ *
+ * DLACZEGO TA STRONA W OGÓLE ISTNIEJE
+ *
+ * Nazwa marki jest słowem ze słownika. Pierwsza strona wyników dla samej
+ * nazwy to PWN, WSJP i Wikisłownik, bo wyszukiwarka nie ma powodu sądzić,
+ * że pytanie dotyczy podmiotu. Strona, która wprost mówi „Gościnnie to
+ * katalog X i giełda Y”, jest tym powodem: jest miejscem, do którego
+ * `mainEntity` kieruje, gdy ktoś pyta, czym to jest.
+ *
+ * `mainEntity` wskazuje `#organization` ze strony głównej, a nie powiela
+ * danych podmiotu. Powielone dane rozjeżdżają się przy pierwszej zmianie
+ * i wtedy serwis mówi o sobie dwie różne rzeczy pod dwoma adresami.
+ */
+export function stronaOPodmiocieJsonLd(adres: string, sciezka: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    "@id": `${new URL(sciezka, adres).toString()}#aboutpage`,
+    url: new URL(sciezka, adres).toString(),
+    name: "O Gościnnie",
+    inLanguage: "pl-PL",
+    isPartOf: { "@id": `${adres}/#website` },
+    mainEntity: { "@id": `${adres}/#organization` },
+  };
+}

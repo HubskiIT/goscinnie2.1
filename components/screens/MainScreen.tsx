@@ -95,9 +95,30 @@ export function MainScreen({
             </p>
           )}
 
-          <h1 className="m-0 mb-7 font-fraunces font-normal text-[36px] sm:text-[48px] md:text-[60px] leading-[1.16] tracking-tight max-w-[900px]">
+          <h1 className="m-0 mb-5 font-fraunces font-normal text-[36px] sm:text-[48px] md:text-[60px] leading-[1.16] tracking-tight max-w-[900px]">
             Znajdź lokal na swoją uroczystość
           </h1>
+
+          {/*
+           * Zdanie definiujące markę, bezwarunkowo, zaraz pod nagłówkiem.
+           *
+           * Nie w `h1`: nagłówek odpowiada na pytanie, z którym ktoś
+           * przychodzi, i „Gościnnie” go tam nie poprawi. Nie w akapicie
+           * nad nagłówkiem: tamten znika w sezonie, bo ustępuje miejsca
+           * wejściu sezonowemu, a marka ma stać zawsze.
+           *
+           * „Gościnnie” jest w polszczyźnie przysłówkiem i pierwsza strona
+           * wyników dla samej nazwy to słowniki. Wyszukiwarka potrzebuje
+           * na stronie głównej zdania, które mówi wprost, że to nazwa
+           * serwisu i czym ten serwis jest. Dane strukturalne mówią to
+           * robotowi, to zdanie mówi to samo człowiekowi i modelom, które
+           * czytają treść, a nie JSON-LD.
+           */}
+          <p className="m-0 mb-7 text-[17px] leading-[1.6] text-[#55485A] max-w-[620px]">
+            <strong className="font-semibold text-[#241C2B]">Gościnnie</strong> to katalog sal,
+            lokali i usługodawców na uroczystości w całej Polsce oraz giełda zleceń. Szukanie i
+            zbieranie ofert są bezpłatne, prowizji od umowy nie pobieramy.
+          </p>
 
           <WyszukiwarkaLokali
             wariant="hero"

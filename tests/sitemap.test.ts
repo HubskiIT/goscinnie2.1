@@ -134,13 +134,44 @@ describe("w mapie witryny stoją tylko profile widoczne w katalogu", () => {
 });
 
 describe("treść mapy witryny", () => {
-  it("zawiera rozdroże rejestracji i obie drogi", async () => {
-    const adresy = (await sitemap()).map((w) => w.url);
-    const sciezki = adresy.map((a) => new URL(a).pathname);
+  /**
+   * Ten test sprawdzał wcześniej rzecz odwrotną: że rozdroże rejestracji
+   * i obie jego drogi SĄ w mapie witryny, jako „strony wejściowe dla firm
+   * i dla klientów”. Założenie okazało się nieprawdziwe. Wejściem z
+   * wyszukiwarki nie był żaden z tych formularzy, tylko `/dla-firm`,
+   * `/lokale` i `/okazje`, a same formularze przy zapytaniu o samą markę
+   * wychodziły w wynikach nad stroną główną, bo mapa witryny zgłaszała je
+   * do indeksu na równi z nią.
+   *
+   * Od tej zmiany mają w metadanych `index: false`, więc adres w mapie
+   * witryny byłby dokładnie tą sprzecznością, przed którą ostrzega komentarz
+   * przy logowaniu w `app/sitemap.ts`.
+   */
+  it("nie zgłasza do indeksu formularzy kont", async () => {
+    const sciezki = (await sitemap()).map((w) => new URL(w.url).pathname);
 
-    expect(sciezki).toContain(TRASY.rejestracja);
-    expect(sciezki).toContain(TRASY.rejestracjaKlienta);
-    expect(sciezki).toContain(TRASY.rejestracjaFirmy);
+    expect(sciezki).not.toContain(TRASY.rejestracja);
+    expect(sciezki).not.toContain(TRASY.rejestracjaKlienta);
+    expect(sciezki).not.toContain(TRASY.rejestracjaFirmy);
+    expect(sciezki).not.toContain(TRASY.logowanie);
+  });
+
+  it("zgłasza strony, które mają przyprowadzać ludzi z wyszukiwarki", async () => {
+    /*
+     * Para dla testu powyżej. Bez niej „formularzy nie ma w mapie”
+     * i „mapa jest pusta” dają ten sam zielony wynik, a usunięcie czegoś
+     * za dużo z listy ścieżek przeszłoby niezauważone.
+     *
+     * `/o-nas` jest tu z osobnego powodu: to strona definiująca podmiot
+     * przy nazwie, która w polszczyźnie jest przysłówkiem, więc jej brak
+     * w mapie witryny kasowałby sens jej istnienia.
+     */
+    const sciezki = (await sitemap()).map((w) => new URL(w.url).pathname);
+
+    expect(sciezki).toContain(TRASY.glowna);
+    expect(sciezki).toContain(TRASY.dlaFirm);
+    expect(sciezki).toContain(TRASY.lokale);
+    expect(sciezki).toContain(TRASY.oNas);
   });
 
   it("nie zawiera stron wymagających sesji ani tokenu z maila", async () => {

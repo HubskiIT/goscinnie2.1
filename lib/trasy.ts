@@ -14,6 +14,8 @@ export const TRASY = {
   poradnik: "/poradnik",
   dlaFirm: "/dla-firm",
   cennik: "/cennik",
+  /** Definicja podmiotu dla wyszukiwarki i dla człowieka, patrz lib/seo.ts. */
+  oNas: "/o-nas",
   kontakt: "/kontakt",
   regulamin: "/regulamin",
   politykaPrywatnosci: "/polityka-prywatnosci",

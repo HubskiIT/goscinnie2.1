@@ -135,3 +135,41 @@ describe("konwencja: każda strona publiczna rozstrzyga swój adres kanoniczny",
     expect(braki).toEqual([]);
   });
 });
+
+/**
+ * Formularze kont poza indeksem.
+ *
+ * Reguła osobna od konwencji powyżej, bo tamta pyta tylko, czy strona
+ * ROZSTRZYGA swój status, a tu rozstrzygnięcie ma być konkretne. Przy marce,
+ * której wyszukiwarka jeszcze nie rozumie, o kolejność wyników dla zapytania
+ * o samą domenę decyduje to, co w ogóle wolno pokazać: „Załóż konto” stało
+ * nad stroną główną, bo było wpuszczone do indeksu na równi z nią.
+ *
+ * Kreator firmy jest tu z tego samego powodu. Stroną sprzedażową dla firm
+ * jest `/dla-firm` i to ona ma zbierać zapytania, a nie formularz za nią.
+ */
+describe("formularze kont nie trafiają do indeksu", () => {
+  const FORMULARZE_KONT = [
+    "app/(publiczne)/rejestracja/page.tsx",
+    "app/(publiczne)/rejestracja-firmy/page.tsx",
+    "app/(publiczne)/rejestracja/klient/page.tsx",
+    "app/(publiczne)/logowanie/page.tsx",
+  ];
+
+  it.each(FORMULARZE_KONT)("%s odmawia indeksowania", (plik) => {
+    const tresc = readFileSync(plik, "utf8");
+    expect(tresc).toContain("metadaneBezIndeksu");
+    // Sama obecność `metadaneBezIndeksu` nie wystarcza: strona, która
+    // importuje obie funkcje i użyje `metadaneStrony`, przeszłaby na
+    // samym imporcie.
+    expect(tresc).not.toContain("metadaneStrony");
+  });
+
+  it("strona dla firm zostaje w indeksie, bo to ona przyprowadza firmy", () => {
+    // Test negatywny bez instancji pozytywnej nie odróżnia „zamknęliśmy
+    // formularze” od „zamknęliśmy wszystko”.
+    const tresc = readFileSync("app/(publiczne)/dla-firm/page.tsx", "utf8");
+    expect(tresc).toContain("metadaneStrony");
+    expect(tresc).not.toContain("metadaneBezIndeksu");
+  });
+});
