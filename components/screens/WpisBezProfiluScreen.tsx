@@ -40,7 +40,7 @@ export function WpisBezProfiluScreen({ lokal }: WpisBezProfiluScreenProps) {
             href="/rejestracja-firmy"
             className="text-[14px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors border-0 rounded-[10px] px-5 py-2.5 cursor-pointer shrink-0 shadow-xs"
           >
-            Przejmij profil za 0 zł (30 dni próby)
+            Odbierz profil za 0 zł
           </Link>
         </div>
 
@@ -103,14 +103,14 @@ export function WpisBezProfiluScreen({ lokal }: WpisBezProfiluScreenProps) {
                 <li>✓ Dostęp do zleceń od klientów szukających sali w Twoim powiecie</li>
                 <li>✓ Formularz bezpośrednich zapytań bez prowizji od umów</li>
                 <li>
-                  ✓ <strong>30 dni bezpłatnego testu</strong> bez konieczności podawania karty
+                  ✓ <strong>Bezpłatny dostęp do końca 2027 roku</strong>, bez podawania karty
                 </li>
               </ul>
               <Link
                 href="/rejestracja-firmy"
                 className="w-full text-center text-[15px] font-bold text-[#241C2B] bg-white border-2 border-[#241C2B] hover:bg-[#241C2B] hover:text-white transition-colors rounded-[12px] py-3 cursor-pointer"
               >
-                Przejmij ten profil (krok 1 z 4)
+                Odbierz ten profil (krok 1 z 4)
               </Link>
             </div>
           </div>

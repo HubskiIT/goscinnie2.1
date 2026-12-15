@@ -30,7 +30,16 @@ export default function robots(): MetadataRoute.Robots {
        * Otwieramy katalog, nie panel. Te ścieżki wymagają sesji albo zwracają
        * dane maszynowo, więc w wynikach wyszukiwania nie mają czego szukać.
        */
-      disallow: ["/api/", "/panel/", "/moje", "/wiadomosci", "/weryfikacja", "/nowe-haslo"],
+      disallow: [
+        "/api/",
+        "/panel/",
+        "/moje",
+        "/wiadomosci",
+        "/weryfikacja",
+        "/nowe-haslo",
+        // Licznik przejść ma liczyć ludzi, więc roboty nie mają tu czego szukać.
+        "/wyjscie/",
+      ],
     },
     /*
      * Wskazanie mapy witryny, wyłącznie w gałęzi otwartej.

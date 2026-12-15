@@ -2,7 +2,21 @@
 
 import { useState } from "react";
 
-export function PrzejmijProfilBox({ slug, nazwaFirmy }: { slug: string; nazwaFirmy: string }) {
+/**
+ * Formularz zgłoszenia przejęcia profilu.
+ *
+ * Mieszka wyłącznie na stronie /f/[slug]/przejmij, do której prowadzą linki
+ * z zaproszeń wysyłanych do lokali. Na publicznym profilu go nie ma i nie ma
+ * go tam być: klient szukający sali nie jest odbiorcą tej treści, a kafelek
+ * w środku profilu mówił mu, że lokalu u nas tak naprawdę nie ma.
+ */
+export function PrzejmijProfilFormularz({
+  slug,
+  nazwaFirmy,
+}: {
+  slug: string;
+  nazwaFirmy: string;
+}) {
   const [otwarty, setOtwarty] = useState(false);
   const [uzasadnienie, setUzasadnienie] = useState("");
   const [status, setStatus] = useState<{ ok: boolean; tekst: string } | null>(null);
@@ -39,15 +53,13 @@ export function PrzejmijProfilBox({ slug, nazwaFirmy }: { slug: string; nazwaFir
   }
 
   return (
-    <div
-      id="przejmij"
-      className="mt-4 scroll-mt-4 border border-[#E2D5CA] rounded-[20px] bg-[#FEF4E4] p-6"
-    >
-      <h3 className="m-0 mb-1.5 font-fraunces font-medium text-[19px]">
-        Prowadzisz „{nazwaFirmy}”?
-      </h3>
+    <div className="mt-4 border border-[#E2D5CA] rounded-[20px] bg-[#FEF4E4] p-6">
+      <h2 className="m-0 mb-1.5 font-fraunces font-medium text-[19px]">
+        Odbierz profil „{nazwaFirmy}”
+      </h2>
       <p className="m-0 mb-4 text-[14px] leading-[1.6] text-[#3E3344]">
-        Przejmij ten profil bezpłatnie, aby aktualizować zdjęcia, ceny i odpowiadać na zapytania.
+        Dostęp jest bezpłatny do końca 2027 roku. Po odbiorze poprawisz opis, cennik i zdjęcia,
+        dodasz własne wydarzenia i będziesz odbierać zapytania bez prowizji od rezerwacji.
       </p>
 
       {status && (
@@ -66,7 +78,7 @@ export function PrzejmijProfilBox({ slug, nazwaFirmy }: { slug: string; nazwaFir
           onClick={() => setOtwarty(true)}
           className="text-[14px] font-bold text-[#241C2B] bg-white border border-[#241C2B] hover:bg-[#241C2B] hover:text-white transition-colors rounded-[10px] px-4 py-2.5 cursor-pointer"
         >
-          Przejmij ten profil
+          Odbierz ten profil
         </button>
       ) : (
         <form onSubmit={wyslij} className="flex flex-col gap-3">
