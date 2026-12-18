@@ -2,10 +2,11 @@
  * Reguła biznesowa Z00: skrypt słowników uruchomiony dwa razy nie tworzy
  * duplikatów i nie wstawia żadnej firmy, użytkownika ani zlecenia.
  *
- * Dlaczego to ma własny test: `vercel-build` wywołuje ten skrypt przy każdym
- * wypuszczeniu nowej wersji. Skrypt, który przy drugim uruchomieniu podwaja
- * kategorie, zepsuje katalog po pierwszym poprawkowym wdrożeniu, a objaw
- * pojawi się dopiero wtedy, gdy ktoś spojrzy na listę kategorii.
+ * Dlaczego to ma własny test: `scripts/start-produkcyjny.sh` wywołuje ten
+ * skrypt przy każdym starcie kontenera na Railwayu, czyli przy każdym
+ * wdrożeniu i przy każdym restarcie. Skrypt, który przy drugim uruchomieniu
+ * podwaja kategorie, zepsuje katalog po pierwszym poprawkowym wdrożeniu,
+ * a objaw pojawi się dopiero wtedy, gdy ktoś spojrzy na listę kategorii.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -18,7 +19,6 @@ import { OKAZJE } from "@/content/okazje";
 import { RODZAJE_LOKALI } from "@/content/rodzaje-lokali";
 import { db, schema } from "@/lib/db";
 import { wypelnijSlowniki } from "@/scripts/slowniki";
-import { krokowo } from "@/scripts/vercel-build";
 
 type WierszMiasta = [
   simc: string,
@@ -218,22 +218,5 @@ describe("zasiew pokazowy", () => {
     const { zasiej } = await import("@/lib/db/seed");
     await expect(zasiej()).rejects.toThrow(/nie działa na produkcji/);
     vi.unstubAllEnvs();
-  });
-});
-
-describe("vercel-build", () => {
-  it("przy VERCEL_ENV=preview zwraca tylko budowanie", () => {
-    const kroki = krokowo({ VERCEL_ENV: "preview" });
-    expect(kroki).toEqual(["budowanie"]);
-  });
-
-  it("przy VERCEL_ENV=production zwraca migrację, słowniki i budowanie", () => {
-    const kroki = krokowo({ VERCEL_ENV: "production" });
-    expect(kroki).toEqual(["migracja", "slowniki", "budowanie"]);
-  });
-
-  it("bez VERCEL_ENV zwraca tylko budowanie", () => {
-    const kroki = krokowo({});
-    expect(kroki).toEqual(["budowanie"]);
   });
 });

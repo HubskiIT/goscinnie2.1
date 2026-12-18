@@ -75,7 +75,7 @@ płatnościami, zdjęciami i opiniami.
 6. **Nowa zależność wymaga mojej zgody.** Zaproponuj i poczekaj, nie instaluj.
    Wersje zapinamy dokładnie, bez `^` i `~`, a po każdej zmianie w zależnościach
    przeliczamy `pnpm-lock.yaml`. Rozjazd między nim a `package.json` przechodzi
-   lokalnie i zatrzymuje wdrożenie, bo CI i Vercel instalują z `--frozen-lockfile`.
+   lokalnie i zatrzymuje wdrożenie, bo CI i Railway instalują z `--frozen-lockfile`.
    Pilnuje tego pierwszy krok `pnpm check`.
 7. **Kolory i typografia tylko z tokenów** z `docs/tokeny.md`. Nie wymyślaj wartości hex.
 8. **Kod czytelny ponad sprytny.** Ten projekt może przejąć człowiek. Konwencjonalne rozwiązanie wygrywa z eleganckim.

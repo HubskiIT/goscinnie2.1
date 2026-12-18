@@ -1,13 +1,13 @@
 # 007. Wdrożenie: Vercel, Supabase, noindex
 
 **Data:** 2026-09-24
-**Status:** przyjęte
+**Status:** częściowo zastąpione przez 012 (aplikacja stoi na Railwayu, nie na Vercelu)
 
 ## Wybory
 
 | Warstwa | Wybór | Uzasadnienie |
 | --- | --- | --- |
-| Aplikacja | Vercel | Next.js bez konfiguracji, wdrożenie z gałęzi, darmowy próg wystarcza na ten etap |
+| Aplikacja | ~~Vercel~~ Railway od 2026-12-15, patrz 012 | Next.js bez konfiguracji, wdrożenie z gałęzi, darmowy próg wystarcza na ten etap |
 | Baza | Supabase (Postgres 15+) | ma PostGIS, kopie zapasowe po stronie dostawcy, pula połączeń |
 | Błędy | Sentry | bez klucza DSN milczy, więc lokalnie i w testach nic nie wysyła |
 | Domena | goscinnie.pl | patrz decyzja 005 o niezmienności adresów |
