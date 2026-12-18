@@ -1,8 +1,8 @@
 /**
  * GET /api/cron/opiekun-klienta, czyli cykliczny opiekun klienta.
  *
- * Woła go raz dziennie GitHub Actions, workflow `opiekun-klienta.yml`.
- * Railway nie ma harmonogramu dla trasy HTTP, patrz decyzja 012.
+ * Woła go raz dziennie usługa `goscinnie-cron` na Railwayu, obok usługi
+ * `goscinnie`, która serwuje stronę. Patrz decyzja 012.
  *
  * Co robi automatycznie:
  *   1. Wygasza przeterminowane zlecenia (`open` -> `expired`).

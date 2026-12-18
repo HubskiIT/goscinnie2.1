@@ -56,7 +56,7 @@ usługi na Railwayu. Same nazwy, wartości wpisuje właściciel.
 | `POCZTA_NADAWCA` | nadawca maili, np. `Gościnnie <noreply@goscinnie.pl>`. Domena musi być zweryfikowana w Resend |
 | `SUPABASE_URL` | adres projektu Supabase, z niego składa się publiczny adres zdjęcia |
 | `SUPABASE_KLUCZ_SERWISOWY` | klucz `service_role` do wysyłania zdjęć. **Omija reguły dostępu, więc nigdy nie idzie do przeglądarki** |
-| `CRON_SECRET` | wspólny sekret dla `/api/cron/opiekun-klienta`. Ta sama wartość musi stać w sekretach repozytorium na GitHubie, bo stamtąd idzie codzienne wywołanie. **Bez niej endpoint odrzuca każde wywołanie maszynowe i automatyczne powiadomienia nie wychodzą** |
+| `CRON_SECRET` | wspólny sekret dla `/api/cron/opiekun-klienta`. Ta sama wartość musi stać w zmiennych usługi `goscinnie-cron` na Railwayu, bo stamtąd idzie codzienne wywołanie. **Bez niej endpoint odrzuca każde wywołanie maszynowe i automatyczne powiadomienia nie wychodzą** |
 
 Dlaczego dwa adresy bazy: pula w trybie transakcyjnym nie gwarantuje, że cała
 migracja pójdzie jednym połączeniem. Szczegóły w `docs/decyzje/007`.

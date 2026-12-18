@@ -32,10 +32,21 @@ kiedy będzie znaczył awarię.
 1. **Vercel wypada z repozytorium.** Znikają `vercel.json` i
    `scripts/vercel-build.ts` razem ze skryptem `vercel-build`. Nic ich nie
    uruchamiało, a opisywały wdrożenie, którego nie ma.
-2. **Harmonogram stoi w GitHub Actions**, w `.github/workflows/opiekun-klienta.yml`.
-   Railway nie ma własnego harmonogramu dla trasy HTTP, a osobna usługa
-   tylko po to, żeby raz dziennie wywołać jeden adres, to więcej ruchomych
-   części niż pożytku.
+2. **Harmonogram stoi na Railwayu**, w usłudze `goscinnie-cron` obok usługi
+   `goscinnie`. Najpierw trafił do GitHub Actions, bo wyglądało na to, że
+   Railway nie ma harmonogramu dla trasy HTTP. Ma go: usługa z harmonogramem
+   wywołuje endpoint raz dziennie i 18 grudnia 2026 to ona wykonywała całą
+   pracę, z udanym ostatnim przebiegiem i zdarzeniem `zapytanie-24h` z 8:00
+   w bazie.
+
+   Workflow w GitHubie zostaje skasowany. Od 15 do 18 grudnia padał przy
+   każdym uruchomieniu na pusty `CRON_SECRET` w sekretach repozytorium,
+   a dwa harmonogramy do jednego zadania i tak są o jeden za dużo. Ten,
+   który nie działał, dokładał codziennie czerwony przebieg, a czerwień,
+   na którą się przestaje patrzeć, jest gorsza niż brak sprawdzenia.
+
+   Ręczne pchnięcie robi się przyciskiem w usłudze `goscinnie-cron`,
+   nie z zakładki Actions.
 3. **Furtka po `User-Agent` w cronie znika.** Przy pustym `CRON_SECRET`
    endpoint przepuszczał każde żądanie zaczynające się od `vercel-cron/`.
    Na Vercelu tego nagłówka nie dało się podrobić z zewnątrz, na Railwayu
@@ -45,12 +56,13 @@ kiedy będzie znaczył awarię.
 
 ## Czego to wymaga od właściciela, raz
 
-`CRON_SECRET` musi mieć tę samą wartość w dwóch miejscach: w zmiennych usługi
-na Railwayu i w sekretach repozytorium na GitHubie. Bez tego codzienne
-wywołanie dostaje 401 i automatyczne powiadomienia nie wychodzą wcale.
-Stan na 15 grudnia 2026: sekretu nie było w repozytorium, więc workflow padał
-przy każdym uruchomieniu, a całą robotę wykonywał cron Vercela na starym
-wdrożeniu. Po odcięciu Vercela nie ma już czego ratować po cichu.
+`CRON_SECRET` musi mieć tę samą wartość w zmiennych obu usług na Railwayu,
+`goscinnie` i `goscinnie-cron`. Bez tego wywołanie dostaje 401 i automatyczne
+powiadomienia nie wychodzą wcale.
+
+Stan na 18 grudnia 2026: w obu usługach jest ustawiony i cron chodzi.
+W sekretach repozytorium na GitHubie ta zmienna nie jest już do niczego
+potrzebna: była potrzebna skasowanemu workflow i nigdy jej tam nie wpisano.
 
 ## Co zostaje bez zmian
 
