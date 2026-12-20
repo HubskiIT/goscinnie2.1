@@ -105,10 +105,18 @@ export async function dodajZlecenie(
     }
 
     if (wysylki.length > 0) {
-      await Promise.allSettled(wysylki);
+      const wyniki = await Promise.allSettled(wysylki);
+      for (const w of wyniki) {
+        if (w.status === "rejected") {
+          console.error(
+            `Wysyłka powiadomienia przy zleceniu ${zapis.dane.id} nie powiodła się:`,
+            w.reason,
+          );
+        }
+      }
     }
-  } catch {
-    // Awaria poczty nie cofa wystawionego zlecenia.
+  } catch (blad) {
+    console.error(`Inicjalizacja poczty przy zleceniu ${zapis.dane.id} nie powiodła się:`, blad);
   }
 
   redirect(TRASY.moje);

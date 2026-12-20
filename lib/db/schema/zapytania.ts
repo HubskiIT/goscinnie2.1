@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { boolean, date, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { companies } from "./katalog";
 import { users } from "./tozsamosc";
@@ -21,11 +22,17 @@ export const inquiries = pgTable(
     message: text("message").notNull(),
     replyText: text("reply_text"),
     repliedAt: timestamp("replied_at", { withTimezone: true }),
+    odbiorcaPowiadomienia: text("odbiorca_powiadomienia"),
+    powiadomionoFirmeO: timestamp("powiadomiono_firme_o", { withTimezone: true }),
+    bladPowiadomienia: text("blad_powiadomienia"),
     ...znacznikiCzasu,
   },
   (t) => [
     index("inquiries_company_id_idx").on(t.companyId, t.createdAt),
     index("inquiries_sender_user_id_idx").on(t.senderUserId, t.createdAt),
+    index("inquiries_niepowiadomione_idx")
+      .on(t.createdAt)
+      .where(sql`${t.bladPowiadomienia} is not null`),
   ],
 );
 

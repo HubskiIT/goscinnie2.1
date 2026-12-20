@@ -23,18 +23,21 @@ import { adresAplikacji } from "@/lib/adres";
 import { widzZZadania } from "@/lib/auth/widz";
 import {
   pobierzFirmyWPoszerzonymPasie,
+  pobierzNiepowiadomioneZapytaniaDoPonowienia,
   pobierzZapytaniaBezOdpowiedziDoEskalacji,
   pobierzZleceniaBezOfertDoPoszerzenia,
   pobierzZleceniaZOfertamiBezWyboru,
   wygasPrzeterminowaneZlecenia,
   zarezerwujZdarzenieAutomatyzacji,
 } from "@/lib/db/queries/automatyzacja";
+import { zapiszWynikPowiadomieniaFirmy } from "@/lib/db/queries/zapytania";
 import { adresDodajZlecenieZKontekstem } from "@/lib/kontekst-klienta";
 import { mozeModerowac, type Widz } from "@/lib/permissions";
 import { pobierzNadawce } from "@/lib/poczta";
-import { adresOdpowiedziNaZapytanie } from "@/lib/poczta/odpowiedzi";
+import { celOdpowiedziNaZapytanie } from "@/lib/poczta/odpowiedzi";
 import {
   eskalacjaZapytaniaNaGieldeDlaKlienta,
+  noweZapytanieDlaFirmy,
   noweZapytanieDlaNieprzejetejFirmy,
   noweZlecenieDlaFirmy,
   poszerzonoZasiegZleceniaDlaKlienta,
@@ -97,9 +100,65 @@ export async function GET(zadanie: Request): Promise<NextResponse> {
   const nadawca = await pobierzNadawce();
 
   const wygaszone = await wygasPrzeterminowaneZlecenia(WIDZ_CRON);
+  let ponowioneZapytania = 0;
   let eskalowaneZapytania = 0;
   let poszerzoneZlecenia = 0;
   let przypomnianeOferty = 0;
+
+  const niepowiadomione = await pobierzNiepowiadomioneZapytaniaDoPonowienia(WIDZ_CRON);
+  if (niepowiadomione.ok) {
+    for (const zap of niepowiadomione.dane) {
+      const cel = celOdpowiedziNaZapytanie(zap.id, zap.emailKlienta);
+      try {
+        await nadawca.wyslij(
+          zap.nieprzejetyProfil
+            ? noweZapytanieDlaNieprzejetejFirmy({
+                do: zap.wlascicielEmail,
+                replyTo: cel.replyTo,
+                odpowiedzPrzezSerwis: cel.przezSerwis,
+                zapytanieId: zap.id,
+                nazwaFirmy: zap.nazwaFirmy,
+                imieKlienta: zap.imieKlienta,
+                emailKlienta: zap.emailKlienta,
+                telefonKlienta: zap.telefonKlienta,
+                dataWydarzenia: zap.dataWydarzenia,
+                liczbaOsob: zap.liczbaOsob,
+                wiadomosc: zap.wiadomosc,
+                adresWizytowki: `${baza}/f/${zap.firmaSlug}`,
+                adresPrzejecia: `${baza}${trasaPrzejecia(zap.firmaSlug)}`,
+              })
+            : noweZapytanieDlaFirmy({
+                do: zap.wlascicielEmail,
+                replyTo: cel.replyTo,
+                nazwaFirmy: zap.nazwaFirmy,
+                imieKlienta: zap.imieKlienta,
+                emailKlienta: zap.emailKlienta,
+                telefonKlienta: zap.telefonKlienta,
+                dataWydarzenia: zap.dataWydarzenia,
+                liczbaOsob: zap.liczbaOsob,
+                wiadomosc: zap.wiadomosc,
+                adresWiadomosci: `${baza}/wiadomosci`,
+              }),
+        );
+        await zapiszWynikPowiadomieniaFirmy(WIDZ_CRON, zap.id, {
+          ok: true,
+          odbiorca: zap.wlascicielEmail,
+        });
+        ponowioneZapytania += 1;
+      } catch (blad) {
+        const powod = blad instanceof Error ? blad.message : String(blad);
+        console.error(
+          `Ponowna wysyłka zapytania ${zap.id} do ${zap.wlascicielEmail} nie powiodła się:`,
+          blad,
+        );
+        await zapiszWynikPowiadomieniaFirmy(WIDZ_CRON, zap.id, {
+          ok: false,
+          odbiorca: zap.wlascicielEmail,
+          blad: powod,
+        });
+      }
+    }
+  }
 
   const zapytania = await pobierzZapytaniaBezOdpowiedziDoEskalacji(WIDZ_CRON);
   if (zapytania.ok) {
@@ -116,16 +175,19 @@ export async function GET(zadanie: Request): Promise<NextResponse> {
         termin: zap.dataWydarzenia,
         opis: zap.wiadomosc,
       });
+      const cel = celOdpowiedziNaZapytanie(zap.id, zap.emailKlienta);
 
-      await Promise.allSettled([
+      const wyniki = await Promise.allSettled([
         nadawca.wyslij(
           zap.nieprzejetyProfil
             ? noweZapytanieDlaNieprzejetejFirmy({
                 do: zap.wlascicielEmail,
-                replyTo: adresOdpowiedziNaZapytanie(zap.id),
+                replyTo: cel.replyTo,
+                odpowiedzPrzezSerwis: cel.przezSerwis,
                 zapytanieId: zap.id,
                 nazwaFirmy: zap.nazwaFirmy,
                 imieKlienta: zap.imieKlienta,
+                emailKlienta: zap.emailKlienta,
                 telefonKlienta: zap.telefonKlienta,
                 dataWydarzenia: zap.dataWydarzenia,
                 liczbaOsob: zap.liczbaOsob,
@@ -148,6 +210,11 @@ export async function GET(zadanie: Request): Promise<NextResponse> {
           }),
         ),
       ]);
+      for (const w of wyniki) {
+        if (w.status === "rejected") {
+          console.error(`Eskalacja 24h dla zapytania ${zap.id} zwróciła błąd wysyłki:`, w.reason);
+        }
+      }
       eskalowaneZapytania += 1;
     }
   }
@@ -228,6 +295,7 @@ export async function GET(zadanie: Request): Promise<NextResponse> {
   return NextResponse.json({
     ok: true,
     wygaszoneZlecenia: wygaszone.ok ? wygaszone.dane : 0,
+    ponowioneZapytania,
     eskalowaneZapytania,
     poszerzoneZlecenia,
     przypomnianeOferty,

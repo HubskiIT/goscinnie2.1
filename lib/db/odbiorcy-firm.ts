@@ -3,30 +3,32 @@ import { db } from "@/lib/db";
 import { companies } from "@/lib/db/schema/katalog";
 import { pozyskania } from "@/lib/db/schema/pozyskania";
 
-export type OdbiorcaFirmy = {
-  email: string;
-  nieprzejetyProfil: boolean;
-};
+export type OdbiorcaFirmy =
+  | {
+      email: string;
+      nieprzejetyProfil: boolean;
+    }
+  | {
+      email: null;
+      nieprzejetyProfil: true;
+    };
 
 /**
  * Ustala rzeczywisty adres e-mail do powiadomień o zapytaniach dla podanych firm.
  *
  * Wpisy założone przez moderację z pozyskania mają w `companies.owner_user_id`
  * konto moderatora i puste `companies.przejety_o`, dopóki nikt z firmy profilu
- * nie przejmie. Dla takiego wpisu, jeśli w opublikowanym rekordzie `pozyskania`
- * jest prawdziwy adres firmy, zwracamy ten adres z flagą
- * `nieprzejetyProfil: true`: wtedy powiadomienie idzie do lokalu, można
- * odpowiedzieć zwykłym mailem, a do listu dołącza zaproszenie do przejęcia
- * profilu. Po przejęciu profilu i dla firm z kreatora zwracamy
- * `wlascicielEmail` z flagą `nieprzejetyProfil: false`.
+ * nie przejmie. Dla takiego wpisu:
+ * - jeśli w opublikowanym rekordzie `pozyskania` jest prawdziwy adres firmy,
+ *   zwracamy ten adres z flagą `nieprzejetyProfil: true`,
+ * - jeśli pozyskanie nie ma adresu e-mail, zwracamy `{ email: null, nieprzejetyProfil: true }`,
+ *   żeby żadne zapytanie klienta ani powiadomienie o zleceniu nie spadało po cichu
+ *   na konto techniczne moderatora, udając dostarczone do lokalu.
+ *
+ * Dopiero po przejęciu profilu (`companies.przejety_o IS NOT NULL`) i dla firm
+ * z kreatora zwracamy `wlascicielEmail` z flagą `nieprzejetyProfil: false`.
  *
  * O PRZEJĘCIU ROZSTRZYGA `companies.przejety_o`, NIE `company_members`.
- * Wcześniej stało tu pytanie „czy firma ma w ogóle jakiegoś członka”, a to
- * pytanie o dostęp do panelu, nie o przejęcie. Moderator dostaje ten dostęp
- * do każdego wpisu z pozyskania w chwili publikacji, więc warunek był prawdziwy
- * dla wszystkich wpisów naraz i cała ta funkcja zwracała konto moderatora.
- * Skutek: żadne zapytanie klienta nie dotarło do żadnego lokalu, a zaproszenie
- * do przejęcia profilu nie wyszło ani razu.
  */
 export async function rozstrzygnijOdbiorceFirm(
   listaFirm: readonly { id: string; wlascicielEmail: string }[],
@@ -68,12 +70,14 @@ export async function rozstrzygnijOdbiorceFirm(
   }
 
   for (const firma of listaFirm) {
-    const emailPozyskania = nieprzejeteFirmy.has(firma.id)
-      ? emailePozyskan.get(firma.id)
-      : undefined;
-
-    if (emailPozyskania) {
-      wynik.set(firma.id, { email: emailPozyskania, nieprzejetyProfil: true });
+    if (nieprzejeteFirmy.has(firma.id)) {
+      const emailPozyskania = emailePozyskan.get(firma.id);
+      wynik.set(
+        firma.id,
+        emailPozyskania
+          ? { email: emailPozyskania, nieprzejetyProfil: true }
+          : { email: null, nieprzejetyProfil: true },
+      );
     } else {
       wynik.set(firma.id, { email: firma.wlascicielEmail, nieprzejetyProfil: false });
     }

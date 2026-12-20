@@ -13,6 +13,7 @@
 import { and, count, desc, eq, exists, sql } from "drizzle-orm";
 import { OKAZJA_INNA } from "@/content/okazje";
 import { db } from "@/lib/db";
+import { rozstrzygnijOdbiorceFirm } from "@/lib/db/odbiorcy-firm";
 import { cities } from "@/lib/db/schema/geografia";
 import { bids, requests } from "@/lib/db/schema/gielda";
 import { companies, eventTypes } from "@/lib/db/schema/katalog";
@@ -646,14 +647,20 @@ export async function pobierzOdbiorcowPowiadomieniaOZleceniu(
   if (!miasto) return [];
 
   const firmy = await db
-    .select({ email: users.email })
+    .select({ id: companies.id, wlascicielEmail: users.email })
     .from(companies)
     .innerJoin(cities, eq(cities.id, companies.cityId))
     .innerJoin(users, eq(users.id, companies.ownerUserId))
     .where(and(eq(companies.status, "active"), eq(cities.powiat, miasto.powiat)))
     .limit(20);
 
-  return [...new Set(firmy.map((f) => f.email))];
+  const mapaOdbiorcow = await rozstrzygnijOdbiorceFirm(firmy);
+  const adresy: string[] = [];
+  for (const f of firmy) {
+    const email = mapaOdbiorcow.get(f.id)?.email;
+    if (email) adresy.push(email);
+  }
+  return [...new Set(adresy)];
 }
 
 export type DopasowanieZleceniaDlaFirm = {
@@ -696,7 +703,7 @@ export async function pobierzDopasowaneFirmyDoZlecenia(
   const metry = Math.max(5, promienKm) * 1000;
 
   const firmy = await db
-    .select({ email: users.email })
+    .select({ id: companies.id, wlascicielEmail: users.email })
     .from(companies)
     .innerJoin(cities, eq(cities.id, companies.cityId))
     .innerJoin(users, eq(users.id, companies.ownerUserId))
@@ -712,8 +719,15 @@ export async function pobierzDopasowaneFirmyDoZlecenia(
     )
     .limit(30);
 
+  const mapaOdbiorcow = await rozstrzygnijOdbiorceFirm(firmy);
+  const adresy: string[] = [];
+  for (const f of firmy) {
+    const email = mapaOdbiorcow.get(f.id)?.email;
+    if (email) adresy.push(email);
+  }
+
   return {
-    emails: [...new Set(firmy.map((f) => f.email))],
+    emails: [...new Set(adresy)],
     okazja: zlecenie.okazja,
     liczbaOsob: zlecenie.liczbaOsob,
     dataWydarzenia: zlecenie.dataWydarzenia,

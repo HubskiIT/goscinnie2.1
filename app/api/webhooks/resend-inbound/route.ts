@@ -163,8 +163,11 @@ export async function POST(request: NextRequest) {
           adresWiadomosci,
         }),
       );
-    } catch {
-      // Zapis odpowiedzi klienta w bazie już się udał; błąd wysyłki e-maila nie cofa efektu.
+    } catch (blad) {
+      console.error(
+        `Wysyłka powiadomienia e-mail do klienta po odpowiedzi z webhooka dla zapytania ${zapis.dane.zapytanieId} nie powiodła się:`,
+        blad,
+      );
     }
   }
 

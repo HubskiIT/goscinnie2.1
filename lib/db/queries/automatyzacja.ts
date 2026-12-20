@@ -5,7 +5,7 @@
  * argument i odmawia, zanim dotknie pozostałych. Pilnuje tego
  * tests/konwencja-zapytan.test.ts.
  */
-import { and, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { rozstrzygnijOdbiorceFirm } from "@/lib/db/odbiorcy-firm";
 import type { Wynik } from "@/lib/db/queries/wynik";
@@ -117,9 +117,11 @@ export async function pobierzZapytaniaBezOdpowiedziDoEskalacji(
     wiersze.map((w) => ({ id: w.companyId, wlascicielEmail: w.wlascicielEmail })),
   );
 
-  const dane: ZapytanieBezOdpowiedzi[] = wiersze.map((w) => {
+  const dane: ZapytanieBezOdpowiedzi[] = [];
+  for (const w of wiersze) {
     const odbiorca = mapaOdbiorcow.get(w.companyId);
-    return {
+    if (!odbiorca || odbiorca.email === null) continue;
+    dane.push({
       id: w.id,
       imieKlienta: w.imieKlienta,
       emailKlienta: w.emailKlienta,
@@ -130,10 +132,77 @@ export async function pobierzZapytaniaBezOdpowiedziDoEskalacji(
       nazwaFirmy: w.nazwaFirmy,
       firmaSlug: w.firmaSlug,
       miejscowoscFirmy: w.miejscowoscFirmy,
-      wlascicielEmail: odbiorca?.email ?? w.wlascicielEmail,
-      nieprzejetyProfil: odbiorca?.nieprzejetyProfil ?? false,
-    };
-  });
+      wlascicielEmail: odbiorca.email,
+      nieprzejetyProfil: odbiorca.nieprzejetyProfil,
+    });
+  }
+
+  return { ok: true, dane };
+}
+
+/**
+ * Zapytania z ostatnich 14 dni, przy których pierwsza wysyłka powiadomienia
+ * do firmy zakończyła się błędem (`blad_powiadomienia IS NOT NULL` oraz
+ * `powiadomiono_firme_o IS NULL`). Opiekun klienta ponawia ich dostarczenie.
+ */
+export async function pobierzNiepowiadomioneZapytaniaDoPonowienia(
+  widz: Widz,
+): Promise<Wynik<ZapytanieBezOdpowiedzi[]>> {
+  const rozstrzygniecie = mozeModerowac(widz);
+  if (!rozstrzygniecie.wolno) return { ok: false, powod: rozstrzygniecie.powod };
+
+  const wiersze = await db
+    .select({
+      id: inquiries.id,
+      companyId: companies.id,
+      imieKlienta: inquiries.senderName,
+      emailKlienta: inquiries.senderEmail,
+      telefonKlienta: inquiries.senderPhone,
+      dataWydarzenia: inquiries.eventDate,
+      liczbaOsob: inquiries.guests,
+      wiadomosc: inquiries.message,
+      nazwaFirmy: companies.name,
+      firmaSlug: companies.slug,
+      miejscowoscFirmy: cities.name,
+      wlascicielEmail: users.email,
+    })
+    .from(inquiries)
+    .innerJoin(companies, eq(companies.id, inquiries.companyId))
+    .innerJoin(cities, eq(cities.id, companies.cityId))
+    .innerJoin(users, eq(users.id, companies.ownerUserId))
+    .where(
+      and(
+        isNotNull(inquiries.bladPowiadomienia),
+        isNull(inquiries.repliedAt),
+        ne(companies.status, "suspended"),
+        sql`${inquiries.createdAt} > now() - interval '14 days'`,
+      ),
+    )
+    .limit(30);
+
+  const mapaOdbiorcow = await rozstrzygnijOdbiorceFirm(
+    wiersze.map((w) => ({ id: w.companyId, wlascicielEmail: w.wlascicielEmail })),
+  );
+
+  const dane: ZapytanieBezOdpowiedzi[] = [];
+  for (const w of wiersze) {
+    const odbiorca = mapaOdbiorcow.get(w.companyId);
+    if (!odbiorca || odbiorca.email === null) continue;
+    dane.push({
+      id: w.id,
+      imieKlienta: w.imieKlienta,
+      emailKlienta: w.emailKlienta,
+      telefonKlienta: w.telefonKlienta,
+      dataWydarzenia: w.dataWydarzenia,
+      liczbaOsob: w.liczbaOsob,
+      wiadomosc: w.wiadomosc,
+      nazwaFirmy: w.nazwaFirmy,
+      firmaSlug: w.firmaSlug,
+      miejscowoscFirmy: w.miejscowoscFirmy,
+      wlascicielEmail: odbiorca.email,
+      nieprzejetyProfil: odbiorca.nieprzejetyProfil,
+    });
+  }
 
   return { ok: true, dane };
 }
@@ -218,7 +287,7 @@ export async function pobierzFirmyWPoszerzonymPasie(
   const doMetrow = doKm * 1000;
 
   const firmy = await db
-    .select({ email: users.email })
+    .select({ id: companies.id, wlascicielEmail: users.email })
     .from(companies)
     .innerJoin(users, eq(users.id, companies.ownerUserId))
     .where(
@@ -232,7 +301,14 @@ export async function pobierzFirmyWPoszerzonymPasie(
     )
     .limit(25);
 
-  return { ok: true, dane: [...new Set(firmy.map((f) => f.email))] };
+  const mapaOdbiorcow = await rozstrzygnijOdbiorceFirm(firmy);
+  const adresy: string[] = [];
+  for (const f of firmy) {
+    const email = mapaOdbiorcow.get(f.id)?.email;
+    if (email) adresy.push(email);
+  }
+
+  return { ok: true, dane: [...new Set(adresy)] };
 }
 
 export type ZlecenieZOfertamiBezDecyzji = {

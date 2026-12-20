@@ -29,6 +29,8 @@ interface ProfilFirmyScreenProps {
   szczegoly?: readonly GrupaOdpowiedzi[];
   firma: FirmaWKatalogu;
   wolneTerminy?: readonly string[];
+  /** Czy firma ma rzeczywisty adres e-mail do przyjęcia zapytania z formularza. */
+  przyjmujeZapytania?: boolean;
   /** Zapowiedziane imprezy tego lokalu, od najbliższej. */
   imprezy?: readonly ImprezaPubliczna[];
   /** Czy ktoś jest zalogowany: formularz zapytania wymaga konta. */
@@ -53,6 +55,7 @@ export function ProfilFirmyScreen({
   firma,
   szczegoly = [],
   wolneTerminy = [],
+  przyjmujeZapytania = true,
   imprezy = [],
   zalogowany = false,
   domyslneZapytanie,
@@ -351,24 +354,50 @@ export function ProfilFirmyScreen({
             className="border border-[#E2D5CA] rounded-[20px] bg-white p-6 scroll-mt-4"
           >
             <h2 className="m-0 mb-2 font-fraunces font-medium text-[22px]">Zapytaj o termin</h2>
-            <p className="m-0 mb-5 text-[15px] leading-[1.6] text-[#6A5C70]">
-              Wyślij bezpłatne zapytanie bezpośrednio do {firma.nazwa}. Zero prowizji.
-            </p>
-            {/*
-             * Formularz stoi tutaj, a nie za odnośnikiem do /f/slug/zapytanie.
-             * Przekierowanie w środku ścieżki konwersyjnej to przeładowanie
-             * i kolejna okazja do porzucenia. Osobna strona zostaje: trafiają
-             * na nią linki z zewnątrz i wyniki wyszukiwania.
-             */}
-            <FormularzZapytania
-              firma={{ slug: firma.slug, nazwa: firma.nazwa }}
-              zalogowany={zalogowany}
-              kompaktowy
-              adresPowrotu={`/f/${firma.slug}#zapytanie`}
-              domyslneWartosci={domyslneZapytanie}
-              czyUslugodawca={Boolean(kategoria)}
-              wolneTerminy={wolneTerminy}
-            />
+            {przyjmujeZapytania ? (
+              <>
+                <p className="m-0 mb-5 text-[15px] leading-[1.6] text-[#6A5C70]">
+                  Wyślij bezpłatne zapytanie bezpośrednio do {firma.nazwa}. Zero prowizji.
+                </p>
+                {/*
+                 * Formularz stoi tutaj, a nie za odnośnikiem do /f/slug/zapytanie.
+                 * Przekierowanie w środku ścieżki konwersyjnej to przeładowanie
+                 * i kolejna okazja do porzucenia. Osobna strona zostaje: trafiają
+                 * na nią linki z zewnątrz i wyniki wyszukiwania.
+                 */}
+                <FormularzZapytania
+                  firma={{ slug: firma.slug, nazwa: firma.nazwa }}
+                  zalogowany={zalogowany}
+                  kompaktowy
+                  adresPowrotu={`/f/${firma.slug}#zapytanie`}
+                  domyslneWartosci={domyslneZapytanie}
+                  czyUslugodawca={!rodzajLokalu}
+                  wolneTerminy={wolneTerminy}
+                />
+              </>
+            ) : (
+              <div className="flex flex-col gap-3">
+                <p className="m-0 text-[15px] leading-[1.6] text-[#6A5C70]">
+                  Ten wpis nie ma publicznego adresu e-mail, więc rezerwacje przyjmuje bezpośrednio
+                  telefonicznie. Możesz też zebrać oferty od innych obiektów z okolicy.
+                </p>
+                {firma.kontakt?.telefon ? (
+                  <a
+                    href={wyjscie(firma.slug, "telefon")}
+                    rel="nofollow"
+                    className="flex min-h-[44px] items-center justify-center rounded-[12px] bg-[#F0A62E] px-5 text-[15px] font-bold text-[#241C2B] hover:bg-[#e29922] transition-colors"
+                  >
+                    Zadzwoń: {firma.kontakt.telefon}
+                  </a>
+                ) : null}
+                <Link
+                  href={`/dodaj-zlecenie?miejscowosc=${encodeURIComponent(firma.miejscowosc.nazwa)}`}
+                  className="block text-center text-[15px] font-semibold text-[#241C2B] bg-[#FBF7F4] border border-[#E2D5CA] rounded-[12px] px-5 py-3 hover:bg-[#F2E9E2] transition-colors"
+                >
+                  Wystaw zlecenie dla okolicy
+                </Link>
+              </div>
+            )}
             {/*
              * Przejście na stronę lokalu stoi POD formularzem, nie nad nim.
              *

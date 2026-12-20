@@ -181,8 +181,10 @@ function ramkaWiadomosci(tytul: string, wnetrze: string, stopka?: string): strin
 
 export function noweZapytanieDlaFirmy(dane: {
   do: string;
+  replyTo?: string;
   nazwaFirmy: string;
   imieKlienta: string;
+  emailKlienta?: string | null;
   telefonKlienta: string | null;
   dataWydarzenia: string | null;
   liczbaOsob: number | null;
@@ -194,6 +196,7 @@ export function noweZapytanieDlaFirmy(dane: {
       ? `Planowana data: <strong>${bezpiecznyHtml(dane.dataWydarzenia)}</strong>`
       : null,
     dane.liczbaOsob !== null ? `Liczba osób: <strong>${dane.liczbaOsob}</strong>` : null,
+    dane.emailKlienta ? `E-mail: <strong>${bezpiecznyHtml(dane.emailKlienta)}</strong>` : null,
     dane.telefonKlienta ? `Telefon: <strong>${bezpiecznyHtml(dane.telefonKlienta)}</strong>` : null,
   ]
     .filter(Boolean)
@@ -201,6 +204,7 @@ export function noweZapytanieDlaFirmy(dane: {
 
   return {
     do: dane.do,
+    ...(dane.replyTo ? { replyTo: dane.replyTo } : {}),
     temat: `Nowe zapytanie o „${dane.nazwaFirmy}” | Gościnnie`,
     html: ramkaWiadomosci(
       `Nowe zapytanie od ${dane.imieKlienta}`,
@@ -232,22 +236,33 @@ export function noweZapytanieDlaNieprzejetejFirmy(dane: {
   zapytanieId: string;
   nazwaFirmy: string;
   imieKlienta: string;
+  emailKlienta?: string | null;
   telefonKlienta: string | null;
   dataWydarzenia: string | null;
   liczbaOsob: number | null;
   wiadomosc: string;
   adresPrzejecia: string;
   adresWizytowki: string;
+  odpowiedzPrzezSerwis?: boolean;
 }): Email {
   const szczegoly = [
     dane.dataWydarzenia
       ? `Planowana data: <strong>${bezpiecznyHtml(dane.dataWydarzenia)}</strong>`
       : null,
     dane.liczbaOsob !== null ? `Liczba osób: <strong>${dane.liczbaOsob}</strong>` : null,
+    dane.emailKlienta ? `E-mail: <strong>${bezpiecznyHtml(dane.emailKlienta)}</strong>` : null,
     dane.telefonKlienta ? `Telefon: <strong>${bezpiecznyHtml(dane.telefonKlienta)}</strong>` : null,
   ]
     .filter(Boolean)
     .join(" · ");
+
+  const przezSerwis =
+    dane.odpowiedzPrzezSerwis ?? dane.replyTo.trim().toLowerCase().startsWith("zapytanie+");
+  const instrukcjaOdpowiedzi = przezSerwis
+    ? "Po prostu odpowiedz na ten e-mail, a przekażemy Twoją wiadomość bezpośrednio do klienta w serwisie (bez konieczności zakładania konta na start)."
+    : dane.emailKlienta
+      ? `Po prostu odpowiedz na ten e-mail, a Twoja wiadomość trafi bezpośrednio do klienta na adres <strong>${bezpiecznyHtml(dane.emailKlienta)}</strong>.`
+      : "Po prostu odpowiedz na ten e-mail, aby skontaktować się w sprawie zapytania.";
 
   return {
     do: dane.do,
@@ -264,7 +279,7 @@ export function noweZapytanieDlaNieprzejetejFirmy(dane: {
         ${szczegoly ? `<p style="font-size: 14px; color: #55485A; margin: 0 0 14px 0;">${szczegoly}</p>` : ""}
         <div style="background: #FBF7F4; border: 1px solid #E2D5CA; border-radius: 10px; padding: 18px; margin-bottom: 18px; font-size: 15px; line-height: 1.6; white-space: pre-line;">${bezpiecznyHtml(dane.wiadomosc)}</div>
         <p style="font-size: 15px; line-height: 1.6; margin: 0 0 22px 0; color: #241C2B;">
-          <strong>Jak odpowiedzieć?</strong> Po prostu odpowiedz na ten e-mail, a przekażemy Twoją wiadomość bezpośrednio do klienta w serwisie (bez konieczności zakładania konta na start).
+          <strong>Jak odpowiedzieć?</strong> ${instrukcjaOdpowiedzi}
         </p>
         <div style="background: #FEF4E4; border: 1px solid #E2D5CA; border-radius: 14px; padding: 18px;">
           <p style="font-size: 16px; font-weight: bold; margin: 0 0 8px 0; color: #241C2B;">

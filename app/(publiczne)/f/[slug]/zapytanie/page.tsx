@@ -46,6 +46,7 @@ export default async function Strona({
         profil.kategorie.length > 0 && profil.kategorie.every((k) => !czyRodzajLokalu(k))
       }
       wolneTerminy={profil.wolneTerminy}
+      przyjmujeZapytania={profil.przyjmujeZapytania}
       zalogowany={widz.rodzaj !== "anonim"}
       domyslneZapytanie={{
         imie: profilKlienta?.imie ?? "",
