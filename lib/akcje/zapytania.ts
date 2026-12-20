@@ -10,11 +10,12 @@ import {
   utworzZapytaniaZbiorcze,
   utworzZapytanie,
   wyslijWiadomoscCzatu,
+  zapiszWynikPowiadomieniaFirmy,
 } from "@/lib/db/queries/zapytania";
 import { bledyZod, type StanFormularza } from "@/lib/formularze";
 import { adresDodajZlecenieZKontekstem } from "@/lib/kontekst-klienta";
 import { pobierzNadawce } from "@/lib/poczta";
-import { adresOdpowiedziNaZapytanie } from "@/lib/poczta/odpowiedzi";
+import { celOdpowiedziNaZapytanie } from "@/lib/poczta/odpowiedzi";
 import {
   nowaWiadomoscWCzacie,
   noweZapytanieDlaFirmy,
@@ -30,6 +31,11 @@ import {
   daneZapytaniaZbiorczego,
 } from "@/lib/validators/zapytania";
 
+function tekstBledu(blad: unknown): string {
+  if (blad instanceof Error) return blad.message;
+  return String(blad);
+}
+
 function zbudujEmailZapytaniaDoFirmy(dane: {
   baza: string;
   zapytanieId: string;
@@ -38,19 +44,24 @@ function zbudujEmailZapytaniaDoFirmy(dane: {
   nazwaFirmy: string;
   firmaSlug: string;
   imieKlienta: string;
+  emailKlienta: string;
   telefonKlienta: string | null;
   dataWydarzenia: string | null;
   liczbaOsob: number | null;
   wiadomosc: string;
   adresWiadomosci: string;
 }) {
+  const cel = celOdpowiedziNaZapytanie(dane.zapytanieId, dane.emailKlienta);
+
   if (dane.nieprzejetyProfil) {
     return noweZapytanieDlaNieprzejetejFirmy({
       do: dane.odbiorcaEmail,
-      replyTo: adresOdpowiedziNaZapytanie(dane.zapytanieId),
+      replyTo: cel.replyTo,
+      odpowiedzPrzezSerwis: cel.przezSerwis,
       zapytanieId: dane.zapytanieId,
       nazwaFirmy: dane.nazwaFirmy,
       imieKlienta: dane.imieKlienta,
+      emailKlienta: dane.emailKlienta,
       telefonKlienta: dane.telefonKlienta,
       dataWydarzenia: dane.dataWydarzenia,
       liczbaOsob: dane.liczbaOsob,
@@ -62,8 +73,10 @@ function zbudujEmailZapytaniaDoFirmy(dane: {
 
   return noweZapytanieDlaFirmy({
     do: dane.odbiorcaEmail,
+    replyTo: cel.replyTo,
     nazwaFirmy: dane.nazwaFirmy,
     imieKlienta: dane.imieKlienta,
+    emailKlienta: dane.emailKlienta,
     telefonKlienta: dane.telefonKlienta,
     dataWydarzenia: dane.dataWydarzenia,
     liczbaOsob: dane.liczbaOsob,
@@ -89,9 +102,13 @@ export async function wyslijZapytanieDoFirmy(
 
   const zapis = await utworzZapytanie(widz, wynik.data);
   if (!zapis.ok) {
+    const komunikat =
+      zapis.powod === "brak-adresu"
+        ? "Ten obiekt nie podał publicznego adresu e-mail, więc nie przyjmuje zapytań przez formularz. Zadzwoń bezpośrednio pod numer na profilu albo wystaw zlecenie na giełdzie."
+        : "Nie udało się wysłać zapytania. Sprawdź, czy firma jest aktywna.";
     return {
       status: "bledy",
-      bledy: { _: ["Nie udało się wysłać zapytania. Sprawdź, czy firma jest aktywna."] },
+      bledy: { _: [komunikat] },
       wartosci: {},
     };
   }
@@ -104,9 +121,10 @@ export async function wyslijZapytanieDoFirmy(
     opis: wynik.data.wiadomosc,
   });
 
+  let powiadomionoFirme = false;
   try {
     const nadawca = await pobierzNadawce();
-    await Promise.allSettled([
+    const [wynikFirmy, wynikKlienta] = await Promise.allSettled([
       nadawca.wyslij(
         zbudujEmailZapytaniaDoFirmy({
           baza,
@@ -116,6 +134,7 @@ export async function wyslijZapytanieDoFirmy(
           nazwaFirmy: zapis.dane.firmaNazwa,
           firmaSlug: zapis.dane.firmaSlug,
           imieKlienta: wynik.data.imie,
+          emailKlienta: zapis.dane.nadawcaEmail,
           telefonKlienta: wynik.data.telefon,
           dataWydarzenia: wynik.data.dataWydarzenia,
           liczbaOsob: wynik.data.liczbaOsob,
@@ -134,11 +153,52 @@ export async function wyslijZapytanieDoFirmy(
         }),
       ),
     ]);
-  } catch {
-    // Awaria poczty nie cofa zapisu wiadomości w bazie.
+
+    if (wynikFirmy.status === "fulfilled") {
+      powiadomionoFirme = true;
+      await zapiszWynikPowiadomieniaFirmy(widz, zapis.dane.id, {
+        ok: true,
+        odbiorca: zapis.dane.wlascicielEmail,
+      });
+    } else {
+      const powod = tekstBledu(wynikFirmy.reason);
+      console.error(
+        `Wysyłka zapytania ${zapis.dane.id} do firmy (${zapis.dane.wlascicielEmail}) nie powiodła się:`,
+        wynikFirmy.reason,
+      );
+      await zapiszWynikPowiadomieniaFirmy(widz, zapis.dane.id, {
+        ok: false,
+        odbiorca: zapis.dane.wlascicielEmail,
+        blad: powod,
+      });
+    }
+
+    if (wynikKlienta.status === "rejected") {
+      console.error(
+        `Wysyłka potwierdzenia zapytania ${zapis.dane.id} do klienta (${zapis.dane.nadawcaEmail}) nie powiodła się:`,
+        wynikKlienta.reason,
+      );
+    }
+  } catch (blad) {
+    const powod = tekstBledu(blad);
+    console.error(`Inicjalizacja poczty przy zapytaniu ${zapis.dane.id} nie powiodła się:`, blad);
+    await zapiszWynikPowiadomieniaFirmy(widz, zapis.dane.id, {
+      ok: false,
+      odbiorca: zapis.dane.wlascicielEmail,
+      blad: powod,
+    });
   }
 
   revalidatePath("/wiadomosci");
+  if (!powiadomionoFirme) {
+    return {
+      status: "informacja",
+      waga: "ostrzezenie",
+      tresc: `Zapisaliśmy Twoje zapytanie do „${zapis.dane.firmaNazwa}” w zakładce Wiadomości, ale doręczenie powiadomienia e-mail do firmy chwilowo się nie udało. System ponowi wysyłkę automatycznie.`,
+      odnosnik: { tekst: "Przejdź do wiadomości", adres: "/wiadomosci" },
+    };
+  }
+
   return {
     status: "informacja",
     tresc: `Zapytanie do „${zapis.dane.firmaNazwa}” zostało wysłane. Potwierdzenie wysłaliśmy także na Twój e-mail.`,
@@ -162,13 +222,13 @@ export async function wyslijZapytanieZbiorcze(
 
   const zapis = await utworzZapytaniaZbiorcze(widz, wynik.data);
   if (!zapis.ok || zapis.dane.wyslane.length === 0) {
+    const komunikat =
+      !zapis.ok && zapis.powod === "brak-adresu"
+        ? "Wybrane obiekty nie podały publicznych adresów e-mail, więc nie przyjmują zapytań przez formularz. Skontaktuj się z nimi telefonicznie albo wystaw zlecenie na giełdzie."
+        : "Nie udało się wysłać zapytań do wybranych obiektów. Sprawdź, czy na liście są aktywne firmy z katalogu.";
     return {
       status: "bledy",
-      bledy: {
-        _: [
-          "Nie udało się wysłać zapytań do wybranych obiektów. Sprawdź, czy na liście są aktywne firmy z katalogu.",
-        ],
-      },
+      bledy: { _: [komunikat] },
       wartosci: {},
     };
   }
@@ -181,10 +241,11 @@ export async function wyslijZapytanieZbiorcze(
     opis: wynik.data.wiadomosc,
   });
 
+  let liczbaDoreczonych = 0;
   try {
     const nadawca = await pobierzNadawce();
-    await Promise.allSettled([
-      ...zapis.dane.wyslane.map((wpis) =>
+    const wynikiFirm = await Promise.allSettled(
+      zapis.dane.wyslane.map((wpis) =>
         nadawca.wyslij(
           zbudujEmailZapytaniaDoFirmy({
             baza,
@@ -194,6 +255,7 @@ export async function wyslijZapytanieZbiorcze(
             nazwaFirmy: wpis.firmaNazwa,
             firmaSlug: wpis.firmaSlug,
             imieKlienta: wynik.data.imie,
+            emailKlienta: zapis.dane.nadawcaEmail,
             telefonKlienta: wynik.data.telefon,
             dataWydarzenia: wynik.data.dataWydarzenia,
             liczbaOsob: wynik.data.liczbaOsob,
@@ -202,7 +264,34 @@ export async function wyslijZapytanieZbiorcze(
           }),
         ),
       ),
-      nadawca.wyslij(
+    );
+
+    for (let i = 0; i < zapis.dane.wyslane.length; i += 1) {
+      const wpis = zapis.dane.wyslane[i];
+      const rezultat = wynikiFirm[i];
+      if (!wpis || !rezultat) continue;
+
+      if (rezultat.status === "fulfilled") {
+        liczbaDoreczonych += 1;
+        await zapiszWynikPowiadomieniaFirmy(widz, wpis.id, {
+          ok: true,
+          odbiorca: wpis.wlascicielEmail,
+        });
+      } else {
+        console.error(
+          `Wysyłka zbiorczego zapytania ${wpis.id} do firmy (${wpis.wlascicielEmail}) nie powiodła się:`,
+          rezultat.reason,
+        );
+        await zapiszWynikPowiadomieniaFirmy(widz, wpis.id, {
+          ok: false,
+          odbiorca: wpis.wlascicielEmail,
+          blad: tekstBledu(rezultat.reason),
+        });
+      }
+    }
+
+    try {
+      await nadawca.wyslij(
         potwierdzenieZapytaniaDlaKlienta({
           do: zapis.dane.nadawcaEmail,
           nazwyFirm: zapis.dane.wyslane.map((w) => w.firmaNazwa),
@@ -211,13 +300,35 @@ export async function wyslijZapytanieZbiorcze(
           adresWiadomosci,
           adresDodajZlecenie: `${baza}${sciezkaZlecenia}`,
         }),
-      ),
-    ]);
-  } catch {
-    // Awaria poczty nie cofa zapisu wiadomości w bazie.
+      );
+    } catch (bladKlienta) {
+      console.error(
+        `Wysyłka potwierdzenia zapytania zbiorczego do klienta (${zapis.dane.nadawcaEmail}) nie powiodła się:`,
+        bladKlienta,
+      );
+    }
+  } catch (blad) {
+    const powod = tekstBledu(blad);
+    console.error("Inicjalizacja poczty przy zapytaniu zbiorczym nie powiodła się:", blad);
+    for (const wpis of zapis.dane.wyslane) {
+      await zapiszWynikPowiadomieniaFirmy(widz, wpis.id, {
+        ok: false,
+        odbiorca: wpis.wlascicielEmail,
+        blad: powod,
+      });
+    }
   }
 
   revalidatePath("/wiadomosci");
+  if (liczbaDoreczonych < zapis.dane.wyslane.length) {
+    return {
+      status: "informacja",
+      waga: "ostrzezenie",
+      tresc: `Zapisaliśmy Twoje zapytania w zakładce Wiadomości (doręczono od razu: ${liczbaDoreczonych} z ${zapis.dane.wyslane.length}). Pozostałe powiadomienia system ponowi automatycznie.`,
+      odnosnik: { tekst: "Otwórz Wiadomości", adres: "/wiadomosci" },
+    };
+  }
+
   return {
     status: "informacja",
     tresc: `Wysłaliśmy Twoje zapytanie naraz do ${zapis.dane.wyslane.length} obiektów: ${zapis.dane.wyslane
@@ -255,8 +366,11 @@ export async function odpowiedzNaWiadomosc(
         adresWiadomosci: `${adresAplikacji()}/wiadomosci`,
       }),
     );
-  } catch {
-    // Awaria poczty nie cofa zapisu odpowiedzi w bazie.
+  } catch (blad) {
+    console.error(
+      `Wysyłka odpowiedzi na zapytanie ${wynik.data.zapytanieId} do klienta nie powiodła się:`,
+      blad,
+    );
   }
 
   revalidatePath("/wiadomosci");
@@ -291,35 +405,41 @@ export async function wyslijWiadomoscWCzacie(
     };
   }
 
-  try {
-    const nadawca = await pobierzNadawce();
-    const baza = adresAplikacji();
-    const adresWiadomosci = `${baza}/wiadomosci?watek=${encodeURIComponent(wynik.data.zapytanieId)}`;
-    const emailDoWyslania =
-      !zapis.dane.odFirmy && zapis.dane.nieprzejetyProfil
-        ? zbudujEmailZapytaniaDoFirmy({
-            baza,
-            zapytanieId: zapis.dane.zapytanieId,
-            odbiorcaEmail: zapis.dane.odbiorcaEmail,
-            nieprzejetyProfil: true,
-            nazwaFirmy: zapis.dane.firmaNazwa,
-            firmaSlug: zapis.dane.firmaSlug,
-            imieKlienta: zapis.dane.nadawcaNazwa,
-            telefonKlienta: zapis.dane.klientTelefon,
-            dataWydarzenia: zapis.dane.dataWydarzenia,
-            liczbaOsob: zapis.dane.liczbaOsob,
-            wiadomosc: wynik.data.tresc,
-            adresWiadomosci,
-          })
-        : nowaWiadomoscWCzacie({
-            do: zapis.dane.odbiorcaEmail,
-            nadawcaNazwa: zapis.dane.nadawcaNazwa,
-            tresc: wynik.data.tresc,
-            adresWiadomosci,
-          });
-    await nadawca.wyslij(emailDoWyslania);
-  } catch {
-    // Awaria poczty nie cofa zapisu wiadomości w bazie.
+  if (zapis.dane.odbiorcaEmail) {
+    try {
+      const nadawca = await pobierzNadawce();
+      const baza = adresAplikacji();
+      const adresWiadomosci = `${baza}/wiadomosci?watek=${encodeURIComponent(wynik.data.zapytanieId)}`;
+      const emailDoWyslania =
+        !zapis.dane.odFirmy && zapis.dane.nieprzejetyProfil
+          ? zbudujEmailZapytaniaDoFirmy({
+              baza,
+              zapytanieId: zapis.dane.zapytanieId,
+              odbiorcaEmail: zapis.dane.odbiorcaEmail,
+              nieprzejetyProfil: true,
+              nazwaFirmy: zapis.dane.firmaNazwa,
+              firmaSlug: zapis.dane.firmaSlug,
+              imieKlienta: zapis.dane.nadawcaNazwa,
+              emailKlienta: zapis.dane.nadawcaEmail,
+              telefonKlienta: zapis.dane.klientTelefon,
+              dataWydarzenia: zapis.dane.dataWydarzenia,
+              liczbaOsob: zapis.dane.liczbaOsob,
+              wiadomosc: wynik.data.tresc,
+              adresWiadomosci,
+            })
+          : nowaWiadomoscWCzacie({
+              do: zapis.dane.odbiorcaEmail,
+              nadawcaNazwa: zapis.dane.nadawcaNazwa,
+              tresc: wynik.data.tresc,
+              adresWiadomosci,
+            });
+      await nadawca.wyslij(emailDoWyslania);
+    } catch (blad) {
+      console.error(
+        `Wysyłka powiadomienia o wiadomości w czacie ${wynik.data.zapytanieId} nie powiodła się:`,
+        blad,
+      );
+    }
   }
 
   revalidatePath("/wiadomosci");

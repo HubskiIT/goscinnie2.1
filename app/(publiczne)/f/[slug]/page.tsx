@@ -187,6 +187,7 @@ export default async function Strona({ params, searchParams }: Props) {
           firma={wynik.firma}
           szczegoly={szczegolyNaProfil(szczegoly)}
           wolneTerminy={profil?.wolneTerminy ?? []}
+          przyjmujeZapytania={profil?.przyjmujeZapytania ?? true}
           imprezy={imprezy}
           zalogowany={widz.rodzaj !== "anonim"}
           domyslneZapytanie={{

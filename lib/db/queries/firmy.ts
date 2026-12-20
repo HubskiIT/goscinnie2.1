@@ -10,6 +10,7 @@
  */
 import { and, asc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { rozstrzygnijOdbiorceFirm } from "@/lib/db/odbiorcy-firm";
 import { cities } from "@/lib/db/schema/geografia";
 import {
   availability,
@@ -20,6 +21,7 @@ import {
   companyMembers,
 } from "@/lib/db/schema/katalog";
 import { moderationSubmissions } from "@/lib/db/schema/moderacja";
+import { users } from "@/lib/db/schema/tozsamosc";
 import {
   mozeEdytowacProfil,
   mozeModerowac,
@@ -52,6 +54,8 @@ export type ProfilFirmy = {
   /** Puste, gdy widoczność nie obejmuje kalendarza. */
   wolneTerminy: string[];
   widocznosc: WidocznoscProfilu;
+  /** Czy firma ma rzeczywisty adres e-mail do odbioru zapytań z formularza. */
+  przyjmujeZapytania: boolean;
 };
 
 /**
@@ -97,9 +101,11 @@ export async function pobierzProfilFirmy(widz: Widz, slug: string): Promise<Prof
       miasto: cities.name,
       powiat: cities.powiat,
       wojewodztwo: cities.wojewodztwo,
+      wlascicielEmail: users.email,
     })
     .from(companies)
     .innerJoin(cities, eq(cities.id, companies.cityId))
+    .innerJoin(users, eq(users.id, companies.ownerUserId))
     .where(eq(companies.slug, slug))
     .limit(1);
 
@@ -133,13 +139,19 @@ export async function pobierzProfilFirmy(widz: Widz, slug: string): Promise<Prof
 
   // Kalendarza nie pobieramy wcale, gdy widoczność go nie obejmuje. Pobranie
   // i ukrycie w komponencie byłoby tym, czego zabrania reguła „co kto widzi”.
-  const wolneTerminy = widocznosc.kalendarz ? await wolneTerminyFirmy(firma.id) : [];
+  const [wolneTerminy, mapaOdbiorcow] = await Promise.all([
+    widocznosc.kalendarz ? wolneTerminyFirmy(firma.id) : Promise.resolve([]),
+    rozstrzygnijOdbiorceFirm([{ id: firma.id, wlascicielEmail: firma.wlascicielEmail }]),
+  ]);
+  const odbiorca = mapaOdbiorcow.get(firma.id);
+  const { wlascicielEmail: _ukrytyEmailWlasciciela, ...daneFirmy } = firma;
 
   return {
-    ...firma,
+    ...daneFirmy,
     kategorie: kategorieFirmy.map((k) => k.nazwa),
     wolneTerminy,
     widocznosc,
+    przyjmujeZapytania: Boolean(odbiorca?.email),
   };
 }
 

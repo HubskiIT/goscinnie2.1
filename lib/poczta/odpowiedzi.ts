@@ -9,21 +9,48 @@ const WZORZEC_TEMATU = new RegExp(`#(${WZORZEC_UUID})`, "i");
 
 export type SrodowiskoOdpowiedzi = Readonly<Record<string, string | undefined>>;
 
+export type CelOdpowiedziNaZapytanie = {
+  replyTo: string;
+  przezSerwis: boolean;
+};
+
 /**
- * Adres Reply-To dla powiadomień wysyłanych do nieprzejętych firm.
+ * Ustala dokąd ma trafić odpowiedź firmy na powiadomienie e-mail o zapytaniu.
  *
  * Gdy ustawiono `RESEND_INBOUND_DOMENA` (np. `odpowiedz.goscinnie.pl`), odpowiedź
  * wraca pod `zapytanie+<uuid>@<domena>` i trafia automatycznie do wątku klienta
- * przez webhook `/api/webhooks/resend-inbound`. Bez tej zmiennej kierujemy
- * odpowiedź na `KONTAKT_EMAIL`, żeby żadna wiadomość nie odbiła się w próżnię.
+ * w serwisie przez webhook `/api/webhooks/resend-inbound`.
+ *
+ * Dopóki domena odbiorcza nie jest skonfigurowana, kierujemy `Reply-To` bezpośrednio
+ * na adres e-mail klienta (`emailKlienta`), żeby kliknięcie „Odpowiedz” w poczcie
+ * firmy połączyło ją z klientem zamiast wpadać na ogólną skrzynkę serwisu.
+ * Dopiero gdy brakuje również adresu klienta, zapasem zostaje `KONTAKT_EMAIL`.
  */
+export function celOdpowiedziNaZapytanie(
+  zapytanieId: string,
+  emailKlienta?: string | null,
+  srodowisko: SrodowiskoOdpowiedzi = process.env,
+): CelOdpowiedziNaZapytanie {
+  const domena = srodowisko.RESEND_INBOUND_DOMENA?.trim();
+  if (domena) {
+    return {
+      replyTo: `zapytanie+${zapytanieId}@${domena}`,
+      przezSerwis: true,
+    };
+  }
+  const bezposredni = emailKlienta?.trim();
+  return {
+    replyTo: bezposredni?.includes("@") ? bezposredni : KONTAKT_EMAIL,
+    przezSerwis: false,
+  };
+}
+
 export function adresOdpowiedziNaZapytanie(
   zapytanieId: string,
   srodowisko: SrodowiskoOdpowiedzi = process.env,
+  emailKlienta?: string | null,
 ): string {
-  const domena = srodowisko.RESEND_INBOUND_DOMENA?.trim();
-  if (!domena) return KONTAKT_EMAIL;
-  return `zapytanie+${zapytanieId}@${domena}`;
+  return celOdpowiedziNaZapytanie(zapytanieId, emailKlienta, srodowisko).replyTo;
 }
 
 /** Wyciąga UUID zapytania z listy adresów `to`/`cc` albo awaryjnie z tematu listu. */

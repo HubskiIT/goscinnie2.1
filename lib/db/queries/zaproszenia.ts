@@ -183,8 +183,8 @@ export async function pobierzFirmyDoZaproszenia(widz: Widz): Promise<Wynik<Firma
   for (const w of wiersze) {
     const odbiorca = odbiorcy.get(w.companyId);
     // `nieprzejetyProfil` fałszywe znaczy, że adres jest kontem właściciela,
-    // a nie skrzynką lokalu. Zaproszenie poszłoby wtedy do nas samych.
-    if (!odbiorca?.nieprzejetyProfil) continue;
+    // a nie skrzynką lokalu. Puste `email` znaczy brak adresu w pozyskaniu.
+    if (!odbiorca?.nieprzejetyProfil || odbiorca.email === null) continue;
 
     dane.push({
       companyId: w.companyId,
@@ -254,7 +254,9 @@ export async function zarezerwujZaproszenie(
     { id: firma.id, wlascicielEmail: firma.wlascicielEmail },
   ]);
   const odbiorca = odbiorcy.get(firma.id);
-  if (!odbiorca?.nieprzejetyProfil) return { ok: false, powod: "brak-adresu" };
+  if (!odbiorca?.nieprzejetyProfil || odbiorca.email === null) {
+    return { ok: false, powod: "brak-adresu" };
+  }
 
   const wyslanych = Number(firma.wyslanych);
   if (wyslanych >= MAKS_ZAPROSZEN_NA_FIRME) return { ok: false, powod: "limit-wyczerpany" };

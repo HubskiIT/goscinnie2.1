@@ -3,19 +3,82 @@ import { describe, expect, it } from "vitest";
 import { KONTAKT_EMAIL } from "@/lib/serwis";
 import {
   adresOdpowiedziNaZapytanie,
+  celOdpowiedziNaZapytanie,
   weryfikujPodpisResend,
   wyciagnijIdZapytania,
   wyczyscOdpowiedzZMaila,
 } from "./odpowiedzi";
+import { noweZapytanieDlaNieprzejetejFirmy } from "./szablony";
 
 const UUID = "11111111-2222-4333-8444-555555555555";
 
 describe("obsługa odpowiedzi mailowych na zapytania", () => {
-  it("tworzy reply-to na subdomenie odbiorczej lub spada do KONTAKT_EMAIL", () => {
+  it("tworzy reply-to na subdomenie odbiorczej, a bez niej kieruje bezpośrednio do klienta", () => {
+    expect(celOdpowiedziNaZapytanie(UUID, "anna@przyklad.pl", {})).toEqual({
+      replyTo: "anna@przyklad.pl",
+      przezSerwis: false,
+    });
+    expect(
+      celOdpowiedziNaZapytanie(UUID, "anna@przyklad.pl", {
+        RESEND_INBOUND_DOMENA: "odpowiedz.goscinnie.pl",
+      }),
+    ).toEqual({
+      replyTo: `zapytanie+${UUID}@odpowiedz.goscinnie.pl`,
+      przezSerwis: true,
+    });
+    expect(adresOdpowiedziNaZapytanie(UUID, {}, "anna@przyklad.pl")).toBe("anna@przyklad.pl");
     expect(adresOdpowiedziNaZapytanie(UUID, {})).toBe(KONTAKT_EMAIL);
     expect(
-      adresOdpowiedziNaZapytanie(UUID, { RESEND_INBOUND_DOMENA: "odpowiedz.goscinnie.pl" }),
+      adresOdpowiedziNaZapytanie(
+        UUID,
+        { RESEND_INBOUND_DOMENA: "odpowiedz.goscinnie.pl" },
+        "anna@przyklad.pl",
+      ),
     ).toBe(`zapytanie+${UUID}@odpowiedz.goscinnie.pl`);
+  });
+
+  it("dopasowuje instrukcję odpowiedzi w mailu do trybu Reply-To i pokazuje e-mail klienta", () => {
+    const bezInbound = noweZapytanieDlaNieprzejetejFirmy({
+      do: "recepcja@lokal.pl",
+      replyTo: "anna@przyklad.pl",
+      zapytanieId: UUID,
+      nazwaFirmy: "Dworek Słoneczny",
+      imieKlienta: "Anna",
+      emailKlienta: "anna@przyklad.pl",
+      telefonKlienta: null,
+      dataWydarzenia: "2027-06-12",
+      liczbaOsob: 80,
+      wiadomosc: "Pytam o wolny termin.",
+      adresWizytowki: "https://goscinnie.pl/f/dworek-sloneczny",
+      adresPrzejecia: "https://goscinnie.pl/f/dworek-sloneczny/przejmij",
+      odpowiedzPrzezSerwis: false,
+    });
+    expect(bezInbound.replyTo).toBe("anna@przyklad.pl");
+    expect(bezInbound.html).toContain("E-mail: <strong>anna@przyklad.pl</strong>");
+    expect(bezInbound.html).toContain("trafi bezpośrednio do klienta na adres");
+    expect(bezInbound.html).not.toContain(
+      "przekażemy Twoją wiadomość bezpośrednio do klienta w serwisie",
+    );
+
+    const zInbound = noweZapytanieDlaNieprzejetejFirmy({
+      do: "recepcja@lokal.pl",
+      replyTo: `zapytanie+${UUID}@odpowiedz.goscinnie.pl`,
+      zapytanieId: UUID,
+      nazwaFirmy: "Dworek Słoneczny",
+      imieKlienta: "Anna",
+      emailKlienta: "anna@przyklad.pl",
+      telefonKlienta: null,
+      dataWydarzenia: "2027-06-12",
+      liczbaOsob: 80,
+      wiadomosc: "Pytam o wolny termin.",
+      adresWizytowki: "https://goscinnie.pl/f/dworek-sloneczny",
+      adresPrzejecia: "https://goscinnie.pl/f/dworek-sloneczny/przejmij",
+      odpowiedzPrzezSerwis: true,
+    });
+    expect(zInbound.html).toContain("E-mail: <strong>anna@przyklad.pl</strong>");
+    expect(zInbound.html).toContain(
+      "przekażemy Twoją wiadomość bezpośrednio do klienta w serwisie",
+    );
   });
 
   it("wyciąga UUID zapytania z adresu odbiorcy albo z tematu", () => {

@@ -15,7 +15,9 @@ interface ZapytanieScreenProps {
   };
   zalogowany: boolean;
   czyUslugodawca?: boolean;
+  przyjmujeZapytania?: boolean;
   wolneTerminy?: readonly string[];
+  domyslneWartosci?: DomyslneWartosciZapytania;
   domyslneZapytanie?: DomyslneWartosciZapytania;
 }
 
@@ -23,6 +25,7 @@ export function ZapytanieScreen({
   firma,
   zalogowany,
   czyUslugodawca = false,
+  przyjmujeZapytania = true,
   wolneTerminy = [],
   domyslneZapytanie,
 }: ZapytanieScreenProps) {
@@ -49,14 +52,38 @@ export function ZapytanieScreen({
         </p>
 
         <div className="border border-[#E2D5CA] rounded-[20px] bg-white p-6 sm:p-9 shadow-xs">
-          <FormularzZapytania
-            firma={{ slug: firma.slug, nazwa: firma.nazwa }}
-            zalogowany={zalogowany}
-            adresPowrotu={`/f/${firma.slug}/zapytanie`}
-            domyslneWartosci={domyslneZapytanie}
-            czyUslugodawca={czyUslugodawca}
-            wolneTerminy={wolneTerminy}
-          />
+          {przyjmujeZapytania ? (
+            <FormularzZapytania
+              firma={{ slug: firma.slug, nazwa: firma.nazwa }}
+              zalogowany={zalogowany}
+              adresPowrotu={`/f/${firma.slug}/zapytanie`}
+              domyslneWartosci={domyslneZapytanie}
+              czyUslugodawca={czyUslugodawca}
+              wolneTerminy={wolneTerminy}
+            />
+          ) : (
+            <div className="flex flex-col gap-4">
+              <p className="m-0 text-[16px] leading-[1.6] text-[#3E3344]">
+                <strong>{firma.nazwa}</strong> nie podaje publicznego adresu e-mail, więc nie
+                przyjmuje wiadomości przez formularz. Skontaktuj się z obiektem telefonicznie na
+                stronie profilu albo wystaw bezpłatne zlecenie dla firm z okolicy.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  href={`/f/${firma.slug}`}
+                  className="inline-flex min-h-[44px] items-center rounded-[12px] bg-[#241C2B] px-6 text-[15px] font-semibold text-white hover:opacity-90"
+                >
+                  Wróć do danych kontaktowych
+                </Link>
+                <Link
+                  href={`/dodaj-zlecenie?miejscowosc=${encodeURIComponent(firma.miasto)}`}
+                  className="inline-flex min-h-[44px] items-center rounded-[12px] bg-[#F0A62E] px-6 text-[15px] font-bold text-[#241C2B] hover:bg-[#e29922]"
+                >
+                  Wystaw zlecenie dla okolicy
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
       </section>
     </div>

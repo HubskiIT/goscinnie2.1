@@ -6,8 +6,16 @@ import type { Wynik } from "@/lib/db/queries/wynik";
 import { companies } from "@/lib/db/schema/katalog";
 import { users } from "@/lib/db/schema/tozsamosc";
 import { inquiries, inquiryMessages } from "@/lib/db/schema/zapytania";
-import { mozeModerowac, upewnijSieZeGalazUprawnienIstnieje, type Widz } from "@/lib/permissions";
+import {
+  mozeModerowac,
+  type PowodOdmowy,
+  upewnijSieZeGalazUprawnienIstnieje,
+  type Widz,
+} from "@/lib/permissions";
 import type { DaneZapytaniaDoFirmy, DaneZapytaniaZbiorczego } from "@/lib/validators/zapytania";
+
+export type OdmowaZapytania = PowodOdmowy | "brak-adresu";
+export type WynikZapytania<T> = { ok: true; dane: T } | { ok: false; powod: OdmowaZapytania };
 
 export type WiadomoscCzatu = {
   id: string;
@@ -42,7 +50,7 @@ export async function utworzZapytanie(
   widz: Widz,
   dane: DaneZapytaniaDoFirmy,
 ): Promise<
-  Wynik<{
+  WynikZapytania<{
     id: string;
     firmaNazwa: string;
     firmaSlug: string;
@@ -78,6 +86,14 @@ export async function utworzZapytanie(
     return { ok: false, powod: "brak-dostepu" };
   }
 
+  const odbiorca = (
+    await rozstrzygnijOdbiorceFirm([{ id: firma.id, wlascicielEmail: firma.wlascicielEmail }])
+  ).get(firma.id);
+
+  if (!odbiorca || odbiorca.email === null) {
+    return { ok: false, powod: "brak-adresu" };
+  }
+
   const wstawione = await db.transaction(async (tx) => {
     const [wiersz] = await tx
       .insert(inquiries)
@@ -90,6 +106,7 @@ export async function utworzZapytanie(
         eventDate: dane.dataWydarzenia,
         guests: dane.liczbaOsob,
         message: dane.wiadomosc,
+        odbiorcaPowiadomienia: odbiorca.email,
       })
       .returning({ id: inquiries.id, utworzono: inquiries.createdAt });
 
@@ -113,18 +130,14 @@ export async function utworzZapytanie(
       .where(and(eq(users.id, widz.userId), isNull(users.phone)));
   }
 
-  const odbiorca = (
-    await rozstrzygnijOdbiorceFirm([{ id: firma.id, wlascicielEmail: firma.wlascicielEmail }])
-  ).get(firma.id);
-
   return {
     ok: true,
     dane: {
       id: wstawione.id,
       firmaNazwa: firma.nazwa,
       firmaSlug: firma.slug,
-      wlascicielEmail: odbiorca?.email ?? firma.wlascicielEmail,
-      nieprzejetyProfil: odbiorca?.nieprzejetyProfil ?? false,
+      wlascicielEmail: odbiorca.email,
+      nieprzejetyProfil: odbiorca.nieprzejetyProfil,
       nadawcaEmail: nadawca.email,
     },
   };
@@ -141,7 +154,7 @@ export type WpisZbiorczy = {
 export async function utworzZapytaniaZbiorcze(
   widz: Widz,
   dane: DaneZapytaniaZbiorczego,
-): Promise<Wynik<{ wyslane: WpisZbiorczy[]; nadawcaEmail: string }>> {
+): Promise<WynikZapytania<{ wyslane: WpisZbiorczy[]; nadawcaEmail: string }>> {
   upewnijSieZeGalazUprawnienIstnieje(widz, "utworzZapytaniaZbiorcze");
   if (widz.rodzaj === "anonim") return { ok: false, powod: "brak-dostepu" };
 
@@ -171,10 +184,21 @@ export async function utworzZapytaniaZbiorcze(
   }
 
   const mapaOdbiorcow = await rozstrzygnijOdbiorceFirm(firmy);
+  const firmyZAdresem = firmy.flatMap((firma) => {
+    const odbiorca = mapaOdbiorcow.get(firma.id);
+    if (!odbiorca || odbiorca.email === null) return [];
+    return [
+      { ...firma, odbiorcaEmail: odbiorca.email, nieprzejetyProfil: odbiorca.nieprzejetyProfil },
+    ];
+  });
+
+  if (firmyZAdresem.length === 0) {
+    return { ok: false, powod: "brak-adresu" };
+  }
 
   const wyslane = await db.transaction(async (tx) => {
     const utworzone: WpisZbiorczy[] = [];
-    for (const firma of firmy) {
+    for (const firma of firmyZAdresem) {
       const [wiersz] = await tx
         .insert(inquiries)
         .values({
@@ -186,6 +210,7 @@ export async function utworzZapytaniaZbiorcze(
           eventDate: dane.dataWydarzenia,
           guests: dane.liczbaOsob,
           message: dane.wiadomosc,
+          odbiorcaPowiadomienia: firma.odbiorcaEmail,
         })
         .returning({ id: inquiries.id, utworzono: inquiries.createdAt });
 
@@ -198,13 +223,12 @@ export async function utworzZapytaniaZbiorcze(
           createdAt: wiersz.utworzono,
         });
 
-        const odbiorca = mapaOdbiorcow.get(firma.id);
         utworzone.push({
           id: wiersz.id,
           firmaNazwa: firma.nazwa,
           firmaSlug: firma.slug,
-          wlascicielEmail: odbiorca?.email ?? firma.wlascicielEmail,
-          nieprzejetyProfil: odbiorca?.nieprzejetyProfil ?? false,
+          wlascicielEmail: firma.odbiorcaEmail,
+          nieprzejetyProfil: firma.nieprzejetyProfil,
         });
       }
     }
@@ -219,6 +243,56 @@ export async function utworzZapytaniaZbiorcze(
   }
 
   return { ok: true, dane: { wyslane, nadawcaEmail: nadawca.email } };
+}
+
+export type WynikWysylkiPowiadomienia =
+  | { ok: true; odbiorca: string }
+  | { ok: false; odbiorca: string; blad: string };
+
+/**
+ * Zapisuje wynik wysyłki powiadomienia e-mail do firmy dla danego zapytania.
+ * Pozwala wyłapać odrzucone wysyłki Resend i automatycznie je ponowić.
+ */
+export async function zapiszWynikPowiadomieniaFirmy(
+  widz: Widz,
+  zapytanieId: string,
+  wynik: WynikWysylkiPowiadomienia,
+): Promise<Wynik<boolean>> {
+  upewnijSieZeGalazUprawnienIstnieje(widz, "zapiszWynikPowiadomieniaFirmy");
+  if (widz.rodzaj === "anonim") return { ok: false, powod: "brak-dostepu" };
+
+  const [wiersz] = await db
+    .select({ id: inquiries.id, senderUserId: inquiries.senderUserId })
+    .from(inquiries)
+    .where(eq(inquiries.id, zapytanieId))
+    .limit(1);
+
+  if (!wiersz) return { ok: false, powod: "brak-dostepu" };
+  if (wiersz.senderUserId !== widz.userId && !mozeModerowac(widz).wolno) {
+    return { ok: false, powod: "brak-dostepu" };
+  }
+
+  const teraz = new Date();
+  await db
+    .update(inquiries)
+    .set(
+      wynik.ok
+        ? {
+            odbiorcaPowiadomienia: wynik.odbiorca,
+            powiadomionoFirmeO: teraz,
+            bladPowiadomienia: null,
+            updatedAt: teraz,
+          }
+        : {
+            odbiorcaPowiadomienia: wynik.odbiorca,
+            powiadomionoFirmeO: null,
+            bladPowiadomienia: wynik.blad.slice(0, 1000) || "Nieznany błąd wysyłki.",
+            updatedAt: teraz,
+          },
+    )
+    .where(eq(inquiries.id, zapytanieId));
+
+  return { ok: true, dane: true };
 }
 
 type SurowyWierszZapytania = Omit<WiadomoscWIdoku, "wiadomosciCzatu">;
@@ -346,7 +420,7 @@ export async function wyslijWiadomoscCzatu(
     wiadomoscId: string;
     utworzono: Date;
     odFirmy: boolean;
-    odbiorcaEmail: string;
+    odbiorcaEmail: string | null;
     nieprzejetyProfil: boolean;
     nadawcaNazwa: string;
     firmaNazwa: string;
@@ -455,9 +529,7 @@ export async function wyslijWiadomoscCzatu(
       wiadomoscId: zapisana.id,
       utworzono: zapisana.utworzono,
       odFirmy,
-      odbiorcaEmail: odFirmy
-        ? wiersz.nadawcaEmail
-        : (odbiorcaFirmy?.email ?? wiersz.wlascicielEmail),
+      odbiorcaEmail: odFirmy ? wiersz.nadawcaEmail : (odbiorcaFirmy?.email ?? null),
       nieprzejetyProfil: odFirmy ? false : (odbiorcaFirmy?.nieprzejetyProfil ?? false),
       nadawcaNazwa: odFirmy ? wiersz.firmaNazwa : wiersz.nadawcaImie,
       firmaNazwa: wiersz.firmaNazwa,
