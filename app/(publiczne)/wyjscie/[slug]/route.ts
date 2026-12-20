@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { czyPobranieZGory, czyRobot } from "@/lib/boty";
 import { pobierzAdresPrzejscia, zapiszPrzejscie } from "@/lib/db/queries/przejscia";
 import { firma as trasaFirmy } from "@/lib/trasy";
 import { parametryPrzejsciaSchemat } from "@/lib/validators/przejscia";
@@ -56,15 +57,25 @@ export async function GET(zadanie: NextRequest, { params }: { params: Promise<{ 
    * zawiedzie. Licznik jest nasz, a przejście jest jego: nieudany zapis
    * nie ma prawa zostawić kogoś na stronie błędu zamiast u celu.
    */
+  /*
+   * Licznik jest dla ludzi. Robot, który tu trafił mimo `Disallow: /wyjscie/`
+   * i `rel="nofollow"`, dostaje przekierowanie jak każdy, ale nie podbija
+   * liczby, na której ma stanąć rozmowa z lokalem. To samo dotyczy pobrania
+   * z góry przez przeglądarkę: nikt wtedy niczego nie kliknął.
+   */
+  const czlowiek =
+    !czyRobot(zadanie.headers.get("user-agent")) && !czyPobranieZGory(zadanie.headers);
+
   try {
-    await zapiszPrzejscie(
-      { rodzaj: "anonim" },
-      {
-        companyId: przejscie.companyId,
-        eventId: przejscie.eventId,
-        cel: wejscie.data.cel,
-      },
-    );
+    if (czlowiek)
+      await zapiszPrzejscie(
+        { rodzaj: "anonim" },
+        {
+          companyId: przejscie.companyId,
+          eventId: przejscie.eventId,
+          cel: wejscie.data.cel,
+        },
+      );
   } catch (blad) {
     console.error("Nie udało się zapisać przejścia", blad);
   }
@@ -77,6 +88,11 @@ export async function GET(zadanie: NextRequest, { params }: { params: Promise<{ 
    */
   return NextResponse.redirect(przejscie.adres, {
     status: 302,
-    headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer-when-downgrade" },
+    headers: {
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer-when-downgrade",
+      // Trzecia bariera przed liczeniem robotów: ten adres nie jest treścią.
+      "X-Robots-Tag": "noindex, nofollow",
+    },
   });
 }

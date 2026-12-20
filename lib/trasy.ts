@@ -62,6 +62,8 @@ export function bezpiecznyPowrot(wartosc: unknown): string | null {
 
 export const firma = (slug: string) => `/f/${slug}`;
 export const zapytanieDoFirmy = (slug: string) => `/f/${slug}/zapytanie`;
+/** Odbiór profilu przez lokal. Adres z zaproszeń, poza mapą strony i poza indeksem. */
+export const przejecieProfilu = (slug: string) => `/f/${slug}/przejmij`;
 
 /**
  * Przejście z profilu dalej: na stronę lokalu, w telefon, w trasę dojazdu.

@@ -38,6 +38,7 @@ import {
   przypomnienieOOfertachDlaKlienta,
   przypomnienieOZapytaniuDlaFirmy,
 } from "@/lib/poczta/szablony";
+import { przejecieProfilu as trasaPrzejecia } from "@/lib/trasy";
 
 const WIDZ_CRON: Widz = {
   rodzaj: "moderator",
@@ -108,7 +109,7 @@ export async function GET(zadanie: Request): Promise<NextResponse> {
                 liczbaOsob: zap.liczbaOsob,
                 wiadomosc: zap.wiadomosc,
                 adresWizytowki: `${baza}/f/${zap.firmaSlug}`,
-                adresPrzejecia: `${baza}/f/${zap.firmaSlug}#przejmij`,
+                adresPrzejecia: `${baza}${trasaPrzejecia(zap.firmaSlug)}`,
               })
             : przypomnienieOZapytaniuDlaFirmy({
                 do: zap.wlascicielEmail,

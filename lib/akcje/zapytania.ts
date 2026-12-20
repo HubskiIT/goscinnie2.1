@@ -22,7 +22,7 @@ import {
   odpowiedzNaZapytanieDlaKlienta,
   potwierdzenieZapytaniaDlaKlienta,
 } from "@/lib/poczta/szablony";
-import { bezpiecznyPowrot, TRASY } from "@/lib/trasy";
+import { bezpiecznyPowrot, TRASY, przejecieProfilu as trasaPrzejecia } from "@/lib/trasy";
 import {
   daneOdpowiedziNaZapytanie,
   daneWiadomosciCzatu,
@@ -56,7 +56,7 @@ function zbudujEmailZapytaniaDoFirmy(dane: {
       liczbaOsob: dane.liczbaOsob,
       wiadomosc: dane.wiadomosc,
       adresWizytowki: `${dane.baza}/f/${dane.firmaSlug}`,
-      adresPrzejecia: `${dane.baza}/f/${dane.firmaSlug}#przejmij`,
+      adresPrzejecia: `${dane.baza}${trasaPrzejecia(dane.firmaSlug)}`,
     });
   }
 
