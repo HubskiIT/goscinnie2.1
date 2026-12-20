@@ -1,5 +1,8 @@
 /**
- * GET /api/cron/opiekun-klienta — cykliczny opiekun klienta uruchamiany przez Vercel Cron.
+ * GET /api/cron/opiekun-klienta, czyli cykliczny opiekun klienta.
+ *
+ * Woła go raz dziennie usługa `goscinnie-cron` na Railwayu, obok usługi
+ * `goscinnie`, która serwuje stronę. Patrz decyzja 012.
  *
  * Co robi automatycznie:
  *   1. Wygasza przeterminowane zlecenia (`open` -> `expired`).
@@ -52,16 +55,35 @@ function rownySekret(a: string, b: string): boolean {
   return timingSafeEqual(bufA, bufB);
 }
 
-async function czyAutoryzowaneWywolanie(zadanie: Request): Promise<boolean> {
-  const sekret = process.env.CRON_SECRET?.trim();
-  const naglowekAuth = zadanie.headers.get("authorization") ?? "";
+/**
+ * Czy nagłówek `Authorization` niesie poprawny sekret crona.
+ *
+ * WCZEŚNIEJ BYŁA TU FURTKA PO NAGŁÓWKU `User-Agent`. Przy pustym
+ * `CRON_SECRET` przepuszczała każde żądanie zaczynające się od
+ * `vercel-cron/`, bo na Vercelu tego nagłówka nie da się podrobić z zewnątrz.
+ * Na Railwayu, czyli tam, gdzie ten serwis stoi, nagłówek jest zwykłym
+ * tekstem i ustawi go dowolny człowiek z curlem. Furtka otwierała więc
+ * wysyłkę maili do klientów i do lokali każdemu, kto zna adres endpointu.
+ *
+ * Zostaje jedna droga maszynowa: wspólny sekret. Brak sekretu po stronie
+ * serwera nie przepuszcza niczego, tylko głośno odmawia, bo cicha zgoda
+ * przy brakującej konfiguracji jest dokładnie tym, co ta zmiana usuwa.
+ */
+export function czyPoprawnySekretCrona(
+  naglowekAuth: string | null,
+  sekret: string | undefined,
+): boolean {
+  const oczekiwany = sekret?.trim();
+  if (!oczekiwany) return false;
+  return rownySekret(naglowekAuth ?? "", `Bearer ${oczekiwany}`);
+}
 
-  if (sekret) {
-    if (rownySekret(naglowekAuth, `Bearer ${sekret}`)) return true;
-  } else if ((zadanie.headers.get("user-agent") ?? "").startsWith("vercel-cron/")) {
+async function czyAutoryzowaneWywolanie(zadanie: Request): Promise<boolean> {
+  if (czyPoprawnySekretCrona(zadanie.headers.get("authorization"), process.env.CRON_SECRET)) {
     return true;
   }
 
+  // Ręczne uruchomienie z panelu moderacji zostaje: człowiek z sesją moderatora.
   const widz = await widzZZadania(zadanie.headers);
   return mozeModerowac(widz).wolno;
 }

@@ -129,7 +129,7 @@ async function main(): Promise<void> {
         "Brak RESEND_API_KEY.",
         "",
         "Lokalnie:   dopisz go do .env, klucz znajdziesz w panelu Resend.",
-        "Produkcja:  vercel env pull albo sprawdź zmienne projektu w panelu Vercela.",
+        "Produkcja:  sprawdź zmienne usługi w panelu Railwaya.",
       ].join("\n"),
     );
     process.exit(1);
