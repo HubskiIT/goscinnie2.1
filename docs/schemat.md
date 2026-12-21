@@ -504,6 +504,11 @@ Ile razy ktoś przeszedł z profilu w Gościnnie dalej: na stronę lokalu
 Kolumny: `company_id`, `event_id` (puste znaczy „z profilu lokalu”), `cel`,
 `dzien`, `ile`.
 
+Od migracji 0036 liczy też odsłonięcia kontaktu: `pokaz_telefon`
+i `pokaz_email`. **Tylko te dwa cele wolno pokazywać firmom jako dowód
+zainteresowania.** Pozostałe rosną przez odnośniki `/wyjscie/...`, po których
+chodzą też roboty podające się za przeglądarkę.
+
 **Po co to jest.** Przy przejściu na model abonamentowy argument brzmi
 „w listopadzie przysłaliśmy wam 47 osób na stronę i 6 zapytań”. Tych liczb nie
 da się policzyć wstecz, więc licznik musi ruszyć wcześniej niż cennik.

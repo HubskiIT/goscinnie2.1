@@ -11,7 +11,7 @@ import { db } from "@/lib/db";
 import { events } from "@/lib/db/schema/imprezy";
 import { companies, companyMembers } from "@/lib/db/schema/katalog";
 import { pozyskania } from "@/lib/db/schema/pozyskania";
-import { type CelPrzejscia, przejscia } from "@/lib/db/schema/przejscia";
+import { type CelPrzejscia, type CelWyjscia, przejscia } from "@/lib/db/schema/przejscia";
 import { upewnijSieZeGalazUprawnienIstnieje, type Widz } from "@/lib/permissions";
 
 /**
@@ -30,7 +30,7 @@ import { upewnijSieZeGalazUprawnienIstnieje, type Widz } from "@/lib/permissions
 export async function pobierzAdresPrzejscia(
   widz: Widz,
   slug: string,
-  cel: CelPrzejscia,
+  cel: CelWyjscia,
   imprezaSlug: string | null = null,
 ): Promise<{ companyId: string; eventId: string | null; adres: string } | null> {
   upewnijSieZeGalazUprawnienIstnieje(widz, "pobierzAdresPrzejscia");
@@ -74,7 +74,7 @@ async function idImprezyLokalu(companyId: string, slug: string): Promise<string 
 }
 
 function adresCelu(
-  cel: CelPrzejscia,
+  cel: CelWyjscia,
   dane: { www: string | null; telefon: string | null; adres: string | null },
 ): string | null {
   if (cel === "telefon") {

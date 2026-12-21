@@ -139,7 +139,6 @@ export default async function Strona({ params, searchParams }: Props) {
           }
         : {}),
       ...(czyLokal && f.pojemnoscMax !== null ? { maximumAttendeeCapacity: f.pojemnoscMax } : {}),
-      ...(f.kontakt?.telefon ? { telephone: f.kontakt.telefon } : {}),
       ...(f.kontakt?.www ? { sameAs: [f.kontakt.www] } : {}),
       ...(f.cenaOd !== null
         ? {

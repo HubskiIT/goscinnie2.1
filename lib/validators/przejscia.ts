@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CELE_PRZEJSCIA } from "@/lib/db/schema/przejscia";
+import { CELE_WYJSCIA, DANE_KONTAKTOWE } from "@/lib/db/schema/przejscia";
 
 /**
  * Wejście do `/wyjscie/[slug]`.
@@ -11,7 +11,7 @@ import { CELE_PRZEJSCIA } from "@/lib/db/schema/przejscia";
  * i **czyjej** imprezy dotyczy przejście.
  */
 export const parametryPrzejsciaSchemat = z.object({
-  cel: z.enum(CELE_PRZEJSCIA).default("strona"),
+  cel: z.enum(CELE_WYJSCIA).default("strona"),
   /** Slug imprezy, gdy przejście wyszło z jej karty. */
   impreza: z
     .string()
@@ -20,6 +20,12 @@ export const parametryPrzejsciaSchemat = z.object({
     .max(200)
     .optional()
     .transform((v) => v ?? null),
+});
+
+/** Naciśnięcie „Pokaż numer” albo „Pokaż e-mail” na profilu. */
+export const daneOdsloniecia = z.object({
+  slug: z.string().trim().min(1).max(200),
+  dana: z.enum(DANE_KONTAKTOWE),
 });
 
 export type ParametryPrzejscia = z.infer<typeof parametryPrzejsciaSchemat>;

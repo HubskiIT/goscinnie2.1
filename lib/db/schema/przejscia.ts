@@ -4,10 +4,33 @@ import { events } from "./imprezy";
 import { companies } from "./katalog";
 
 /**
- * Dokąd prowadziło przejście. Słownik, nie swobodny tekst: zestaw jest
- * zamknięty i pilnuje go CHECK z migracji 0024.
+ * Cele odnośnika `/wyjscie/[slug]`. Tylko te cztery wolno podać w adresie.
+ *
+ * Odsłonięć kontaktu tu nie ma i nie może być: robot, który wszedłby pod
+ * `/wyjscie/...?cel=pokaz_telefon`, zepsułby licznik trafiający do firm.
  */
-export const CELE_PRZEJSCIA = ["strona", "telefon", "mapa", "impreza"] as const;
+export const CELE_WYJSCIA = ["strona", "telefon", "mapa", "impreza"] as const;
+export type CelWyjscia = (typeof CELE_WYJSCIA)[number];
+
+/** Dane, które klient odsłania na profilu przyciskiem. */
+export const DANE_KONTAKTOWE = ["telefon", "email"] as const;
+export type DanaKontaktowa = (typeof DANE_KONTAKTOWE)[number];
+
+/** Pod jakim celem liczymy odsłonięcie każdej z nich. Uzasadnienie w migracji 0036. */
+export const CEL_ODSLONIECIA = {
+  telefon: "pokaz_telefon",
+  email: "pokaz_email",
+} as const satisfies Record<DanaKontaktowa, string>;
+
+/**
+ * Wszystko, co liczymy. Słownik, nie swobodny tekst: zestaw jest zamknięty
+ * i pilnuje go CHECK z migracji 0026, rozszerzony w 0036.
+ */
+export const CELE_PRZEJSCIA = [
+  ...CELE_WYJSCIA,
+  CEL_ODSLONIECIA.telefon,
+  CEL_ODSLONIECIA.email,
+] as const;
 export type CelPrzejscia = (typeof CELE_PRZEJSCIA)[number];
 
 /**

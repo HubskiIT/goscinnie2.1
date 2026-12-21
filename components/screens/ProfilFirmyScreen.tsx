@@ -6,6 +6,7 @@ import {
 import { JedzenieLokalu } from "@/components/JedzenieLokalu";
 import { PasekAkcjiLokalu, PrzyciskKrotkiejListy } from "@/components/PasekAkcjiLokalu";
 import { PodgladZdjec, ZdjecieDoPowiekszenia } from "@/components/PodgladZdjec";
+import { PokazKontakt } from "@/components/PokazKontakt";
 import { SaleLokalu } from "@/components/SaleLokalu";
 import { UdostepnijPrzycisk } from "@/components/UdostepnijPrzycisk";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
@@ -381,14 +382,13 @@ export function ProfilFirmyScreen({
                   Ten wpis nie ma publicznego adresu e-mail, więc rezerwacje przyjmuje bezpośrednio
                   telefonicznie. Możesz też zebrać oferty od innych obiektów z okolicy.
                 </p>
-                {firma.kontakt?.telefon ? (
-                  <a
-                    href={wyjscie(firma.slug, "telefon")}
-                    rel="nofollow"
-                    className="flex min-h-[44px] items-center justify-center rounded-[12px] bg-[#F0A62E] px-5 text-[15px] font-bold text-[#241C2B] hover:bg-[#e29922] transition-colors"
-                  >
-                    Zadzwoń: {firma.kontakt.telefon}
-                  </a>
+                {firma.kontakt?.maTelefon ? (
+                  <PokazKontakt
+                    slug={firma.slug}
+                    dana="telefon"
+                    nazwaFirmy={firma.nazwa}
+                    wyrozniony
+                  />
                 ) : null}
                 <Link
                   href={`/dodaj-zlecenie?miejscowosc=${encodeURIComponent(firma.miejscowosc.nazwa)}`}
@@ -434,6 +434,7 @@ export function ProfilFirmyScreen({
             <PanelKontaktu
               kontakt={firma.kontakt}
               slug={firma.slug}
+              nazwaFirmy={firma.nazwa}
               czyLokal={Boolean(rodzajLokalu)}
             />
           ) : null}
@@ -477,10 +478,12 @@ function domenaStrony(adres: string): string | null {
 function PanelKontaktu({
   kontakt,
   slug,
+  nazwaFirmy,
   czyLokal,
 }: {
   kontakt: KontaktFirmy;
   slug: string;
+  nazwaFirmy: string;
   czyLokal: boolean;
 }) {
   const zeStronyLokalu =
@@ -505,19 +508,23 @@ function PanelKontaktu({
             </dd>
           </div>
         ) : null}
-        {kontakt.telefon ? (
+        {kontakt.maTelefon ? (
           <div>
             <dt className="text-[13px] font-bold uppercase tracking-wider text-[#6A5C70]">
               Telefon
             </dt>
-            <dd className="m-0 mt-0.5 text-[15px]">
-              <a
-                href={wyjscie(slug, "telefon")}
-                rel="nofollow"
-                className="text-[#241C2B] font-semibold underline decoration-[#E2D5CA] underline-offset-4 hover:decoration-[#241C2B]"
-              >
-                {kontakt.telefon}
-              </a>
+            <dd className="m-0 mt-1.5">
+              <PokazKontakt slug={slug} dana="telefon" nazwaFirmy={nazwaFirmy} />
+            </dd>
+          </div>
+        ) : null}
+        {kontakt.maEmail ? (
+          <div>
+            <dt className="text-[13px] font-bold uppercase tracking-wider text-[#6A5C70]">
+              E-mail
+            </dt>
+            <dd className="m-0 mt-1.5">
+              <PokazKontakt slug={slug} dana="email" nazwaFirmy={nazwaFirmy} />
             </dd>
           </div>
         ) : null}

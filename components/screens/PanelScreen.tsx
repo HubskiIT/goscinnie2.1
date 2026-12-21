@@ -226,6 +226,8 @@ const NAZWA_CELU: Record<string, string> = {
   telefon: "kliknięć w numer telefonu",
   mapa: "sprawdzeń dojazdu",
   impreza: "przejść z zapowiedzi imprezy",
+  pokaz_telefon: "odsłonięć numeru telefonu",
+  pokaz_email: "odsłonięć adresu e-mail",
 };
 
 /**

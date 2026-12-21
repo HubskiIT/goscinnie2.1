@@ -71,11 +71,7 @@ export const przejecieProfilu = (slug: string) => `/f/${slug}/przejmij`;
  * Prowadzi przez nasz adres, a nie wprost do lokalu, żeby dało się policzyć,
  * ile ruchu mu przysyłamy. Uzasadnienie stoi w app/(publiczne)/wyjscie.
  */
-export const wyjscie = (
-  slug: string,
-  cel: "strona" | "telefon" | "mapa" | "impreza",
-  imprezaSlug?: string,
-) => {
+export const wyjscie = (slug: string, cel: "strona" | "mapa" | "impreza", imprezaSlug?: string) => {
   const parametry = new URLSearchParams({ cel });
   if (imprezaSlug) parametry.set("impreza", imprezaSlug);
   return `/wyjscie/${slug}?${parametry.toString()}`;

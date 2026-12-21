@@ -46,12 +46,16 @@ describe("profil publiczny", () => {
      * a „nie ma wezwania” i „nie ma niczego” to dwie różne rzeczy.
      */
     expect(ekran).toContain("Kontakt");
-    expect(ekran).toContain('wyjscie(slug, "telefon")');
+    expect(ekran).toContain('dana="telefon"');
+    expect(ekran).toContain('dana="email"');
   });
 
   it("odnośniki kontaktowe mają nofollow, żeby nie prowadzić robotów do licznika", () => {
-    const telefon = ekran.slice(ekran.indexOf('wyjscie(slug, "telefon")'));
-    expect(telefon.slice(0, 200)).toContain('rel="nofollow"');
+    // Początek szukamy jawnie: `slice(-1)` przy braku dopasowania dałby pusty
+    // tekst i test mówiłby o nofollow, choć zniknął cały odnośnik.
+    const poczatek = ekran.indexOf('wyjscie(slug, "mapa")');
+    expect(poczatek).toBeGreaterThan(-1);
+    expect(ekran.slice(poczatek, poczatek + 200)).toMatch(/rel="[^"]*nofollow/);
   });
 });
 
