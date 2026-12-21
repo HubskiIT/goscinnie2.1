@@ -32,19 +32,28 @@ export function domena(adres: string): string {
 
 /** To, co import dokleja za opisem z ogłoszenia: kontakt i źródło. */
 function dopisek(p: DanePozyskaniaDoOpisu): string {
+  const zrodlo = domena(p.zrodloUrl);
+  const zeStronyFirmy = p.www !== null && domena(p.www) === zrodlo;
+  return zlozDopisek(
+    p,
+    zeStronyFirmy
+      ? `Informacje na podstawie oficjalnej strony firmy (${zrodlo}).`
+      : dopisekOgloszenia(p),
+  );
+}
+
+function dopisekOgloszenia(p: DanePozyskaniaDoOpisu): string {
+  return `Informacje na podstawie ogłoszenia w serwisie ${domena(p.zrodloUrl)}.`;
+}
+
+function zlozDopisek(p: DanePozyskaniaDoOpisu, oZrodle: string): string {
   const kontakt = [
     p.adres ? `Adres: ${p.adres}` : null,
     p.telefon ? `Telefon: ${p.telefon}` : null,
     p.www ? `Strona: ${p.www}` : null,
   ].filter((w): w is string => w !== null);
 
-  const zrodlo = domena(p.zrodloUrl);
-  const zeStronyFirmy = p.www !== null && domena(p.www) === zrodlo;
-  const dopisekZrodla = zeStronyFirmy
-    ? `Informacje na podstawie oficjalnej strony firmy (${zrodlo}).`
-    : `Informacje na podstawie ogłoszenia w serwisie ${zrodlo}.`;
-
-  return [kontakt.length > 0 ? kontakt.join("\n") : null, dopisekZrodla]
+  return [kontakt.length > 0 ? kontakt.join("\n") : null, oZrodle]
     .filter((w): w is string => w !== null)
     .join("\n\n");
 }
@@ -66,10 +75,17 @@ export function opisDoKatalogu(p: DanePozyskaniaDoOpisu): string {
  * Ucina wyłącznie dokładnie ten dopisek, który dokleił import. Gdy firma
  * przejęła profil i poprawiła opis, dopisek się nie zgadza i opis wraca
  * bez zmian. Lepiej pokazać kontakt dwa razy niż uciąć zdanie właściciela.
+ *
+ * Dopisek o źródle ma dwie wersje. Zanim powstała ta o oficjalnej stronie,
+ * import pisał „ogłoszenie w serwisie” zawsze, i tak leży w bazie 189 opisów.
+ * Bez drugiej próby numer telefonu stał w nich otwartym tekstem.
  */
 export function opisBezDopisku(opis: string, p: DanePozyskaniaDoOpisu): string {
-  const koncowka = dopisek(p);
-  if (opis === koncowka) return "";
-  if (!opis.endsWith(`\n\n${koncowka}`)) return opis;
-  return opis.slice(0, opis.length - koncowka.length).trimEnd();
+  for (const koncowka of [dopisek(p), zlozDopisek(p, dopisekOgloszenia(p))]) {
+    if (opis === koncowka) return "";
+    if (opis.endsWith(`\n\n${koncowka}`)) {
+      return opis.slice(0, opis.length - koncowka.length).trimEnd();
+    }
+  }
+  return opis;
 }

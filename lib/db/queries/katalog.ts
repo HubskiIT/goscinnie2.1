@@ -28,6 +28,7 @@ import { cities } from "@/lib/db/schema/geografia";
 import { categories, companies, companyCategories, companyMembers } from "@/lib/db/schema/katalog";
 import { moderationSubmissions } from "@/lib/db/schema/moderacja";
 import { pozyskania } from "@/lib/db/schema/pozyskania";
+import type { DanaKontaktowa } from "@/lib/db/schema/przejscia";
 import { serviceDetails, serviceIncludedItems, venueDetails } from "@/lib/db/schema/szczegoly";
 import { upewnijSieZeGalazUprawnienIstnieje, type Widz } from "@/lib/permissions";
 import { domena, opisBezDopisku } from "@/lib/pozyskania/opis";
@@ -68,7 +69,7 @@ export type FirmaWKatalogu = {
   galeria: string[];
   /**
    * Kontakt do pokazania obok opisu. Wypełnia go, tak jak galerię, tylko
-   * `pobierzFirmeKatalogu`. `null`, gdy nie ma żadnej z trzech danych.
+   * `pobierzFirmeKatalogu`. `null`, gdy nie ma żadnej danej.
    */
   kontakt: KontaktFirmy | null;
   /**
@@ -160,8 +161,15 @@ export type NajblizszaImpreza = {
 
 export type KontaktFirmy = {
   adres: string | null;
-  telefon: string | null;
   www: string | null;
+  /**
+   * Czy jest co odsłonić. Samego numeru i e-maila tu nie ma celowo: wszystko,
+   * co jest w tym obiekcie, trafia do kodu strony, a licznik odsłonięć ma sens
+   * tylko wtedy, gdy bez naciśnięcia przycisku nie da się ich zobaczyć.
+   * Wartość oddaje `pobierzDanaKontaktowa`.
+   */
+  maTelefon: boolean;
+  maEmail: boolean;
   /**
    * Skąd pochodzą dane, gdy firma powstała z ogłoszenia: domena serwisu.
    * `null` przy firmie, która dodała się sama.
@@ -665,6 +673,7 @@ export async function pobierzFirmeKatalogu(
       opisFirmy: pozyskania.opisFirmy,
       adres: pozyskania.adres,
       telefon: pozyskania.telefon,
+      email: pozyskania.email,
       www: pozyskania.www,
       zrodloUrl: pozyskania.zrodloUrl,
     })
@@ -676,11 +685,12 @@ export async function pobierzFirmeKatalogu(
   if (!zrodlo) return doFirmy(wiersz, galeria, null, sale, pakietyMenu);
 
   const kontakt: KontaktFirmy | null =
-    zrodlo.adres || zrodlo.telefon || zrodlo.www
+    zrodlo.adres || zrodlo.telefon || zrodlo.email || zrodlo.www
       ? {
           adres: zrodlo.adres,
-          telefon: zrodlo.telefon,
           www: zrodlo.www,
+          maTelefon: Boolean(zrodlo.telefon?.trim()),
+          maEmail: Boolean(zrodlo.email?.trim()),
           zrodlo: domena(zrodlo.zrodloUrl),
         }
       : null;
@@ -690,6 +700,36 @@ export async function pobierzFirmeKatalogu(
     // Kontakt stoi w bocznym panelu, więc z opisu znika jego kopia.
     opis: opisBezDopisku(wiersz.opis, zrodlo),
   };
+}
+
+/**
+ * Numer telefonu albo e-mail firmy, w odpowiedzi na naciśnięcie przycisku.
+ *
+ * Ten sam warunek widoczności i to samo pozyskanie co w `pobierzFirmeKatalogu`,
+ * żeby przycisk nie obiecywał czegoś, czego to zapytanie nie odda. `null`, gdy
+ * firmy nie ma w katalogu albo nie podała tej danej.
+ */
+export async function pobierzDanaKontaktowa(
+  widz: Widz,
+  slug: string,
+  dana: DanaKontaktowa,
+): Promise<{ companyId: string; wartosc: string } | null> {
+  upewnijSieZeGalazUprawnienIstnieje(widz, "pobierzDanaKontaktowa");
+
+  const [wiersz] = await db
+    .select({
+      companyId: companies.id,
+      telefon: pozyskania.telefon,
+      email: pozyskania.email,
+    })
+    .from(companies)
+    .innerJoin(pozyskania, eq(pozyskania.companyId, companies.id))
+    .where(and(jestWKatalogu(), eq(companies.slug, slug), isNotNull(pozyskania.opublikowanoO)))
+    .orderBy(desc(pozyskania.opublikowanoO))
+    .limit(1);
+
+  const wartosc = wiersz?.[dana]?.trim();
+  return wiersz && wartosc ? { companyId: wiersz.companyId, wartosc } : null;
 }
 
 export type MojaFirma = {

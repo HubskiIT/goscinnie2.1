@@ -58,4 +58,14 @@ describe("opis z pozyskania", () => {
     expect(wynik).toContain("Informacje na podstawie oficjalnej strony firmy (artlove.pl).");
     expect(opisBezDopisku(wynik, firma)).toBe(firma.opisFirmy);
   });
+
+  it("ucina też starszą wersję dopisku, która leży w bazie przy oficjalnych stronach", () => {
+    const firma = { ...PONTI, zrodloUrl: "https://ponti.restaurant/oferta" };
+    const stary = [
+      firma.opisFirmy,
+      `Adres: ${firma.adres}\nTelefon: ${firma.telefon}\nStrona: ${firma.www}`,
+      "Informacje na podstawie ogłoszenia w serwisie ponti.restaurant.",
+    ].join("\n\n");
+    expect(opisBezDopisku(stary, firma)).toBe(firma.opisFirmy);
+  });
 });
