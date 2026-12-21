@@ -10,7 +10,7 @@ import { PokazKontakt } from "@/components/PokazKontakt";
 import { SaleLokalu } from "@/components/SaleLokalu";
 import { UdostepnijPrzycisk } from "@/components/UdostepnijPrzycisk";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
-import { dataDluga, dzienTygodnia, zlote } from "@/content/format";
+import { dataDluga, dzienMiesiaca, dzienTygodnia, miesiacSkrot, zlote } from "@/content/format";
 import { pobierzKategorie_ } from "@/content/kategorie";
 import { pobierzOkazje_ } from "@/content/okazje";
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
@@ -18,8 +18,6 @@ import type { ImprezaPubliczna } from "@/lib/db/queries/imprezy";
 import type { FirmaWKatalogu, KontaktFirmy } from "@/lib/db/queries/katalog";
 import type { GrupaOdpowiedzi } from "@/lib/szczegoly-profil";
 import { wyjscie } from "@/lib/trasy";
-
-const MIESIAC = new Intl.DateTimeFormat("pl-PL", { month: "short" });
 
 interface ProfilFirmyScreenProps {
   /**
@@ -262,10 +260,10 @@ export function ProfilFirmyScreen({
                       >
                         <span className="shrink-0 w-[56px] bg-[#F2E9E2] rounded-[10px] py-2 text-center">
                           <span className="block font-fraunces text-[22px] font-medium leading-none">
-                            {new Date(impreza.data).getDate()}
+                            {dzienMiesiaca(impreza.data)}
                           </span>
                           <span className="block text-[11px] font-bold tracking-wider uppercase text-[#6A5C70] mt-0.5">
-                            {MIESIAC.format(new Date(impreza.data))}
+                            {miesiacSkrot(impreza.data)}
                           </span>
                         </span>
                         <span className="grow min-w-0">

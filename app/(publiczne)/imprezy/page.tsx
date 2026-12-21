@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { ImprezyScreen, type PozycjaZapowiedzi } from "@/components/screens/ImprezyScreen";
-import { CENA_U_ORGANIZATORA, dzienTygodnia, WSTEP_WOLNY, zlote } from "@/content/format";
+import {
+  CENA_U_ORGANIZATORA,
+  dzienMiesiaca,
+  dzienTygodnia,
+  miesiacSkrot,
+  WSTEP_WOLNY,
+  zlote,
+} from "@/content/format";
 import { type Impreza, pobierzLokal } from "@/content/ogloszenia";
 import { pobierzPubliczneImprezy, pobierzPubliczneImprezyWg } from "@/lib/cache-katalog";
 import { type ImprezaPubliczna, pobierzImprezy } from "@/lib/db/queries/imprezy";
@@ -22,8 +29,6 @@ interface Props {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const MIESIAC = new Intl.DateTimeFormat("pl-PL", { month: "short" });
-
 /**
  * Cena biletu na napis. Brak ceny i zero to jedno: wstęp wolny. Wyjątek to
  * impreza z importu, której ogłoszenie ceny nie podało: tam ceny nie znamy.
@@ -38,11 +43,10 @@ function godziny(od: string, doGodziny: string | null): string {
 }
 
 function zBazy(impreza: ImprezaPubliczna): PozycjaZapowiedzi {
-  const data = new Date(impreza.data);
   return {
     slug: impreza.slug,
-    day: String(data.getDate()),
-    month: MIESIAC.format(data),
+    day: dzienMiesiaca(impreza.data),
+    month: miesiacSkrot(impreza.data),
     title: impreza.nazwa,
     place: `${impreza.lokal.nazwa}, ${impreza.lokal.miejscowosc}`,
     time: `${dzienTygodnia(impreza.data)}, ${godziny(impreza.godzinaOd, impreza.godzinaDo)}`,
@@ -55,12 +59,11 @@ function zBazy(impreza: ImprezaPubliczna): PozycjaZapowiedzi {
 }
 
 function zPrzykladow(impreza: Impreza): PozycjaZapowiedzi {
-  const data = new Date(impreza.data);
   const lokal = pobierzLokal(impreza.lokalSlug);
   return {
     slug: impreza.slug,
-    day: String(data.getDate()),
-    month: MIESIAC.format(data),
+    day: dzienMiesiaca(impreza.data),
+    month: miesiacSkrot(impreza.data),
     title: impreza.nazwa,
     place: lokal === undefined ? "" : `${lokal.nazwa}, ${lokal.miejscowosc.nazwa}`,
     time: `${dzienTygodnia(impreza.data)}, ${godziny(impreza.godzinaOd, impreza.godzinaDo)}`,

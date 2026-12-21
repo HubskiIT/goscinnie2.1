@@ -3,9 +3,12 @@ import { nazwaMiejscowosci } from "@/content/miejscowosci";
 import { OKAZJE } from "@/content/okazje";
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
 import { adresAplikacji } from "@/lib/adres";
+import { pobierzImprezy } from "@/lib/db/queries/imprezy";
 import { pobierzAktywneTrasyKatalogu } from "@/lib/db/queries/katalog";
+import { lokaleZBazy, uslugodawcyZBazy } from "@/lib/katalog";
 import type { Widz } from "@/lib/permissions";
 import { aktywneTrasyOkazji } from "@/lib/seo";
+import { trasyKataloguDoIndeksu, trasyOkazjiDoIndeksu } from "@/lib/strony-lokalne";
 import { lokaleWg, okazja, okazjaWg, TRASY, uslugodawcyWg } from "@/lib/trasy";
 
 const ANONIM: Widz = { rodzaj: "anonim" };
@@ -28,9 +31,19 @@ export async function GET(): Promise<Response> {
     kategoria: string;
     miejscowosc: string;
   }[] = [];
+  let trasyOkazji: { okazja: string; miejscowosc: string }[] = [];
 
   try {
-    aktywneTrasy = await pobierzAktywneTrasyKatalogu(ANONIM);
+    const [trasy, lokale, uslugodawcy, imprezy] = await Promise.all([
+      pobierzAktywneTrasyKatalogu(ANONIM),
+      lokaleZBazy(ANONIM),
+      uslugodawcyZBazy(ANONIM),
+      pobierzImprezy(ANONIM, { okazja: null, miejscowosc: null, od: null, do: null }),
+    ]);
+    // Ten sam wybór co w mapie witryny, patrz `lib/strony-lokalne.ts`.
+    const daneProgu = { lokale, uslugodawcy, imprezy };
+    aktywneTrasy = trasyKataloguDoIndeksu(trasy, daneProgu);
+    trasyOkazji = trasyOkazjiDoIndeksu(aktywneTrasyOkazji(trasy), daneProgu);
   } catch (blad) {
     console.error("llms.txt: nie udało się pobrać aktywnych tras:", blad);
   }
@@ -86,7 +99,7 @@ export async function GET(): Promise<Response> {
     sekcje.push("", "## Aktywne strony lokalne (kategoria × miasto)", ...linieLokalne);
   }
 
-  const linieOkazjiLokalnych = aktywneTrasyOkazji(aktywneTrasy).map((t) => {
+  const linieOkazjiLokalnych = trasyOkazji.map((t) => {
     const o = OKAZJE.find((x) => x.slug === t.okazja);
     const etykieta = o
       ? `Lokal na ${o.naCo}: ${nazwaMiejscowosci(t.miejscowosc)}`

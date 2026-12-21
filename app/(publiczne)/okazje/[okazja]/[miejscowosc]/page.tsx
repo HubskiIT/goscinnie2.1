@@ -22,6 +22,7 @@ import {
 } from "@/lib/cache-katalog";
 import { metadaneStrony } from "@/lib/metadane";
 import { aktywneTrasyOkazji, listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
+import { czyIndeksowacStroneOkazji } from "@/lib/strony-lokalne";
 import {
   lokaleWg,
   okazjaWg,
@@ -43,10 +44,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const miasto = pobierzMiejscowosc(slugMiasta);
   if (!okazja || !miasto) return { title: "Nie ma takiej strony" };
 
+  const [lokale, imprezy] = await Promise.all([
+    pobierzPubliczneLokale(),
+    czyOkazjaImprezyOtwartej(okazja.slug)
+      ? pobierzPubliczneImprezyWg(okazja.slug, miasto.slug)
+      : Promise.resolve([]),
+  ]);
+
   return metadaneStrony({
     tytul: `Lokal na ${okazja.naCo}: ${miasto.nazwa}`,
     opis: `Sale i lokale na ${okazja.naCo} w miejscowości ${miasto.nazwa} i okolicy. Porównaj ceny od, pojemność i wyślij jedno bezpłatne zapytanie bez prowizji.`,
     sciezka: okazjaWg(okazja.slug, miasto.slug),
+    indeksuj: czyIndeksowacStroneOkazji(okazja.slug, miasto.slug, lokale, imprezy),
   });
 }
 

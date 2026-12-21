@@ -8,6 +8,7 @@ import { pobierzUslugodawcow } from "@/content/ogloszenia";
 import { pobierzPublicznychUslugodawcow } from "@/lib/cache-katalog";
 import { metadaneStrony } from "@/lib/metadane";
 import { listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
+import { czyIndeksowacStroneUslug } from "@/lib/strony-lokalne";
 import { TRASY, firma as trasaFirmy, uslugodawcyKategoria, uslugodawcyWg } from "@/lib/trasy";
 import { filtrujUslugodawcowWgMiejscowosci } from "@/lib/wyszukiwanie-serwer";
 
@@ -24,6 +25,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     tytul: `${kategoria.nazwa}: ${miasto.nazwa}`,
     opis: `${kategoria.nazwa} w miejscowości ${miasto.nazwa} i okolicy. Ceny od, zasięg dojazdu i bezpośrednie zapytanie o termin bez prowizji.`,
     sciezka: uslugodawcyWg(kategoria.slug, miasto.slug),
+    indeksuj: czyIndeksowacStroneUslug(
+      kategoria.slug,
+      miasto.slug,
+      await pobierzPublicznychUslugodawcow(),
+    ),
   });
 }
 

@@ -5,9 +5,11 @@ import { okazjeZWezlem, wpisyDoPublikacji } from "@/content/poradnik";
 import { adresAplikacji } from "@/lib/adres";
 import { pobierzImprezy } from "@/lib/db/queries/imprezy";
 import { pobierzAktywneTrasyKatalogu, pobierzSlugiFirmDoSitemapy } from "@/lib/db/queries/katalog";
+import { lokaleZBazy, uslugodawcyZBazy } from "@/lib/katalog";
 import type { Widz } from "@/lib/permissions";
 import { aktywneTrasyOkazji } from "@/lib/seo";
 import { PLATNOSCI_WLACZONE } from "@/lib/serwis";
+import { trasyKataloguDoIndeksu, trasyOkazjiDoIndeksu } from "@/lib/strony-lokalne";
 import {
   firma,
   impreza,
@@ -91,30 +93,37 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
    * Tańszy błąd wygrywa.
    */
   let profile: { slug: string; zmieniono: Date }[] = [];
-  let imprezy: { slug: string }[] = [];
+  let imprezy: Awaited<ReturnType<typeof pobierzImprezy>> = [];
+  let lokale: Awaited<ReturnType<typeof lokaleZBazy>> = [];
+  let uslugodawcy: Awaited<ReturnType<typeof uslugodawcyZBazy>> = [];
   let trasyKatalogu: {
     rodzaj: "venue" | "service" | null;
     kategoria: string;
     miejscowosc: string;
   }[] = [];
   try {
-    [profile, imprezy, trasyKatalogu] = await Promise.all([
+    [profile, imprezy, trasyKatalogu, lokale, uslugodawcy] = await Promise.all([
       pobierzSlugiFirmDoSitemapy(ANONIM),
       pobierzImprezy(ANONIM, { okazja: null, miejscowosc: null, od: null, do: null }),
       pobierzAktywneTrasyKatalogu(ANONIM),
+      lokaleZBazy(ANONIM),
+      uslugodawcyZBazy(ANONIM),
     ]);
   } catch (blad) {
     console.error("Mapa witryny: nie udało się pobrać danych:", blad);
   }
 
-  const stronyLokalne = trasyKatalogu.map((t) =>
+  // Strony miast poniżej progu mają `noindex`, więc w mapie ich nie ma.
+  const daneProgu = { lokale, uslugodawcy, imprezy };
+  const stronyLokalne = trasyKataloguDoIndeksu(trasyKatalogu, daneProgu).map((t) =>
     t.rodzaj === "service"
       ? `/uslugodawcy/${t.kategoria}/${t.miejscowosc}`
       : `/lokale/${t.kategoria}/${t.miejscowosc}`,
   );
-  const stronyOkazjiLokalnych = aktywneTrasyOkazji(trasyKatalogu).map((t) =>
-    okazjaWg(t.okazja, t.miejscowosc),
-  );
+  const stronyOkazjiLokalnych = trasyOkazjiDoIndeksu(
+    aktywneTrasyOkazji(trasyKatalogu),
+    daneProgu,
+  ).map((t) => okazjaWg(t.okazja, t.miejscowosc));
 
   /*
    * `lastModified` podajemy wyłącznie tam, gdzie mamy prawdziwą datę zmiany

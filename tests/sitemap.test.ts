@@ -16,11 +16,23 @@ import { and, eq, exists, gt, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
 import { db } from "@/lib/db";
-import { pobierzFirmeKatalogu, pobierzSlugiFirmDoSitemapy } from "@/lib/db/queries/katalog";
+import { pobierzImprezy } from "@/lib/db/queries/imprezy";
+import {
+  pobierzAktywneTrasyKatalogu,
+  pobierzFirmeKatalogu,
+  pobierzSlugiFirmDoSitemapy,
+} from "@/lib/db/queries/katalog";
 import { subscriptions } from "@/lib/db/schema/abonament";
 import { companies } from "@/lib/db/schema/katalog";
+import { lokaleZBazy, uslugodawcyZBazy } from "@/lib/katalog";
 import { NiezaimplementowanaGalazUprawnien, type Widz } from "@/lib/permissions";
-import { TRASY } from "@/lib/trasy";
+import { aktywneTrasyOkazji } from "@/lib/seo";
+import {
+  czyIndeksowacStroneLokali,
+  czyIndeksowacStroneOkazji,
+  czyIndeksowacStroneUslug,
+} from "@/lib/strony-lokalne";
+import { lokaleWg, okazjaWg, TRASY, uslugodawcyWg } from "@/lib/trasy";
 
 const ANONIM: Widz = { rodzaj: "anonim" };
 /**
@@ -199,6 +211,45 @@ describe("treść mapy witryny", () => {
       .filter((s) => s.startsWith("/f/"));
 
     expect(zMapy.sort()).toEqual(zZapytania.sort());
+  });
+
+  it("strony miast w mapie to dokładnie te, które wolno zaindeksować", async () => {
+    /*
+     * Strona poniżej progu ma `noindex`, więc jej adres w mapie byłby
+     * sprzecznością. Trasy bierzemy z zasiewu i pytamy o każdą osobno.
+     */
+    const [trasy, lokale, uslugodawcy, imprezy] = await Promise.all([
+      pobierzAktywneTrasyKatalogu(ANONIM),
+      lokaleZBazy(ANONIM),
+      uslugodawcyZBazy(ANONIM),
+      pobierzImprezy(ANONIM, { okazja: null, miejscowosc: null, od: null, do: null }),
+    ]);
+    const sciezki = (await sitemap()).map((w) => new URL(w.url).pathname);
+
+    const katalog = trasy.map((t) => ({
+      sciezka:
+        t.rodzaj === "service"
+          ? uslugodawcyWg(t.kategoria, t.miejscowosc)
+          : lokaleWg(t.kategoria, t.miejscowosc),
+      wolno:
+        t.rodzaj === "service"
+          ? czyIndeksowacStroneUslug(t.kategoria, t.miejscowosc, uslugodawcy)
+          : czyIndeksowacStroneLokali(t.kategoria, t.miejscowosc, lokale),
+    }));
+    const okazje = aktywneTrasyOkazji(trasy).map((t) => ({
+      sciezka: okazjaWg(t.okazja, t.miejscowosc),
+      wolno: czyIndeksowacStroneOkazji(t.okazja, t.miejscowosc, lokale, imprezy),
+    }));
+
+    // Zasiew musi mieć strony poniżej progu, inaczej nic tu nie sprawdzamy.
+    expect(katalog.some((t) => !t.wolno)).toBe(true);
+    expect(okazje.some((t) => !t.wolno)).toBe(true);
+    // I strony powyżej progu, inaczej „pusta mapa” dałaby ten sam wynik.
+    expect(katalog.some((t) => t.wolno)).toBe(true);
+
+    for (const { sciezka, wolno } of [...katalog, ...okazje]) {
+      expect([sciezka, sciezki.includes(sciezka)]).toEqual([sciezka, wolno]);
+    }
   });
 
   it("nie zawiera logowania", async () => {

@@ -35,10 +35,16 @@ interface Opis {
    * sam kod daje poprawny adres lokalnie, na podglądzie i na produkcji.
    */
   sciezka: string;
+  /**
+   * `false` dokłada `noindex, follow`: strona działa i linkuje, ale nie wchodzi
+   * do wyników. O stronach miast decyduje `lib/strony-lokalne.ts`.
+   */
+  indeksuj?: boolean;
 }
 
-export function metadaneStrony({ tytul, opis, sciezka }: Opis): Metadata {
+export function metadaneStrony({ tytul, opis, sciezka, indeksuj = true }: Opis): Metadata {
   return {
+    ...(indeksuj ? {} : { robots: { index: false, follow: true } }),
     title: tytul,
     description: opis,
     alternates: { canonical: sciezka },
