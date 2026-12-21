@@ -98,3 +98,14 @@ export const ODSTEP_ZAPROSZEN_DNI = 21;
  * wierszach pomyli się przy pierwszej przerwie na kawę.
  */
 export const MAKS_ZAPROSZEN_NA_FIRME = 3;
+
+/** Z ilu ostatnich dni liczymy ruch pokazywany w panelu zaproszeń i w mailu. */
+export const OKRES_STATYSTYK_DNI = 30;
+
+/**
+ * Od ilu odsłonięć kontaktu chwalimy się wynikiem w zaproszeniu.
+ *
+ * Poniżej progu mail o liczbach milczy: „w tym miesiącu 2 osoby” zniechęca
+ * bardziej niż brak zdania. Panel pokazuje prawdziwą liczbę zawsze.
+ */
+export const PROG_DOBREGO_WYNIKU = 5;

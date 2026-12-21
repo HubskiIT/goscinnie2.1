@@ -1477,6 +1477,23 @@ export async function zasiej(): Promise<void> {
     throw new Error("Zasiew: nie powstały lokale pod panel zaproszeń.");
   }
 
+  /*
+   * Ruch pod statystyki w panelu i w mailu. Lokal świeży jest ponad progiem
+   * dobrego wyniku, lokal z nieudaną wysyłką tuż pod nim. Kliknięcia
+   * odnośnika (`telefon`) i odsłonięcia sprzed dwóch miesięcy stoją tu po to,
+   * żeby było widać, gdy ktoś przez pomyłkę doliczy je do wyniku.
+   */
+  const dwaMiesiaceTemu = new Date(terazZaproszenia.getTime() - 60 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+  await db.insert(schema.przejscia).values([
+    { companyId: swieze.id, cel: "pokaz_telefon" as const, ile: 9 },
+    { companyId: swieze.id, cel: "pokaz_email" as const, ile: 3 },
+    { companyId: swieze.id, cel: "telefon" as const, ile: 200 },
+    { companyId: swieze.id, cel: "pokaz_telefon" as const, dzien: dwaMiesiaceTemu, ile: 70 },
+    { companyId: nieudane.id, cel: "pokaz_telefon" as const, ile: 4 },
+  ]);
+
   await db.insert(schema.zaproszeniaDoPrzejecia).values([
     // Wysłane dzisiaj: przycisk ma być wstrzymany odstępem.
     {
@@ -1858,7 +1875,7 @@ export async function zasiej(): Promise<void> {
   );
   console.log(
     "Pozyskania: dwa do publikacji w /moderacja/pozyskania (karczma z imprezą, DJ) i jedno wstrzymane.",
-    "Zaproszenia: /moderacja/zaproszenia ma cztery wpisy, po jednym na każdy stan wysyłki (świeży, po wysłaniu, po limicie, po nieudanej próbie).",
+    "Zaproszenia: /moderacja/zaproszenia ma cztery wpisy, po jednym na każdy stan wysyłki (świeży, po wysłaniu, po limicie, po nieudanej próbie). Świeży ma 12 odsłonięć kontaktu, czyli dobry wynik.",
   );
   console.log("Zlecenia: numer 0 bez ofert, numer 1 z dziewięcioma, numer 4 pełne (dziesięć).");
   console.log(

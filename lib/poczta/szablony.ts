@@ -1,3 +1,5 @@
+import { odmiana } from "@/content/format";
+import { OKRES_STATYSTYK_DNI, PROG_DOBREGO_WYNIKU } from "@/lib/serwis";
 import type { Email } from "./index";
 
 /**
@@ -662,6 +664,28 @@ export function tematZaproszeniaDoPrzejecia(nazwaFirmy: string, przypomnienie: b
 }
 
 /**
+ * Pochwała wynikiem albo pusty tekst, gdy nie ma się czym chwalić.
+ *
+ * O tym, czy w ogóle wspomnieć o liczbach, rozstrzygają odsłonięcia. Zapytania
+ * są dopiskiem: samo „1 zapytanie” bez ruchu obok nie robi wrażenia.
+ */
+function pochwalaWyniku(nazwa: string, odsloniec: number, zapytan: number): string {
+  if (odsloniec < PROG_DOBREGO_WYNIKU) return "";
+  const oZapytaniach =
+    zapytan > 0
+      ? ` W tym czasie klienci wysłali też przez serwis ${zapytan} ${odmiana(zapytan, "zapytanie", "zapytania", "zapytań")}.`
+      : "";
+  return `
+        <div style="background: #FBF7F4; border: 1px solid #E2D5CA; border-radius: 10px; padding: 18px; margin-bottom: 18px;">
+          <p style="font-size: 16px; line-height: 1.6; margin: 0; color: #241C2B;">
+            <strong>Profil ${nazwa} dobrze sobie radzi.</strong>
+            W ostatnich ${OKRES_STATYSTYK_DNI} dniach odwiedzający ${odsloniec} ${odmiana(odsloniec, "raz", "razy", "razy")}
+            sprawdzili Państwa numer telefonu lub adres e-mail.${oZapytaniach}
+          </p>
+        </div>`;
+}
+
+/**
  * Zaproszenie do odbioru profilu, wysyłane pojedynczo z panelu moderacji.
  *
  * CZEGO TU NIE MA I DLACZEGO: obietnicy ruchu. Katalog dopiero powstaje,
@@ -685,10 +709,19 @@ export function zaproszenieDoPrzejeciaProfilu(dane: {
   nazwaFirmy: string;
   miejscowosc: string;
   przypomnienie: boolean;
+  odsloniec: number;
+  zapytan: number;
   adresWizytowki: string;
   adresPrzejecia: string;
 }): Email {
   const nazwa = bezpiecznyHtml(dane.nazwaFirmy);
+  const pochwala = pochwalaWyniku(nazwa, dane.odsloniec, dane.zapytan);
+  // Zastrzeżenie o małym ruchu przeczyłoby pochwale stojącej wyżej.
+  const obietnica = pochwala
+    ? "Zapytania, które przyjdą, trafią prosto do Państwa, a nie do nas."
+    : `Katalog dopiero budujemy, więc nie obiecuję dużego ruchu. Obiecuję
+          tyle, że zapytania, które przyjdą, trafią prosto do Państwa, a nie
+          do nas.`;
   const wstep = dane.przypomnienie
     ? `
         <p style="font-size: 16px; line-height: 1.6; margin: 0 0 14px 0;">
@@ -714,6 +747,7 @@ export function zaproszenieDoPrzejeciaProfilu(dane: {
         : `Profil „${dane.nazwaFirmy}” czeka na Państwa`,
       `
         ${wstep}
+        ${pochwala}
         <p style="font-size: 16px; line-height: 1.6; margin: 0 0 14px 0;">
           Profil możemy przekazać Państwu do prowadzenia. Po odbiorze da się
           poprawiać opis, cennik i zdjęcia, dodawać własne wydarzenia
@@ -738,9 +772,7 @@ export function zaproszenieDoPrzejeciaProfilu(dane: {
           </p>
         </div>
         <p style="font-size: 15px; line-height: 1.6; margin: 0 0 14px 0; color: #3E3344;">
-          Katalog dopiero budujemy, więc nie obiecuję dużego ruchu. Obiecuję
-          tyle, że zapytania, które przyjdą, trafią prosto do Państwa, a nie
-          do nas.
+          ${obietnica}
         </p>
         <p style="font-size: 15px; line-height: 1.6; margin: 0;">
           Jeśli coś w opisie wymaga poprawy albo nie chcą Państwo więcej

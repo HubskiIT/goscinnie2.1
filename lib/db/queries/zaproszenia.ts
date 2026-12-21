@@ -17,8 +17,10 @@ import { rozstrzygnijOdbiorceFirm } from "@/lib/db/odbiorcy-firm";
 import type { Wynik } from "@/lib/db/queries/wynik";
 import { cities } from "@/lib/db/schema/geografia";
 import { companies } from "@/lib/db/schema/katalog";
+import { CEL_ODSLONIECIA, przejscia } from "@/lib/db/schema/przejscia";
 import { users } from "@/lib/db/schema/tozsamosc";
 import { zaproszeniaDoPrzejecia } from "@/lib/db/schema/zaproszenia";
+import { inquiries } from "@/lib/db/schema/zapytania";
 import { mozeModerowac, type PowodOdmowy, type Widz } from "@/lib/permissions";
 /*
  * Temat maila w warstwie zapisu wygląda na przeciek prezentacji, ale jest
@@ -27,7 +29,7 @@ import { mozeModerowac, type PowodOdmowy, type Widz } from "@/lib/permissions";
  * a nazwa firmy, z której temat powstaje, jest odczytana dopiero tutaj.
  */
 import { tematZaproszeniaDoPrzejecia } from "@/lib/poczta/szablony";
-import { MAKS_ZAPROSZEN_NA_FIRME, ODSTEP_ZAPROSZEN_DNI } from "@/lib/serwis";
+import { MAKS_ZAPROSZEN_NA_FIRME, ODSTEP_ZAPROSZEN_DNI, OKRES_STATYSTYK_DNI } from "@/lib/serwis";
 
 export type OdmowaZaproszenia =
   | PowodOdmowy
@@ -65,6 +67,10 @@ export type FirmaDoZaproszenia = {
    */
   ostatnieWyslanie: string | null;
   nieudanych: number;
+  /** Odsłonięcia numeru i e-maila w ostatnich `OKRES_STATYSTYK_DNI` dniach. */
+  odsloniec: number;
+  /** Zapytania z formularza w tym samym okresie. */
+  zapytan: number;
   blokada: PowodBlokady | null;
 };
 
@@ -78,6 +84,8 @@ export type ZarezerwowaneZaproszenie = {
   miejscowosc: string;
   przypomnienie: boolean;
   ktoraWysylka: number;
+  odsloniec: number;
+  zapytan: number;
 };
 
 /**
@@ -106,6 +114,23 @@ const NIEUDANYCH = sql<number>`(
 const OSTATNIE_WYSLANIE = sql<string | null>`(
   select max(z.wyslano_o) from ${zaproszeniaDoPrzejecia} z
   where z.company_id = ${companies.id}
+)`;
+
+/*
+ * Tylko odsłonięcia, bez reszty celów z `przejscia`. Tamte rosną przez
+ * odnośniki, po których chodzą roboty, a ta liczba idzie w liście do firmy.
+ */
+const ODSLONIEC = sql<number>`(
+  select coalesce(sum(p.ile), 0) from ${przejscia} p
+  where p.company_id = ${companies.id}
+    and p.cel in (${CEL_ODSLONIECIA.telefon}, ${CEL_ODSLONIECIA.email})
+    and p.dzien > current_date - ${OKRES_STATYSTYK_DNI}::int
+)`;
+
+const ZAPYTAN = sql<number>`(
+  select count(*) from ${inquiries} q
+  where q.company_id = ${companies.id}
+    and q.created_at > now() - make_interval(days => ${OKRES_STATYSTYK_DNI}::int)
 )`;
 
 const REZERWACJA_W_LOCIE = sql<boolean>`exists (
@@ -160,6 +185,8 @@ export async function pobierzFirmyDoZaproszenia(widz: Widz): Promise<Wynik<Firma
       wlascicielEmail: users.email,
       wyslanych: WYSLANYCH,
       nieudanych: NIEUDANYCH,
+      odsloniec: ODSLONIEC,
+      zapytan: ZAPYTAN,
       ostatnieWyslanie: OSTATNIE_WYSLANIE,
       wLocie: REZERWACJA_W_LOCIE,
     })
@@ -194,6 +221,8 @@ export async function pobierzFirmyDoZaproszenia(widz: Widz): Promise<Wynik<Firma
       email: odbiorca.email,
       wyslanych: Number(w.wyslanych),
       nieudanych: Number(w.nieudanych),
+      odsloniec: Number(w.odsloniec),
+      zapytan: Number(w.zapytan),
       // Normalizacja do ISO: baza oddaje „2026-12-12 10:00:00+00”, czego
       // `Intl` w komponencie nie formatuje tak samo w każdej przeglądarce.
       ostatnieWyslanie:
@@ -239,6 +268,8 @@ export async function zarezerwujZaproszenie(
       wlascicielEmail: users.email,
       wyslanych: WYSLANYCH,
       ostatnieWyslanie: OSTATNIE_WYSLANIE,
+      odsloniec: ODSLONIEC,
+      zapytan: ZAPYTAN,
     })
     .from(companies)
     .innerJoin(cities, eq(cities.id, companies.cityId))
@@ -289,6 +320,8 @@ export async function zarezerwujZaproszenie(
       miejscowosc: firma.miejscowosc,
       przypomnienie: wyslanych > 0,
       ktoraWysylka: wyslanych + 1,
+      odsloniec: Number(firma.odsloniec),
+      zapytan: Number(firma.zapytan),
     },
   };
 }
