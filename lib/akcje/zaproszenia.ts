@@ -87,6 +87,8 @@ export async function wyslijZaproszenieAkcja(
         nazwaFirmy: zaproszenie.nazwaFirmy,
         miejscowosc: zaproszenie.miejscowosc,
         przypomnienie: zaproszenie.przypomnienie,
+        odsloniec: zaproszenie.odsloniec,
+        zapytan: zaproszenie.zapytan,
         adresWizytowki: `${baza}/f/${zaproszenie.slugFirmy}`,
         adresPrzejecia: `${baza}${trasaPrzejecia(zaproszenie.slugFirmy)}`,
       }),
