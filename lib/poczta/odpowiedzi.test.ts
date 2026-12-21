@@ -54,6 +54,7 @@ describe("obsługa odpowiedzi mailowych na zapytania", () => {
       odpowiedzPrzezSerwis: false,
     });
     expect(bezInbound.replyTo).toBe("anna@przyklad.pl");
+    expect(bezInbound.temat).toBe("Zapytanie o termin 12.06.2027, 80 osób: Dworek Słoneczny");
     expect(bezInbound.html).toContain("E-mail: <strong>anna@przyklad.pl</strong>");
     expect(bezInbound.html).toContain("trafi bezpośrednio do klienta na adres");
     expect(bezInbound.html).not.toContain(
@@ -75,10 +76,34 @@ describe("obsługa odpowiedzi mailowych na zapytania", () => {
       adresPrzejecia: "https://goscinnie.pl/f/dworek-sloneczny/przejmij",
       odpowiedzPrzezSerwis: true,
     });
+    expect(wyciagnijIdZapytania([], zInbound.temat)).toBe(UUID);
     expect(zInbound.html).toContain("E-mail: <strong>anna@przyklad.pl</strong>");
     expect(zInbound.html).toContain(
       "przekażemy Twoją wiadomość bezpośrednio do klienta w serwisie",
     );
+  });
+
+  it.each([
+    ["2027-06-12", null, "Zapytanie o termin 12.06.2027: Dworek"],
+    [null, 1, "Zapytanie od klienta, 1 osoba: Dworek"],
+    [null, 12, "Zapytanie od klienta, 12 osób: Dworek"],
+    [null, 23, "Zapytanie od klienta, 23 osoby: Dworek"],
+    [null, null, "Zapytanie od klienta: Dworek"],
+  ])("składa temat maila do firmy z tego, co klient podał (%s, %s)", (data, osoby, temat) => {
+    const email = noweZapytanieDlaNieprzejetejFirmy({
+      do: "recepcja@lokal.pl",
+      replyTo: "anna@przyklad.pl",
+      zapytanieId: UUID,
+      nazwaFirmy: "Dworek",
+      imieKlienta: "Anna",
+      telefonKlienta: null,
+      dataWydarzenia: data,
+      liczbaOsob: osoby,
+      wiadomosc: "Pytam o wolny termin.",
+      adresWizytowki: "https://goscinnie.pl/f/dworek",
+      adresPrzejecia: "https://goscinnie.pl/f/dworek/przejmij",
+    });
+    expect(email.temat).toBe(temat);
   });
 
   it("wyciąga UUID zapytania z adresu odbiorcy albo z tematu", () => {
