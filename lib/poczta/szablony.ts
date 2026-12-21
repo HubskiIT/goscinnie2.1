@@ -224,6 +224,33 @@ export function noweZapytanieDlaFirmy(dane: {
   };
 }
 
+/** „1 osoba”, „3 osoby”, „80 osób”. */
+function ileOsob(liczba: number): string {
+  if (liczba === 1) return "1 osoba";
+  const jednosci = liczba % 10;
+  const dziesiatki = liczba % 100;
+  const kilka = jednosci >= 2 && jednosci <= 4 && (dziesiatki < 12 || dziesiatki > 14);
+  return `${liczba} ${kilka ? "osoby" : "osób"}`;
+}
+
+/**
+ * Temat maila z zapytaniem do firmy, która nas nie zna.
+ *
+ * Zaczyna się od tego, czego chce klient, a nie od zachwalania serwisu.
+ * Poprzedni temat („Twoja firma zdobywa zapytania”) wyglądał jak reklama
+ * i nie mówił, że ktoś czeka na odpowiedź.
+ */
+function tematZapytania(dane: {
+  nazwaFirmy: string;
+  dataWydarzenia: string | null;
+  liczbaOsob: number | null;
+}): string {
+  const data = dane.dataWydarzenia?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const oCo = data ? `Zapytanie o termin ${data[3]}.${data[2]}.${data[1]}` : "Zapytanie od klienta";
+  const ile = dane.liczbaOsob === null ? "" : `, ${ileOsob(dane.liczbaOsob)}`;
+  return `${oCo}${ile}: ${dane.nazwaFirmy}`;
+}
+
 /**
  * Powiadomienie dla firmy z katalogu, której profil nie został jeszcze
  * przejęty przez właściciela: wysyła zapytanie klienta na oficjalny e-mail
@@ -267,7 +294,9 @@ export function noweZapytanieDlaNieprzejetejFirmy(dane: {
   return {
     do: dane.do,
     replyTo: dane.replyTo,
-    temat: `Cześć! Twoja firma „${dane.nazwaFirmy}” zdobywa zapytania w Gościnnie [#${dane.zapytanieId}]`,
+    // Identyfikator w temacie jest zapasem dla webhooka, gdy odpowiedź wraca przez
+    // serwis. Przy odpowiedzi prosto do klienta byłby tylko szumem.
+    temat: przezSerwis ? `${tematZapytania(dane)} [#${dane.zapytanieId}]` : tematZapytania(dane),
     html: ramkaWiadomosci(
       `Nowe zapytanie od klienta (${dane.imieKlienta})`,
       `
