@@ -7,6 +7,7 @@ import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
 import { pobierzPubliczneLokale } from "@/lib/cache-katalog";
 import { metadaneStrony } from "@/lib/metadane";
 import { listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
+import { czyIndeksowacStroneLokali } from "@/lib/strony-lokalne";
 import { lokaleWg, TRASY, firma as trasaFirmy } from "@/lib/trasy";
 import type { KryteriaLokali } from "@/lib/wyszukiwanie";
 import { wyszukajLokaleZPoszerzeniem } from "@/lib/wyszukiwanie-serwer";
@@ -23,6 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     tytul: `${rodzaj.nazwaMnoga}: ${nazwaMiejscowosci(miejscowosc)}`,
     opis: `${rodzaj.nazwaMnoga} w ${nazwaMiejscowosci(miejscowosc)} i okolicy, z ceną od i bez prowizji od umów.`,
     sciezka: lokaleWg(rodzaj.slug, miejscowosc),
+    indeksuj: czyIndeksowacStroneLokali(rodzaj.slug, miejscowosc, await pobierzPubliczneLokale()),
   });
 }
 

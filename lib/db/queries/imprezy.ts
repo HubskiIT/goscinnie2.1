@@ -42,6 +42,8 @@ export type ImprezaPubliczna = {
   slug: string;
   nazwa: string;
   okazja: string;
+  /** Slug ze słownika, także gdy `okazja` jest wpisana własnymi słowami. */
+  okazjaSlug: string;
   data: string;
   godzinaOd: string;
   godzinaDo: string | null;
@@ -59,6 +61,7 @@ export type ImprezaPubliczna = {
     slug: string;
     nazwa: string;
     miejscowosc: string;
+    miejscowoscSlug: string;
     powiat: string;
     /** Czy lokal podał stronę, czyli czy jest dokąd przejść z karty imprezy. */
     maStrone: boolean;
@@ -211,6 +214,7 @@ export async function pobierzImprezy(
       slug: events.slug,
       nazwa: events.name,
       okazja: nazwaOkazji,
+      okazjaSlug: eventTypes.slug,
       data: events.eventDate,
       godzinaOd: events.startsAt,
       godzinaDo: events.endsAt,
@@ -221,6 +225,7 @@ export async function pobierzImprezy(
       lokalSlug: companies.slug,
       lokalNazwa: companies.name,
       miejscowosc: cities.name,
+      miejscowoscSlug: cities.slug,
       powiat: cities.powiat,
       sciezkiZdjec: sciezkiZdjecImprezy,
       lokalMaStrone,
@@ -255,6 +260,7 @@ export async function pobierzImpreze(widz: Widz, slug: string): Promise<ImprezaP
       slug: events.slug,
       nazwa: events.name,
       okazja: nazwaOkazji,
+      okazjaSlug: eventTypes.slug,
       data: events.eventDate,
       godzinaOd: events.startsAt,
       godzinaDo: events.endsAt,
@@ -265,6 +271,7 @@ export async function pobierzImpreze(widz: Widz, slug: string): Promise<ImprezaP
       lokalSlug: companies.slug,
       lokalNazwa: companies.name,
       miejscowosc: cities.name,
+      miejscowoscSlug: cities.slug,
       powiat: cities.powiat,
       sciezkiZdjec: sciezkiZdjecImprezy,
       lokalMaStrone,
@@ -303,6 +310,7 @@ export async function pobierzImprezyLokalu(
       slug: events.slug,
       nazwa: events.name,
       okazja: nazwaOkazji,
+      okazjaSlug: eventTypes.slug,
       data: events.eventDate,
       godzinaOd: events.startsAt,
       godzinaDo: events.endsAt,
@@ -313,6 +321,7 @@ export async function pobierzImprezyLokalu(
       lokalSlug: companies.slug,
       lokalNazwa: companies.name,
       miejscowosc: cities.name,
+      miejscowoscSlug: cities.slug,
       powiat: cities.powiat,
       sciezkiZdjec: sciezkiZdjecImprezy,
       lokalMaStrone,
@@ -356,6 +365,7 @@ export async function pobierzImprezyFirmy(
       slug: events.slug,
       nazwa: events.name,
       okazja: nazwaOkazji,
+      okazjaSlug: eventTypes.slug,
       data: events.eventDate,
       godzinaOd: events.startsAt,
       /*
@@ -383,6 +393,8 @@ export type ImprezaWPanelu = {
   slug: string;
   nazwa: string;
   okazja: string;
+  /** Slug ze słownika, także gdy `okazja` jest wpisana własnymi słowami. */
+  okazjaSlug: string;
   data: string;
   godzinaOd: string;
   zaakceptowana: boolean;
@@ -555,6 +567,8 @@ type WierszImprezy = {
   slug: string;
   nazwa: string;
   okazja: string;
+  /** Slug ze słownika, także gdy `okazja` jest wpisana własnymi słowami. */
+  okazjaSlug: string;
   data: string;
   godzinaOd: string;
   godzinaDo: string | null;
@@ -565,6 +579,7 @@ type WierszImprezy = {
   lokalSlug: string;
   lokalNazwa: string;
   miejscowosc: string;
+  miejscowoscSlug: string;
   powiat: string;
   sciezkiZdjec: string[];
   lokalMaStrone: boolean;
@@ -575,6 +590,7 @@ function doImprezy(w: WierszImprezy): ImprezaPubliczna {
     slug: w.slug,
     nazwa: w.nazwa,
     okazja: w.okazja,
+    okazjaSlug: w.okazjaSlug,
     data: w.data,
     // Postgres oddaje `time` jako „20:00:00”; ekrany pokazują godziny i minuty.
     godzinaOd: w.godzinaOd.slice(0, 5),
@@ -587,6 +603,7 @@ function doImprezy(w: WierszImprezy): ImprezaPubliczna {
       slug: w.lokalSlug,
       nazwa: w.lokalNazwa,
       miejscowosc: w.miejscowosc,
+      miejscowoscSlug: w.miejscowoscSlug,
       powiat: w.powiat,
       maStrone: w.lokalMaStrone,
     },

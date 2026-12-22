@@ -4,13 +4,23 @@ const ZLOTE = new Intl.NumberFormat("pl-PL", {
   maximumFractionDigits: 0,
 });
 
+/**
+ * Strefa wszystkich dat w serwisie.
+ *
+ * Bez niej data imprezy zależała od strefy czytającego: „2026-12-31” to
+ * północ UTC, więc w Ameryce, gdzie stoi część robotów Google, strona
+ * pokazywała 30 grudnia obok danych strukturalnych z 31 grudnia.
+ */
+const STREFA = "Europe/Warsaw";
+
 const DATA_DLUGA = new Intl.DateTimeFormat("pl-PL", {
+  timeZone: STREFA,
   day: "numeric",
   month: "long",
   year: "numeric",
 });
 
-const DZIEN_TYGODNIA = new Intl.DateTimeFormat("pl-PL", { weekday: "long" });
+const DZIEN_TYGODNIA = new Intl.DateTimeFormat("pl-PL", { timeZone: STREFA, weekday: "long" });
 
 /** Ceny trzymamy w groszach, tak jak zrobi to baza. Formatujemy dopiero na wyjściu. */
 export function zlote(grosze: number): string {
@@ -57,11 +67,28 @@ export function dzienTygodnia(iso: string): string {
   return DZIEN_TYGODNIA.format(new Date(iso));
 }
 
-const DATA_KROTKA = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long" });
+const DATA_KROTKA = new Intl.DateTimeFormat("pl-PL", {
+  timeZone: STREFA,
+  day: "numeric",
+  month: "long",
+});
 
 /** „31 grudnia”, bez roku. Na kartach rok jest oczywisty z kontekstu. */
 export function dataKrotka(iso: string): string {
   return DATA_KROTKA.format(new Date(iso));
+}
+
+const DZIEN_MIESIACA = new Intl.DateTimeFormat("pl-PL", { timeZone: STREFA, day: "numeric" });
+const MIESIAC_SKROT = new Intl.DateTimeFormat("pl-PL", { timeZone: STREFA, month: "short" });
+
+/** „31”, do kafelka z datą. */
+export function dzienMiesiaca(iso: string): string {
+  return DZIEN_MIESIACA.format(new Date(iso));
+}
+
+/** „gru”, do kafelka z datą. */
+export function miesiacSkrot(iso: string): string {
+  return MIESIAC_SKROT.format(new Date(iso));
 }
 
 /** Co karta lokalu pokazuje w miejscu ceny. */

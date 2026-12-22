@@ -5,6 +5,18 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
 
   /**
+   * Dla kogo metadane czekają na komplet i stoją w `<head>`.
+   *
+   * Domyślnie Next odsyła stronę od razu, a `<title>` i `robots` dosyła
+   * w treści. Googlebota nie ma na jego liście wyjątków, więc `noindex`
+   * stron miast (lib/strony-lokalne.ts) lądował poza nagłówkiem, gdy dane
+   * nie były jeszcze w pamięci podręcznej. Znacznik `robots` ma sens tylko
+   * w `<head>`. Ta opcja zastępuje listę domyślną, stąd szeroki wzorzec.
+   */
+  htmlLimitedBots:
+    /bot|crawl|spider|slurp|yandex|sogou|archiver|facebook|whatsapp|preview|google|lighthouse|tumblr|vkshare|yeti/i,
+
+  /**
    * Trasy, które nic nie renderują, tylko odsyłają dalej.
    *
    * Tu, a nie w `page.tsx`, bo przekierowanie ze strony pod `app/(panel)/`

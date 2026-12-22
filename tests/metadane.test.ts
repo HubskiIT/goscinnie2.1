@@ -97,6 +97,28 @@ describe("metadaneStrony", () => {
   });
 });
 
+describe("metadaneStrony z odmową indeksu", () => {
+  const opis = { tytul: "Hotele: Funka", opis: "Opis.", sciezka: "/lokale/hotel/funka" };
+
+  it("dokłada noindex tylko na wyraźne życzenie i zostawia linki otwarte", () => {
+    expect(metadaneStrony({ ...opis, indeksuj: false }).robots).toEqual({
+      index: false,
+      follow: true,
+    });
+    // Bez `robots` strona dziedziczy ustawienie z layoutu.
+    expect(metadaneStrony({ ...opis, indeksuj: true })).not.toHaveProperty("robots");
+    expect(metadaneStrony(opis)).not.toHaveProperty("robots");
+  });
+
+  it.each([
+    ["okazje/[okazja]/[miejscowosc]", "indeksuj: czyIndeksowacStroneOkazji("],
+    ["lokale/[rodzaj]/[miejscowosc]", "indeksuj: czyIndeksowacStroneLokali("],
+    ["uslugodawcy/[kategoria]/[miejscowosc]", "indeksuj: czyIndeksowacStroneUslug("],
+  ])("strona %s pyta o próg z lib/strony-lokalne.ts", (trasa, wywolanie) => {
+    expect(readFileSync(join(KATALOG_PUBLICZNY, trasa, "page.tsx"), "utf8")).toContain(wywolanie);
+  });
+});
+
 describe("metadaneBezIndeksu", () => {
   const dane = metadaneBezIndeksu("Logowanie", "Zaloguj się do Gościnnie.");
 
