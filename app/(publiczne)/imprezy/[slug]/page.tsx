@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import type { ImprezaDoPokazania, LokalImprezy } from "@/components/screens/ImprezaScreen";
 import { ImprezaScreen } from "@/components/screens/ImprezaScreen";
+import { minalDzien } from "@/content/format";
 import { pobierzLokal, pobierzImpreze as pobierzPrzyklad } from "@/content/ogloszenia";
 import { adresAplikacji } from "@/lib/adres";
 import { pobierzPublicznaImpreze } from "@/lib/cache-katalog";
@@ -103,6 +104,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       miejscowosc: wynik.lokal.miejscowosc,
     }),
     sciezka: trasaImprezy(slug),
+    // Po swojej dacie impreza zostaje pod adresem, ale wychodzi z indeksu.
+    indeksuj: !minalDzien(wynik.impreza.data),
   });
 }
 

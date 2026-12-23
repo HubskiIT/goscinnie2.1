@@ -367,7 +367,7 @@ export function MobileSidebar({
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
                   <span className="text-[12px] font-medium text-[#4A3D50]">
-                    Katalog aktywny w całej Polsce
+                    Zaczynamy od okolic Wrocławia
                   </span>
                 </div>
                 <button

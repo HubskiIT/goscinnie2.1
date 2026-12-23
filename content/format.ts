@@ -36,6 +36,15 @@ export const WSTEP_WOLNY = "wstęp wolny";
  */
 export const CENA_U_ORGANIZATORA = "cena u organizatora";
 
+/**
+ * Czy dzień `RRRR-MM-DD` już minął, liczony w polskiej strefie.
+ * Dzisiejszy dzień jeszcze nie minął.
+ */
+export function minalDzien(iso: string, teraz: Date = new Date()): boolean {
+  const dzis = new Intl.DateTimeFormat("sv-SE", { timeZone: STREFA }).format(teraz);
+  return iso < dzis;
+}
+
 export function dataDluga(iso: string): string {
   return DATA_DLUGA.format(new Date(iso));
 }

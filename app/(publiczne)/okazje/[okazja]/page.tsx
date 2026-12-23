@@ -25,6 +25,7 @@ import type { ImprezaPubliczna } from "@/lib/db/queries/imprezy";
 import { metadaneStrony } from "@/lib/metadane";
 import { miastaOkazji } from "@/lib/miasta-okazji";
 import { aktywneTrasyOkazji, listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
+import { trasyOkazjiDoIndeksu } from "@/lib/strony-lokalne";
 import {
   okazjaWg,
   poradnikOkazji,
@@ -84,7 +85,12 @@ export default async function Strona({ params }: Props) {
         ? pobierzPubliczneImprezyWg(okazja.slug, null)
         : Promise.resolve([]),
     ]);
-    aktywneMiasta = aktywneTrasyOkazji(trasy)
+    // Linkujemy tylko miasta, które same są w indeksie.
+    aktywneMiasta = trasyOkazjiDoIndeksu(aktywneTrasyOkazji(trasy), {
+      lokale: wszystkieLokale,
+      uslugodawcy: [],
+      imprezy: zapowiedziane,
+    })
       .filter((t) => t.okazja === okazja.slug)
       .map((t) => t.miejscowosc);
     lokaleOkazji = wszystkieLokale.filter((l) => okazja.rodzajeLokali.includes(l.rodzaj));
@@ -414,12 +420,7 @@ export default async function Strona({ params }: Props) {
               Aktualnie w katalogu Gościnnie znajduje się{" "}
               <strong className="text-[#241C2B]">
                 {lokaleOkazji.length}{" "}
-                {odmiana(
-                  lokaleOkazji.length,
-                  "zweryfikowany obiekt",
-                  "zweryfikowane obiekty",
-                  "zweryfikowanych obiektów",
-                )}
+                {odmiana(lokaleOkazji.length, "obiekt", "obiekty", "obiektów")}
               </strong>{" "}
               pasujących na {okazja.naCo}
               {najtansza !== null ? ` (ceny od ${zlote(najtansza)})` : ""}.

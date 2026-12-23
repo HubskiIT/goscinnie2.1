@@ -9,7 +9,7 @@
  * Nie wymaga bazy.
  */
 import { describe, expect, it } from "vitest";
-import { odmiana } from "@/content/format";
+import { minalDzien, odmiana } from "@/content/format";
 
 describe("odmiana", () => {
   const obiekt = (ile: number) => odmiana(ile, "obiekt", "obiekty", "obiektów");
@@ -51,5 +51,15 @@ describe("odmiana", () => {
   it("sto jeden to nie jeden", () => {
     // Łatwa pomyłka: warunek `ile % 10 === 1` dałby tu „101 obiekt”.
     expect(obiekt(101)).toBe("obiektów");
+  });
+});
+
+describe("minalDzien", () => {
+  // 23:30 UTC 31 grudnia to już 1 stycznia w Polsce.
+  const nocSylwestrowa = new Date("2026-12-31T23:30:00Z");
+
+  it("impreza z wczoraj polskiej daty minęła, z dzisiejszej nie", () => {
+    expect(minalDzien("2026-12-31", nocSylwestrowa)).toBe(true);
+    expect(minalDzien("2027-01-01", nocSylwestrowa)).toBe(false);
   });
 });
