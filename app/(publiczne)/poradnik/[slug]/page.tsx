@@ -12,10 +12,15 @@ import { nazwaMiejscowosci } from "@/content/miejscowosci";
 import type { Lokal } from "@/content/ogloszenia";
 import { pobierzOkazje_ } from "@/content/okazje";
 import { okazjeZWezlem, pobierzWpis, wpisyDoPublikacji, wpisyOkazji } from "@/content/poradnik";
-import { pobierzPubliczneAktywneTrasy, pobierzPubliczneLokale } from "@/lib/cache-katalog";
+import {
+  pobierzPubliczneAktywneTrasy,
+  pobierzPubliczneImprezy,
+  pobierzPubliczneLokale,
+} from "@/lib/cache-katalog";
 import { metadaneStrony } from "@/lib/metadane";
 import { statystykiCen } from "@/lib/poradnik";
 import { aktywneTrasyOkazji, artykulJsonLd, faqJsonLd, okruszkiJsonLd } from "@/lib/seo";
+import { trasyOkazjiDoIndeksu } from "@/lib/strony-lokalne";
 import {
   okazjaWg,
   poradnikOkazji,
@@ -62,12 +67,17 @@ export default async function Strona({ params }: Props) {
   let miasta: MiastoWpisu[] = [];
   let blad = false;
   try {
-    const [wszystkieLokale, trasy] = await Promise.all([
+    const [wszystkieLokale, trasy, imprezy] = await Promise.all([
       pobierzPubliczneLokale(),
       pobierzPubliczneAktywneTrasy(),
+      pobierzPubliczneImprezy(),
     ]);
     lokale = wszystkieLokale;
-    miasta = aktywneTrasyOkazji(trasy)
+    miasta = trasyOkazjiDoIndeksu(aktywneTrasyOkazji(trasy), {
+      lokale: wszystkieLokale,
+      uslugodawcy: [],
+      imprezy,
+    })
       .filter((trasa) => trasa.okazja === wpis.okazja)
       .slice(0, MIAST_W_BLOKU)
       .map((trasa) => ({

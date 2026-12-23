@@ -1,6 +1,10 @@
 import { unstable_cache } from "next/cache";
 import { pobierzImpreze, pobierzImprezy, pobierzImprezyLokalu } from "@/lib/db/queries/imprezy";
-import { pobierzAktywneTrasyKatalogu, pobierzFirmeKatalogu } from "@/lib/db/queries/katalog";
+import {
+  czyProfilDoIndeksu,
+  pobierzAktywneTrasyKatalogu,
+  pobierzFirmeKatalogu,
+} from "@/lib/db/queries/katalog";
 import { pobierzSzczegolyFirmyPoSlugu } from "@/lib/db/queries/szczegoly";
 import { lokaleZBazy, uslugodawcyZBazy } from "@/lib/katalog";
 import type { Widz } from "@/lib/permissions";
@@ -62,6 +66,12 @@ export const pobierzPubliczneImprezyWg = unstable_cache(
 export const pobierzPublicznaFirme = unstable_cache(
   async (slug: string) => pobierzFirmeKatalogu(ANONIM, slug),
   ["katalog-publiczna-firma"],
+  { revalidate: CZAS_CACHE_SEKUND, tags: ["katalog"] },
+);
+
+export const czyPublicznyProfilDoIndeksu = unstable_cache(
+  async (slug: string) => czyProfilDoIndeksu(ANONIM, slug),
+  ["katalog-publiczny-profil-do-indeksu"],
   { revalidate: CZAS_CACHE_SEKUND, tags: ["katalog"] },
 );
 

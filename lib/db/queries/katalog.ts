@@ -15,7 +15,7 @@
  * importowane wpisy z przyciskiem „Przejmij profil”. Szkic z kreatora to
  * co innego: niedokończona firma, której właściciel jeszcze nie pokazał.
  */
-import { and, asc, desc, eq, exists, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { udogodnieniaLokalu } from "@/content/udogodnienia";
 import { db } from "@/lib/db";
@@ -26,9 +26,11 @@ import { pobierzZdjeciaFirmy } from "@/lib/db/queries/zdjecia";
 import { subscriptions } from "@/lib/db/schema/abonament";
 import { cities } from "@/lib/db/schema/geografia";
 import { categories, companies, companyCategories, companyMembers } from "@/lib/db/schema/katalog";
+import { venueMenuPackages } from "@/lib/db/schema/menu";
 import { moderationSubmissions } from "@/lib/db/schema/moderacja";
 import { pozyskania } from "@/lib/db/schema/pozyskania";
 import type { DanaKontaktowa } from "@/lib/db/schema/przejscia";
+import { venueSpaces } from "@/lib/db/schema/sale";
 import { serviceDetails, serviceIncludedItems, venueDetails } from "@/lib/db/schema/szczegoly";
 import { upewnijSieZeGalazUprawnienIstnieje, type Widz } from "@/lib/permissions";
 import { domena, opisBezDopisku } from "@/lib/pozyskania/opis";
@@ -564,7 +566,7 @@ export async function pobierzSlugiFirmDoSitemapy(
   return db
     .selectDistinct({ slug: companies.slug, zmieniono: companies.updatedAt })
     .from(companies)
-    .where(and(jestWKatalogu(), maWidocznaKategorie()))
+    .where(and(jestWKatalogu(), maWidocznaKategorie(), maDaneDoIndeksu()))
     .orderBy(asc(companies.slug));
 }
 
@@ -623,6 +625,53 @@ function maWidocznaKategorie() {
         and(eq(companyCategories.companyId, companies.id), isNull(companyCategories.archivedAt)),
       ),
   );
+}
+
+/**
+ * Czy profil ma co pokazać wyszukiwarce: cenę (od albo z pakietu menu) lub
+ * pojemność (z karty albo z sal). Profil bez żadnej z tych danych działa,
+ * ale ma `noindex` i nie stoi w mapie witryny. Ten sam warunek czytają obie
+ * strony, żeby się nie rozjechały.
+ */
+function maDaneDoIndeksu() {
+  return or(
+    isNotNull(companies.priceFrom),
+    isNotNull(companies.capacityMin),
+    isNotNull(companies.capacityMax),
+    exists(
+      db
+        .select({ jeden: sql`1` })
+        .from(venueMenuPackages)
+        .where(
+          and(eq(venueMenuPackages.companyId, companies.id), isNull(venueMenuPackages.archivedAt)),
+        ),
+    ),
+    exists(
+      db
+        .select({ jeden: sql`1` })
+        .from(venueSpaces)
+        .where(
+          and(
+            eq(venueSpaces.companyId, companies.id),
+            isNull(venueSpaces.archivedAt),
+            or(isNotNull(venueSpaces.miejscPrzyStolach), isNotNull(venueSpaces.miejscNaStojaco)),
+          ),
+        ),
+    ),
+  );
+}
+
+/** Czy profil firmy o tym slugu wolno zgłosić do indeksu. */
+export async function czyProfilDoIndeksu(widz: Widz, slug: string): Promise<boolean> {
+  upewnijSieZeGalazUprawnienIstnieje(widz, "czyProfilDoIndeksu");
+
+  const wiersze = await db
+    .select({ slug: companies.slug })
+    .from(companies)
+    .where(and(jestWKatalogu(), eq(companies.slug, slug), maDaneDoIndeksu()))
+    .limit(1);
+
+  return wiersze.length > 0;
 }
 
 /** Jedna firma z katalogu po slugu. `null`, gdy jej tam nie ma. */

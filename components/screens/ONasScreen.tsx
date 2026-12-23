@@ -27,7 +27,7 @@ const BLOKI: readonly Blok[] = [
   {
     tytul: "Z czego się utrzymujemy",
     tresc:
-      "Z rocznego abonamentu firm, które chcą odpowiadać na zlecenia. Dodanie firmy do katalogu i prowadzenie wizytówki jest bezpłatne; abonament otwiera dostęp do szczegółów zleceń i możliwość złożenia oferty.",
+      "Dziś z niczego: do końca 2027 roku dodanie firmy, prowadzenie profilu i odpowiadanie na zlecenia są bezpłatne. Później chcemy utrzymywać się z rocznego abonamentu firm, które odpowiadają na zlecenia.",
   },
   {
     tytul: "Czego nie robimy",
@@ -54,7 +54,8 @@ export function ONasScreen() {
         <p className="m-0 mb-10 text-[19px] leading-[1.6] text-[#3E3344] max-w-[70ch]">
           Gościnnie to polski katalog miejsc i usługodawców na uroczystości oraz giełda zleceń,
           dostępny pod adresem goscinnie.pl. Łączymy osoby organizujące przyjęcie z salami,
-          restauracjami i firmami usługowymi w całej Polsce.
+          restauracjami i firmami usługowymi. Katalog obejmuje całą Polskę, a teraz rozbudowujemy go
+          przede wszystkim w okolicy Wrocławia.
         </p>
 
         <div className="grid gap-5 sm:grid-cols-2 mb-11">

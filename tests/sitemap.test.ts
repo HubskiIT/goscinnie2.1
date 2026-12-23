@@ -12,18 +12,21 @@
  *
  * Wymaga działającej bazy z zasiewem.
  */
-import { and, eq, exists, gt, sql } from "drizzle-orm";
+import { and, eq, exists, gt, isNotNull, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
 import { db } from "@/lib/db";
 import { pobierzImprezy } from "@/lib/db/queries/imprezy";
 import {
+  czyProfilDoIndeksu,
   pobierzAktywneTrasyKatalogu,
   pobierzFirmeKatalogu,
   pobierzSlugiFirmDoSitemapy,
 } from "@/lib/db/queries/katalog";
 import { subscriptions } from "@/lib/db/schema/abonament";
 import { companies } from "@/lib/db/schema/katalog";
+import { venueMenuPackages } from "@/lib/db/schema/menu";
+import { venueSpaces } from "@/lib/db/schema/sale";
 import { lokaleZBazy, uslugodawcyZBazy } from "@/lib/katalog";
 import { NiezaimplementowanaGalazUprawnien, type Widz } from "@/lib/permissions";
 import { aktywneTrasyOkazji } from "@/lib/seo";
@@ -58,6 +61,8 @@ async function firmaWKatalogu(): Promise<string> {
     .where(
       and(
         eq(companies.status, "active"),
+        // Bez ceny i pojemności profil wypada z mapy (patrz test niżej).
+        isNotNull(companies.priceFrom),
         exists(
           db
             .select({ jeden: sql`1` })
@@ -72,6 +77,7 @@ async function firmaWKatalogu(): Promise<string> {
         ),
       ),
     )
+    .orderBy(companies.slug)
     .limit(1);
 
   if (!wiersz) throw new Error("Zasiew nie ma firmy w katalogu, a na niej stoi ten plik.");
@@ -142,6 +148,49 @@ describe("w mapie witryny stoją tylko profile widoczne w katalogu", () => {
     const slugi = (await pobierzSlugiFirmDoSitemapy(ANONIM)).map((w) => w.slug);
 
     expect(slugi).toHaveLength(new Set(slugi).size);
+  });
+});
+
+describe("profil bez ceny i pojemności", () => {
+  it("wypada z mapy witryny i nie nadaje się do indeksu", async () => {
+    const slug = await firmaWKatalogu();
+    const [przed] = await db
+      .select({
+        id: companies.id,
+        priceFrom: companies.priceFrom,
+        capacityMin: companies.capacityMin,
+        capacityMax: companies.capacityMax,
+      })
+      .from(companies)
+      .where(eq(companies.slug, slug));
+    if (!przed) throw new Error(`Brak firmy ${slug}`);
+    const sale = await db
+      .select({ jeden: sql`1` })
+      .from(venueSpaces)
+      .where(eq(venueSpaces.companyId, przed.id));
+    const menu = await db
+      .select({ jeden: sql`1` })
+      .from(venueMenuPackages)
+      .where(eq(venueMenuPackages.companyId, przed.id));
+    // Test zmienia tylko kartę firmy, więc firma nie może mieć sal ani menu.
+    expect([...sale, ...menu]).toEqual([]);
+
+    // Instancja pozytywna: z danymi ten sam profil jest w indeksie.
+    expect(await czyProfilDoIndeksu(ANONIM, slug)).toBe(true);
+
+    try {
+      await db
+        .update(companies)
+        .set({ priceFrom: null, capacityMin: null, capacityMax: null })
+        .where(eq(companies.id, przed.id));
+
+      expect(await czyProfilDoIndeksu(ANONIM, slug)).toBe(false);
+      const slugi = (await pobierzSlugiFirmDoSitemapy(ANONIM)).map((w) => w.slug);
+      expect(slugi).not.toContain(slug);
+    } finally {
+      const { id, ...karta } = przed;
+      await db.update(companies).set(karta).where(eq(companies.id, id));
+    }
   });
 });
 

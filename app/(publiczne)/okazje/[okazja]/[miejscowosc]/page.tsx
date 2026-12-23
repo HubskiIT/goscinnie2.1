@@ -17,12 +17,13 @@ import { czyOkazjaImprezyOtwartej, OKAZJE, pobierzOkazje_ } from "@/content/okaz
 import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
 import {
   pobierzPubliczneAktywneTrasy,
+  pobierzPubliczneImprezy,
   pobierzPubliczneImprezyWg,
   pobierzPubliczneLokale,
 } from "@/lib/cache-katalog";
 import { metadaneStrony } from "@/lib/metadane";
 import { aktywneTrasyOkazji, listaPozycjiJsonLd, okruszkiJsonLd } from "@/lib/seo";
-import { czyIndeksowacStroneOkazji } from "@/lib/strony-lokalne";
+import { czyIndeksowacStroneOkazji, trasyOkazjiDoIndeksu } from "@/lib/strony-lokalne";
 import {
   lokaleWg,
   okazjaWg,
@@ -65,12 +66,13 @@ export default async function Strona({ params }: Props) {
   const miasto = pobierzMiejscowosc(slugMiasta);
   if (!okazja || !miasto) notFound();
 
-  const [zBazy, aktywneTrasy, imprezyWMiescie] = await Promise.all([
+  const [zBazy, aktywneTrasy, imprezyWMiescie, wszystkieImprezy] = await Promise.all([
     pobierzPubliczneLokale(),
     pobierzPubliczneAktywneTrasy(),
     czyOkazjaImprezyOtwartej(okazja.slug)
       ? pobierzPubliczneImprezyWg(okazja.slug, miasto.slug)
       : Promise.resolve([]),
+    pobierzPubliczneImprezy(),
   ]);
 
   const wOkolicy = wyszukajLokale(
@@ -106,7 +108,12 @@ export default async function Strona({ params }: Props) {
     .filter((r) => r !== undefined);
   const kategorie = pobierzKategorie().filter((k) => okazja.kategorieUslugodawcow.includes(k.slug));
 
-  const wszystkieTrasyOkazji = aktywneTrasyOkazji(aktywneTrasy);
+  // Linkujemy tylko strony, które same są w indeksie.
+  const wszystkieTrasyOkazji = trasyOkazjiDoIndeksu(aktywneTrasyOkazji(aktywneTrasy), {
+    lokale: zBazy,
+    uslugodawcy: [],
+    imprezy: wszystkieImprezy,
+  });
   const inneMiasta = wszystkieTrasyOkazji
     .filter((t) => t.okazja === okazja.slug && t.miejscowosc !== miasto.slug)
     .slice(0, 12);
