@@ -10,7 +10,6 @@ import { pobierzRodzajLokalu } from "@/content/rodzaje-lokali";
 import { adresAplikacji } from "@/lib/adres";
 import { widzZZadania } from "@/lib/auth/widz";
 import {
-  czyPublicznyProfilDoIndeksu,
   pobierzPublicznaFirme,
   pobierzPubliczneImprezyLokalu,
   pobierzPubliczneSzczegolyFirmy,
@@ -58,7 +57,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       tytul: `${wynik.firma.nazwa}, ${wynik.firma.miejscowosc.nazwa}`,
       opis: `${wynik.firma.nazwa}, ${wynik.firma.miejscowosc.nazwa}. Sprawdź ofertę i zapytaj o termin.`,
       sciezka: trasaFirmy(slug),
-      indeksuj: await czyPublicznyProfilDoIndeksu(slug),
     });
   }
   /*
