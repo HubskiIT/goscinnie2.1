@@ -25,7 +25,7 @@ import { accounts, verifications } from "@/lib/db/schema/sesje";
 import { users } from "@/lib/db/schema/tozsamosc";
 import { HASLO_ZASIEWOWE } from "@/lib/db/seed";
 import { STAN_POCZATKOWY } from "@/lib/formularze";
-import type { Email, Nadawca } from "@/lib/poczta";
+import type { Email, Nadawca, PrzyjetyList } from "@/lib/poczta";
 
 vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
@@ -43,8 +43,9 @@ const NOWE_HASLO = "Zupelnie-nowe-haslo-9";
 class NadawcaZapisujacy implements Nadawca {
   wyslane: Email[] = [];
 
-  async wyslij(email: Email): Promise<void> {
+  async wyslij(email: Email): Promise<PrzyjetyList> {
     this.wyslane.push(email);
+    return { id: null };
   }
 }
 
