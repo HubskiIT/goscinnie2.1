@@ -161,6 +161,8 @@ export function pobierzPytaniaDlaOkazji(slugOkazji: string): readonly PytaniePom
     case "rocznica":
     case "andrzejki":
     case "sylwester":
+    case "karnawal":
+    case "walentynki":
       return PYTANIA_IMPREZOWE;
     default:
       return PYTANIA_DOMYSLNE;

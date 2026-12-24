@@ -124,6 +124,8 @@ const OKAZJE = [
   { slug: "stypa", name: "Stypa" },
   { slug: "event-firmowy", name: "Event firmowy" },
   { slug: "plener", name: "Plener" },
+  { slug: "karnawal", name: "Karnawał" },
+  { slug: "walentynki", name: "Walentynki" },
 ];
 
 /**

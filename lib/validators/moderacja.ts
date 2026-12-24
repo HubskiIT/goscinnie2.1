@@ -103,6 +103,28 @@ export const daneNowejImprezyModeratora = daneNowejImprezy.safeExtend({
 
 export type DaneNowejImprezyModeratora = z.infer<typeof daneNowejImprezyModeratora>;
 
+/**
+ * Wpis z pliku importu imprez. Ścisły: nieznane pole jest błędem, bo literówka
+ * („cenaBiletu” zamiast „cena”) zgubiłaby dane po cichu. Reguły samej imprezy
+ * sprawdza potem `daneNowejImprezyModeratora`.
+ *
+ * Cena jest obowiązkowa. Brak ceny w ogłoszeniu to nie wstęp wolny, więc takiej
+ * imprezy import nie przyjmuje.
+ */
+export const wpisImportuImprez = z.strictObject({
+  lokal: z.string().min(1, "Podaj slug lokalu z adresu /f/..."),
+  nazwa: z.string(),
+  okazja: z.string(),
+  data: z.string(),
+  godzinaOd: z.string(),
+  godzinaDo: z.string().nullable(),
+  cena: z.number().int("Cena w pełnych złotych."),
+  opis: z.string(),
+  dlaDoroslych: z.boolean().default(false),
+  /** Strona, z której pochodzą dane. Do sprawdzenia przez człowieka, nie do bazy. */
+  zrodloUrl: z.url(),
+});
+
 export const daneEdycjiFirmyModeratora = daneOpisu.safeExtend({
   companyId: z.uuid({ message: "Nieprawidłowa firma." }),
   cenaOd: kwotaZlotowkiOpcjonalna("Cena"),

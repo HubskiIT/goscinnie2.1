@@ -118,8 +118,8 @@ describe("bezpiecznyJsonLd", () => {
 });
 
 describe("opisy okazji SEO", () => {
-  it("każda z 11 okazji ma uzupełniony niepusty opis", () => {
-    expect(OKAZJE).toHaveLength(11);
+  it("każda z 13 okazji ma uzupełniony niepusty opis", () => {
+    expect(OKAZJE).toHaveLength(13);
     for (const o of OKAZJE) {
       expect(o.opis.trim().length, `brak opisu dla ${o.slug}`).toBeGreaterThan(80);
     }

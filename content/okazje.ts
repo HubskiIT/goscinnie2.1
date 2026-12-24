@@ -14,7 +14,7 @@
 export interface Okazja {
   slug: string;
   nazwa: string;
-  /** Nazwa w zdaniu „sala na ...". Odmiana wpisana, bo okazji jest jedenaście. */
+  /** Nazwa w zdaniu „sala na ...". Odmiana wpisana, bo nie da się jej wyliczyć z nazwy. */
   naCo: string;
   rodzajeLokali: readonly string[];
   kategorieUslugodawcow: readonly string[];
@@ -118,12 +118,28 @@ export const OKAZJE: readonly Okazja[] = [
     kategorieUslugodawcow: ["catering", "dj", "zespol-muzyczny", "barman"],
     opis: "Na przyjęcie sylwestrowe warto szukać miejsca z pełną obsługą gastronomiczną, dobrą muzyką na żywo lub DJ-em oraz (przy większej liczbie gości spoza miasta) z bazą noclegową. W Gościnnie porównasz zarówno propozycje kameralnych kolacji, jak i dużych bali sylwestrowych bezpośrednio od organizatorów.",
   },
+  {
+    slug: "karnawal",
+    nazwa: "Karnawał",
+    naCo: "bal karnawałowy",
+    rodzajeLokali: ["hotel", "sala-bankietowa", "restauracja", "klub", "dwor-palac"],
+    kategorieUslugodawcow: ["catering", "dj", "zespol-muzyczny", "fotobudka"],
+    opis: "Bal karnawałowy to kolacja i tańce do późna, więc sprawdź przede wszystkim parkiet, muzykę i to, czy napoje są w cenie. Przy zapisach na gotowy bal zapytaj o motyw przewodni, miejsca przy stole dla całej grupy i nocleg. Jeśli organizujesz własną zabawę, zacznij od sobót: jest ich w karnawale tylko kilka.",
+  },
+  {
+    slug: "walentynki",
+    nazwa: "Walentynki",
+    naCo: "walentynki",
+    rodzajeLokali: ["restauracja", "hotel", "dwor-palac", "sala-bankietowa"],
+    kategorieUslugodawcow: ["zespol-muzyczny", "dj", "florysta", "fotograf"],
+    opis: "Na walentynki lokale przygotowują zwykle kolację dla dwojga z ustalonym menu albo wieczór z muzyką na żywo i tańcami. Przed rezerwacją sprawdź, czy cena dotyczy osoby czy pary, o której zaczyna się kolacja i co podają osobom na diecie. Część lokali organizuje bal w najbliższą sobotę, a nie 14 lutego.",
+  },
 ] as const;
 
 /**
  * Slug okazji wpisywanej przez klienta własnymi słowami.
  *
- * DLACZEGO POZA `OKAZJE`, A NIE JAKO DWUNASTA POZYCJA LISTY. Ta lista
+ * DLACZEGO POZA `OKAZJE`, A NIE JAKO KOLEJNA POZYCJA LISTY. Ta lista
  * napędza trzy rzeczy, do których „inna” nie pasuje:
  *
  *   - sitemapę i strony lądowania `/okazje/[okazja]`, a strona „inna”
@@ -147,12 +163,16 @@ export const MAKS_ZNAKOW_INNEJ_OKAZJI = 60;
 /** Najkrótsza sensowna nazwa okazji. „Bal” ma trzy znaki, „Dzień dziecka” więcej. */
 export const MIN_ZNAKOW_INNEJ_OKAZJI = 3;
 
-export const OKAZJE_IMPREZ_FILTR_SLOGI = ["sylwester", "andrzejki", "wigilia-firmowa"] as const;
-
-export const OKAZJE_IMPREZ_DOZWOLONE_SLOGI = [
+export const OKAZJE_IMPREZ_FILTR_SLOGI = [
   "sylwester",
+  "karnawal",
+  "walentynki",
   "andrzejki",
   "wigilia-firmowa",
+] as const;
+
+export const OKAZJE_IMPREZ_DOZWOLONE_SLOGI = [
+  ...OKAZJE_IMPREZ_FILTR_SLOGI,
   "urodziny",
   "inna",
 ] as const;
