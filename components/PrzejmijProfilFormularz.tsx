@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { przejecieProfilu, TRASY } from "@/lib/trasy";
 
 /**
  * Formularz zgłoszenia przejęcia profilu.
@@ -13,14 +15,19 @@ import { useState } from "react";
 export function PrzejmijProfilFormularz({
   slug,
   nazwaFirmy,
+  zalogowany,
 }: {
   slug: string;
   nazwaFirmy: string;
+  /** Wniosek wymaga konta, więc anonim dostaje drogę do niego i z powrotem. */
+  zalogowany: boolean;
 }) {
   const [otwarty, setOtwarty] = useState(false);
   const [uzasadnienie, setUzasadnienie] = useState("");
   const [status, setStatus] = useState<{ ok: boolean; tekst: string } | null>(null);
   const [wysyla, setWysyla] = useState(false);
+
+  const powrot = encodeURIComponent(przejecieProfilu(slug));
 
   async function wyslij(e: React.FormEvent) {
     e.preventDefault();
@@ -72,7 +79,27 @@ export function PrzejmijProfilFormularz({
         </p>
       )}
 
-      {!otwarty ? (
+      {!zalogowany ? (
+        <div className="flex flex-col gap-3">
+          <p className="m-0 text-[14px] leading-[1.6] text-[#3E3344]">
+            Wniosek wyślesz z darmowego konta. Po zalogowaniu wrócisz na tę stronę.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`${TRASY.rejestracjaKlienta}?powrot=${powrot}`}
+              className="text-[14px] font-bold text-[#241C2B] bg-[#F0A62E] rounded-[10px] px-4 py-2.5"
+            >
+              Załóż konto
+            </Link>
+            <Link
+              href={`${TRASY.logowanie}?powrot=${powrot}`}
+              className="text-[14px] font-bold text-[#241C2B] bg-white border border-[#241C2B] rounded-[10px] px-4 py-2.5"
+            >
+              Mam konto
+            </Link>
+          </div>
+        </div>
+      ) : !otwarty ? (
         <button
           type="button"
           onClick={() => setOtwarty(true)}

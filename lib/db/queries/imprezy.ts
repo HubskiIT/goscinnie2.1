@@ -17,7 +17,7 @@
  * jest błąd: moderacja ocenia imprezę w chwili zgłoszenia, a zawieszenie
  * lokalu przychodzi później.
  */
-import { and, asc, eq, exists, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, eq, exists, gte, inArray, isNull, lte, ne, sql } from "drizzle-orm";
 import {
   czyOkazjaImprezyOtwartej,
   OKAZJA_INNA,
@@ -198,6 +198,7 @@ export async function pobierzImprezy(
 
   const warunki = [
     jestWidoczna(),
+    isNull(events.withdrawnAt),
     sql`${events.eventDate} >= current_date`,
     inArray(eventTypes.slug, [...OKAZJE_IMPREZ_DOZWOLONE_SLOGI]),
   ];
@@ -286,7 +287,7 @@ export async function pobierzImpreze(widz: Widz, slug: string): Promise<ImprezaP
      * społecznościowych ma prowadzić do opisu, a nie do 404. Z zapowiedzi
      * znika, bo zapowiedź dotyczy przyszłości.
      */
-    .where(and(eq(events.slug, slug), jestWidoczna()))
+    .where(and(eq(events.slug, slug), jestWidoczna(), isNull(events.withdrawnAt)))
     .limit(1);
 
   return wiersz ? doImprezy(wiersz) : null;
@@ -333,6 +334,7 @@ export async function pobierzImprezyLokalu(
     .where(
       and(
         jestWidoczna(),
+        isNull(events.withdrawnAt),
         eq(companies.slug, slugLokalu),
         sql`${events.eventDate} >= current_date`,
         inArray(eventTypes.slug, [...OKAZJE_IMPREZ_DOZWOLONE_SLOGI]),
@@ -368,6 +370,16 @@ export async function pobierzImprezyFirmy(
       okazjaSlug: eventTypes.slug,
       data: events.eventDate,
       godzinaOd: events.startsAt,
+      godzinaDo: events.endsAt,
+      cenaBiletuGrosze: events.ticketPrice,
+      opis: events.description,
+      dlaDoroslych: events.adultsOnly,
+      innaOkazja: events.customEventName,
+      zdjecia: sql<{ id: string; sciezka: string }[]>`coalesce((
+        select json_agg(json_build_object('id', p.id, 'sciezka', p.path) order by p.position)
+        from company_photos p
+        where p.event_id = ${events.id} and p.archived_at is null
+      ), '[]')`,
       /*
        * Stan moderacji liczony podzapytaniem, a nie złączeniem: zgłoszeń
        * na jedną imprezę bywa kilka, bo odrzucona wraca poprawiona.
@@ -382,7 +394,7 @@ export async function pobierzImprezyFirmy(
     })
     .from(events)
     .innerJoin(eventTypes, eq(eventTypes.id, events.eventTypeId))
-    .where(eq(events.companyId, companyId))
+    .where(and(eq(events.companyId, companyId), isNull(events.withdrawnAt)))
     .orderBy(asc(events.eventDate));
 
   return { ok: true, dane: wiersze };
@@ -397,6 +409,12 @@ export type ImprezaWPanelu = {
   okazjaSlug: string;
   data: string;
   godzinaOd: string;
+  godzinaDo: string | null;
+  cenaBiletuGrosze: number | null;
+  opis: string;
+  dlaDoroslych: boolean;
+  innaOkazja: string | null;
+  zdjecia: { id: string; sciezka: string }[];
   zaakceptowana: boolean;
 };
 
@@ -404,6 +422,8 @@ export type OdmowaImprezy =
   | "brak-dostepu"
   | "nieznana-okazja"
   | "niezgodna-wlasna-okazja"
+  | "juz-istnieje"
+  | "nie-znaleziono"
   | "nie-lokal";
 
 export type DaneImprezy = {
@@ -436,6 +456,109 @@ export async function utworzImpreze(
   if (!dostep.ok)
     return { ok: false, powod: dostep.powod === "nie-lokal" ? "nie-lokal" : "brak-dostepu" };
 
+  const okazja = await rozstrzygnijOkazje(dane);
+  if (!okazja.ok) return okazja;
+  const { wlasnaNazwa } = okazja;
+
+  if (await istniejeTakaSama(companyId, dane)) return { ok: false, powod: "juz-istnieje" };
+
+  const slug = await wolnySlugImprezy(dane.nazwa, dane.data);
+
+  const [wstawiona] = await db
+    .insert(events)
+    .values({
+      companyId,
+      slug,
+      name: dane.nazwa,
+      eventTypeId: okazja.eventTypeId,
+      customEventName: wlasnaNazwa,
+      eventDate: dane.data,
+      startsAt: dane.godzinaOd,
+      endsAt: dane.godzinaDo,
+      ticketPrice: dane.cenaBiletu,
+      description: dane.opis,
+      adultsOnly: dane.dlaDoroslych,
+    })
+    .returning({ id: events.id, slug: events.slug });
+
+  if (!wstawiona) throw new Error("utworzImpreze: zapis nie zwrócił wiersza.");
+
+  return { ok: true, dane: wstawiona };
+}
+
+/**
+ * Poprawka zapowiedzi przez lokal.
+ *
+ * Zatwierdzona impreza zostaje widoczna od razu z nową treścią, tak samo jak
+ * poprawki profilu. Akcja zgłasza ją ponownie, żeby moderator zmianę zobaczył.
+ * Slug się nie zmienia, więc rozesłane odnośniki dalej działają.
+ */
+export async function zmienImpreze(
+  widz: Widz,
+  companyId: string,
+  impreza: string,
+  dane: DaneImprezy,
+): Promise<{ ok: true; dane: { id: string; slug: string } } | { ok: false; powod: OdmowaImprezy }> {
+  upewnijSieZeGalazUprawnienIstnieje(widz, "zmienImpreze");
+
+  const dostep = await czlonekLokalu(widz, companyId);
+  if (!dostep.ok)
+    return { ok: false, powod: dostep.powod === "nie-lokal" ? "nie-lokal" : "brak-dostepu" };
+
+  const okazja = await rozstrzygnijOkazje(dane);
+  if (!okazja.ok) return okazja;
+
+  if (await istniejeTakaSama(companyId, dane, impreza)) {
+    return { ok: false, powod: "juz-istnieje" };
+  }
+
+  const [zmieniona] = await db
+    .update(events)
+    .set({
+      name: dane.nazwa,
+      eventTypeId: okazja.eventTypeId,
+      customEventName: okazja.wlasnaNazwa,
+      eventDate: dane.data,
+      startsAt: dane.godzinaOd,
+      endsAt: dane.godzinaDo,
+      ticketPrice: dane.cenaBiletu,
+      description: dane.opis,
+      adultsOnly: dane.dlaDoroslych,
+      updatedAt: new Date(),
+    })
+    /* Firma w warunku: identyfikator cudzej imprezy nie trafia w żaden wiersz. */
+    .where(and(eq(events.id, impreza), eq(events.companyId, companyId), isNull(events.withdrawnAt)))
+    .returning({ id: events.id, slug: events.slug });
+
+  return zmieniona ? { ok: true, dane: zmieniona } : { ok: false, powod: "nie-znaleziono" };
+}
+
+/** Wycofanie zapowiedzi. Bez usuwania wiersza (zasada 5). */
+export async function wycofajImpreze(
+  widz: Widz,
+  companyId: string,
+  impreza: string,
+): Promise<{ ok: true; dane: { slug: string } } | { ok: false; powod: OdmowaImprezy }> {
+  upewnijSieZeGalazUprawnienIstnieje(widz, "wycofajImpreze");
+
+  const dostep = await czlonekLokalu(widz, companyId);
+  if (!dostep.ok) return { ok: false, powod: "brak-dostepu" };
+
+  const [wycofana] = await db
+    .update(events)
+    .set({ withdrawnAt: new Date(), updatedAt: new Date() })
+    .where(and(eq(events.id, impreza), eq(events.companyId, companyId), isNull(events.withdrawnAt)))
+    .returning({ slug: events.slug });
+
+  return wycofana ? { ok: true, dane: wycofana } : { ok: false, powod: "nie-znaleziono" };
+}
+
+async function rozstrzygnijOkazje(
+  dane: DaneImprezy,
+): Promise<
+  | { ok: true; eventTypeId: string; wlasnaNazwa: string | null }
+  | { ok: false; powod: OdmowaImprezy }
+> {
   if (!czyOkazjaImprezyOtwartej(dane.okazja)) {
     return { ok: false, powod: "nieznana-okazja" };
   }
@@ -458,28 +581,29 @@ export async function utworzImpreze(
     return { ok: false, powod: "niezgodna-wlasna-okazja" };
   }
 
-  const slug = await wolnySlugImprezy(dane.nazwa, dane.data);
+  return { ok: true, eventTypeId: okazja.id, wlasnaNazwa };
+}
 
-  const [wstawiona] = await db
-    .insert(events)
-    .values({
-      companyId,
-      slug,
-      name: dane.nazwa,
-      eventTypeId: okazja.id,
-      customEventName: wlasnaNazwa,
-      eventDate: dane.data,
-      startsAt: dane.godzinaOd,
-      endsAt: dane.godzinaDo,
-      ticketPrice: dane.cenaBiletu,
-      description: dane.opis,
-      adultsOnly: dane.dlaDoroslych,
-    })
-    .returning({ id: events.id, slug: events.slug });
-
-  if (!wstawiona) throw new Error("utworzImpreze: zapis nie zwrócił wiersza.");
-
-  return { ok: true, dane: wstawiona };
+/** Ta sama nazwa tego samego dnia w tym samym lokalu to podwójne dodanie. */
+async function istniejeTakaSama(
+  companyId: string,
+  dane: DaneImprezy,
+  pomijana?: string,
+): Promise<boolean> {
+  const [taka] = await db
+    .select({ id: events.id })
+    .from(events)
+    .where(
+      and(
+        eq(events.companyId, companyId),
+        eq(events.eventDate, dane.data),
+        sql`lower(${events.name}) = lower(${dane.nazwa})`,
+        isNull(events.withdrawnAt),
+        pomijana ? ne(events.id, pomijana) : undefined,
+      ),
+    )
+    .limit(1);
+  return taka !== undefined;
 }
 
 /**

@@ -71,6 +71,12 @@ export function ZaproszeniaScreen({ firmy }: ZaproszeniaScreenProps) {
           {odmiana(MAKS_ZAPROSZEN_NA_FIRME, "wiadomość", "wiadomości", "wiadomości")} na firmę.
         </p>
 
+        <p className="m-0 mb-6 rounded-[12px] bg-[#FEF4E4] p-4 text-[15px] leading-[1.6] text-[#3E3344] max-w-[68ch]">
+          Wysyłaj tylko do firm, które zgodziły się na maila. Zaproszenie to informacja handlowa, a
+          art. 398 Prawa komunikacji elektronicznej wymaga zgody przed wysłaniem. Publiczny adres na
+          stronie firmy nią nie jest.
+        </p>
+
         <p className="m-0 mb-6 text-[16px] leading-[1.6] text-[#3E3344] max-w-[68ch]">
           Od {PROG_DOBREGO_WYNIKU} odsłonięć kontaktu w ciągu {OKRES_STATYSTYK_DNI} dni zaproszenie
           samo chwali się wynikiem. Przy mniejszej liczbie mail o niej nie wspomina.
@@ -203,6 +209,19 @@ function KartaFirmy({
       <div className="flex flex-wrap items-center gap-4">
         <form action={akcja}>
           <input type="hidden" name="companyId" value={f.companyId} />
+          <label className="mb-3 flex flex-col gap-1.5 text-[14px] text-[#3E3344]">
+            Skąd i kiedy masz zgodę na maila
+            <input
+              type="text"
+              name="zgoda"
+              required
+              minLength={10}
+              maxLength={500}
+              disabled={f.blokada !== null}
+              placeholder="np. rozmowa telefoniczna 28.12, zgodził się kierownik sali"
+              className="w-full border border-[#D9CCC2] rounded-[10px] bg-white px-3 py-2.5 text-[14px]"
+            />
+          </label>
           <button type="submit" className={KLASA_PRZYCISKU} disabled={czeka || f.blokada !== null}>
             {czeka
               ? "Wysyłam..."

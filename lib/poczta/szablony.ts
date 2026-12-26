@@ -784,3 +784,28 @@ export function zaproszenieDoPrzejeciaProfilu(dane: {
     ),
   };
 }
+
+const OPIS_ZGLOSZENIA = {
+  "nowa-firma": "Nowa firma czeka na przyjęcie do katalogu",
+  impreza: "Impreza czeka na sprawdzenie",
+  przejecie: "Wniosek o przejęcie profilu czeka na decyzję",
+} as const;
+
+/** List do nas samych: coś trafiło do kolejki moderacji. */
+export function zgloszenieDlaModeratora(dane: {
+  do: string;
+  co: keyof typeof OPIS_ZGLOSZENIA;
+  adresPanelu: string;
+}): Email {
+  const opis = OPIS_ZGLOSZENIA[dane.co];
+  return {
+    do: dane.do,
+    temat: `${opis} - Gościnnie`,
+    html: ramkaWiadomosci(
+      opis,
+      `<p style="font-size: 16px; line-height: 1.6; margin: 0;">
+         <a href="${bezpiecznyHtml(dane.adresPanelu)}" style="color: #8A5405;">Otwórz panel moderacji</a>
+       </p>`,
+    ),
+  };
+}

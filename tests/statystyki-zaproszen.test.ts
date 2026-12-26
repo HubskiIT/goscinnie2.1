@@ -23,6 +23,8 @@ import type { Widz } from "@/lib/permissions";
 import { zaproszenieDoPrzejeciaProfilu } from "@/lib/poczta/szablony";
 import { PROG_DOBREGO_WYNIKU } from "@/lib/serwis";
 
+const ZGODA = "test: zgoda z rozmowy telefonicznej";
+
 const ZAPYTANIA: string[] = [];
 const REZERWACJE: string[] = [];
 
@@ -87,7 +89,7 @@ describe("liczby w panelu", () => {
 
   it("rezerwacja oddaje do maila te same liczby, które pokazuje panel", async () => {
     const wiersz = await wierszPanelu("zaproszenie-swieze");
-    const wynik = await zarezerwujZaproszenie(await moderator(), wiersz.companyId);
+    const wynik = await zarezerwujZaproszenie(await moderator(), wiersz.companyId, ZGODA);
     if (!wynik.ok) throw new Error(`Rezerwacja odmówiła: ${wynik.powod}`);
     REZERWACJE.push(wynik.dane.zaproszenieId);
     expect(wynik.dane.odsloniec).toBe(wiersz.odsloniec);

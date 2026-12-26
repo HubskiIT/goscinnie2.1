@@ -29,6 +29,8 @@ export const zaproszeniaDoPrzejecia = pgTable(
     temat: text("temat").notNull(),
     /** Czy to kolejna wiadomość w tej sprawie. Rozstrzyga o pierwszym akapicie maila. */
     przypomnienie: boolean("przypomnienie").notNull().default(false),
+    /** Skąd i kiedy mamy zgodę na tę wiadomość. Puste tylko w starych wierszach. */
+    zgoda: text("zgoda"),
     wyslalUserId: uuid("wyslal_user_id")
       .notNull()
       .references(() => users.id),

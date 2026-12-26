@@ -176,13 +176,15 @@ export async function dodajZdjecie(
   widz: Widz,
   companyId: string,
   zdjecie: DaneNowegoZdjecia,
+  eventId: string | null = null,
 ): Promise<
   { ok: true; dane: { id: string; pozycja: number } } | { ok: false; powod: OdmowaZdjecia }
 > {
   const dostep = await dostepDoZdjec(widz, companyId);
   if (!dostep.ok) return { ok: false, powod: "brak-dostepu" };
 
-  return wstawZdjecieDoBazy(companyId, zdjecie);
+  // Cudzą imprezę odrzuca warunek na firmę w `wstawZdjecieDoBazy`.
+  return wstawZdjecieDoBazy(companyId, zdjecie, eventId);
 }
 
 /** Dodanie zdjęcia dowolnej firmy przez moderatora. */

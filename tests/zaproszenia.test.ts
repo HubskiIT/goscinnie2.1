@@ -53,6 +53,7 @@ import type { Widz } from "@/lib/permissions";
 import { MAKS_ZAPROSZEN_NA_FIRME } from "@/lib/serwis";
 
 /** Lokale z zasiewu, każdy w innym stanie wysyłki. */
+const ZGODA = "test: zgoda z rozmowy telefonicznej";
 const SWIEZE = "zaproszenie-swieze";
 const NIEDAWNE = "zaproszenie-niedawne";
 const PO_LIMICIE = "zaproszenie-limit";
@@ -104,7 +105,7 @@ async function idFirmy(slug: string): Promise<string> {
 
 /** Rezerwuje i zapamiętuje do sprzątnięcia po całym pliku. */
 async function rezerwuj(widz: Widz, slug: string) {
-  const wynik = await zarezerwujZaproszenie(widz, await idFirmy(slug));
+  const wynik = await zarezerwujZaproszenie(widz, await idFirmy(slug), ZGODA);
   if (wynik.ok) UTWORZONE_ZAPROSZENIA.push(wynik.dane.zaproszenieId);
   return wynik;
 }
@@ -117,7 +118,7 @@ describe("kto widzi panel zaproszeń", () => {
   });
 
   it("klient nie zarezerwuje wysyłki", async () => {
-    const wynik = await zarezerwujZaproszenie(await klient(), await idFirmy(SWIEZE));
+    const wynik = await zarezerwujZaproszenie(await klient(), await idFirmy(SWIEZE), ZGODA);
     expect(wynik.ok).toBe(false);
     if (!wynik.ok) expect(wynik.powod).toBe("brak-dostepu");
   });
@@ -181,6 +182,20 @@ describe("lista firm do zaproszenia", () => {
 });
 
 describe("rezerwacja wysyłki", () => {
+  it("zapisuje ślad zgody razem z wysyłką", async () => {
+    const wynik = await rezerwuj(await moderator(), SWIEZE);
+    if (!wynik.ok) throw new Error(`Rezerwacja odmówiła: ${wynik.powod}`);
+    const [wiersz] = await db
+      .select({ zgoda: zaproszeniaDoPrzejecia.zgoda })
+      .from(zaproszeniaDoPrzejecia)
+      .where(eq(zaproszeniaDoPrzejecia.id, wynik.dane.zaproszenieId));
+    expect(wiersz?.zgoda).toBe(ZGODA);
+    // Sprzątamy od razu: następny przypadek liczy pierwszą wysyłkę.
+    await db
+      .delete(zaproszeniaDoPrzejecia)
+      .where(eq(zaproszeniaDoPrzejecia.id, wynik.dane.zaproszenieId));
+  });
+
   it("zaproszenie idzie na adres lokalu, nie na konto moderatora", async () => {
     const widz = await moderator();
     const wynik = await rezerwuj(widz, SWIEZE);
@@ -262,7 +277,7 @@ describe("domknięcie rezerwacji", () => {
         ),
       );
 
-    const rezerwacja = await zarezerwujZaproszenie(widz, companyId);
+    const rezerwacja = await zarezerwujZaproszenie(widz, companyId, ZGODA);
     expect(rezerwacja.ok).toBe(true);
     if (!rezerwacja.ok) return;
     UTWORZONE_ZAPROSZENIA.push(rezerwacja.dane.zaproszenieId);
@@ -300,7 +315,7 @@ describe("domknięcie rezerwacji", () => {
         ),
       );
 
-    const pierwsza = await zarezerwujZaproszenie(widz, companyId);
+    const pierwsza = await zarezerwujZaproszenie(widz, companyId, ZGODA);
     expect(pierwsza.ok).toBe(true);
     if (!pierwsza.ok) return;
     UTWORZONE_ZAPROSZENIA.push(pierwsza.dane.zaproszenieId);
@@ -313,7 +328,7 @@ describe("domknięcie rezerwacji", () => {
     expect(zapis.ok && zapis.dane).toBe(true);
 
     // Nieudana próba zwolniła rezerwację, więc druga przechodzi.
-    const druga = await zarezerwujZaproszenie(widz, companyId);
+    const druga = await zarezerwujZaproszenie(widz, companyId, ZGODA);
     expect(druga.ok).toBe(true);
     if (druga.ok) UTWORZONE_ZAPROSZENIA.push(druga.dane.zaproszenieId);
 

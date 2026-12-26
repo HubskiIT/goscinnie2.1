@@ -6,6 +6,7 @@ import { ImprezyFirmyScreen } from "@/components/screens/ImprezyFirmyScreen";
 import { widzZZadania } from "@/lib/auth/widz";
 import { pobierzImprezyFirmy } from "@/lib/db/queries/imprezy";
 import { mozeModerowac } from "@/lib/permissions";
+import { adresZdjecia } from "@/lib/zdjecia/skladowanie";
 
 export const metadata: Metadata = {
   title: "Twoje imprezy",
@@ -39,5 +40,13 @@ export default async function Strona() {
   const imprezy = await pobierzImprezyFirmy(widz, widz.companyId);
   if (!imprezy.ok) notFound();
 
-  return <ImprezyFirmyScreen imprezy={imprezy.dane} />;
+  const zAdresami = imprezy.dane.map((impreza) => ({
+    ...impreza,
+    zdjecia: impreza.zdjecia.flatMap((z) => {
+      const adres = adresZdjecia(z.sciezka);
+      return adres ? [{ id: z.id, adres }] : [];
+    }),
+  }));
+
+  return <ImprezyFirmyScreen imprezy={zAdresami} />;
 }

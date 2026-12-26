@@ -919,7 +919,7 @@ export function RejestracjaFirmyScreen({
               <form onSubmit={handleSubmitKrok6}>
                 <h2 className="font-fraunces text-[24px] font-medium mb-2">6. Publikacja</h2>
                 <p className="text-[14px] text-[#6A5C70] mb-6">
-                  Potwierdź dane i opublikuj profil w katalogu.
+                  Potwierdź dane i wyślij profil do publikacji.
                 </p>
 
                 <div className="space-y-4 mb-6">
@@ -956,7 +956,7 @@ export function RejestracjaFirmyScreen({
                   <p className="m-0 text-[13px] text-[#241C2B] leading-[1.6]">
                     {szkic?.opublikowany
                       ? "Poprawki możesz wprowadzać w każdej chwili z panelu firmy."
-                      : "Po kliknięciu „Opublikuj profil” firma pojawi się w katalogu. Poprawki wprowadzisz w każdej chwili z panelu firmy."}
+                      : "Po kliknięciu „Opublikuj profil” wpis trafi do sprawdzenia. W katalogu pokaże się po naszej akceptacji, o której napiszemy mailem."}
                   </p>
                 </div>
 

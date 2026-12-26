@@ -252,6 +252,7 @@ export async function pobierzFirmyDoZaproszenia(widz: Widz): Promise<Wynik<Firma
 export async function zarezerwujZaproszenie(
   widz: Widz,
   companyId: string,
+  zgoda: string,
 ): Promise<WynikZaproszenia<ZarezerwowaneZaproszenie>> {
   const rozstrzygniecie = mozeModerowac(widz);
   if (!rozstrzygniecie.wolno) return { ok: false, powod: rozstrzygniecie.powod };
@@ -298,6 +299,7 @@ export async function zarezerwujZaproszenie(
   const [wstawione] = await db
     .insert(zaproszeniaDoPrzejecia)
     .values({
+      zgoda,
       companyId: firma.id,
       email: odbiorca.email,
       temat: tematZaproszeniaDoPrzejecia(firma.nazwa, wyslanych > 0),

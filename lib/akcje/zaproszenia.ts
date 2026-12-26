@@ -67,7 +67,7 @@ export async function wyslijZaproszenieAkcja(
 
   const widz = await widzZZadania(await headers());
 
-  const rezerwacja = await zarezerwujZaproszenie(widz, wynik.data.companyId);
+  const rezerwacja = await zarezerwujZaproszenie(widz, wynik.data.companyId, wynik.data.zgoda);
   if (!rezerwacja.ok) {
     return {
       status: "informacja",

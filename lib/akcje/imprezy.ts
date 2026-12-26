@@ -14,10 +14,13 @@
  */
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { z } from "zod";
 import { widzZZadania } from "@/lib/auth/widz";
-import { utworzImpreze } from "@/lib/db/queries/imprezy";
+import { utworzImpreze, wycofajImpreze, zmienImpreze } from "@/lib/db/queries/imprezy";
 import { zglosDoModeracji } from "@/lib/db/queries/moderacja";
 import { bledyZod, type StanFormularza } from "@/lib/formularze";
+import { odswiezKatalog } from "@/lib/odswiez-katalog";
+import { zawiadomModeratora } from "@/lib/poczta/zawiadom-moderatora";
 import { daneNowejImprezy } from "@/lib/validators/imprezy";
 
 export async function dodajImpreze(
@@ -43,7 +46,8 @@ export async function dodajImpreze(
     };
   }
 
-  const zapis = await utworzImpreze(widz, widz.companyId, {
+  const idImprezy = z.uuid().safeParse(wejscie.impreza);
+  const pola = {
     nazwa: wynik.data.nazwa,
     okazja: wynik.data.okazja,
     innaOkazja: wynik.data.innaOkazja,
@@ -53,7 +57,10 @@ export async function dodajImpreze(
     cenaBiletu: wynik.data.cenaBiletu,
     opis: wynik.data.opis,
     dlaDoroslych: wynik.data.dlaDoroslych,
-  });
+  };
+  const zapis = idImprezy.success
+    ? await zmienImpreze(widz, widz.companyId, idImprezy.data, pola)
+    : await utworzImpreze(widz, widz.companyId, pola);
 
   if (!zapis.ok) {
     if (zapis.powod === "nie-lokal") {
@@ -63,6 +70,13 @@ export async function dodajImpreze(
         tresc:
           "Imprezy organizują lokale. Twój wpis jest wpisem usługodawcy, " +
           "więc nie ma gdzie się odbyć.",
+      };
+    }
+    if (zapis.powod === "juz-istnieje") {
+      return {
+        status: "informacja",
+        waga: "ostrzezenie",
+        tresc: "Taka impreza w tym dniu już jest na Twojej liście. Nie dodajemy jej drugi raz.",
       };
     }
     if (zapis.powod === "nieznana-okazja") {
@@ -90,13 +104,41 @@ export async function dodajImpreze(
    */
   await zglosDoModeracji(widz, "event", zapis.dane.id);
 
+  await zawiadomModeratora("impreza");
+  odswiezKatalog();
   revalidatePath("/panel/imprezy");
   revalidatePath("/imprezy");
 
   return {
     status: "informacja",
-    tresc:
-      "Impreza zapisana i wysłana do sprawdzenia. Pokaże się w zapowiedziach, " +
-      "gdy ją zatwierdzimy. Odezwiemy się mailem.",
+    tresc: idImprezy.success
+      ? "Zmiany zapisane. Zatwierdzona impreza pokazuje je od razu, a my je przejrzymy."
+      : "Impreza zapisana i wysłana do sprawdzenia. Pokaże się w zapowiedziach, " +
+        "gdy ją zatwierdzimy. Odezwiemy się mailem.",
   };
+}
+
+export async function wycofajImprezeAkcja(
+  _poprzedni: StanFormularza,
+  dane: FormData,
+): Promise<StanFormularza> {
+  const impreza = z.uuid().safeParse(dane.get("impreza"));
+  const widz = await widzZZadania(await headers());
+  const wynik =
+    impreza.success && widz.rodzaj === "firma"
+      ? await wycofajImpreze(widz, widz.companyId, impreza.data)
+      : null;
+
+  if (!wynik?.ok) {
+    return {
+      status: "informacja",
+      waga: "ostrzezenie",
+      tresc: "Nie udało się wycofać imprezy. Odśwież stronę i spróbuj ponownie.",
+    };
+  }
+
+  odswiezKatalog();
+  revalidatePath("/panel/imprezy");
+  revalidatePath("/imprezy");
+  return { status: "informacja", tresc: "Impreza wycofana. Goście już jej nie widzą." };
 }
