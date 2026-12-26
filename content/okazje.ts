@@ -132,7 +132,7 @@ export const OKAZJE: readonly Okazja[] = [
     naCo: "walentynki",
     rodzajeLokali: ["restauracja", "hotel", "dwor-palac", "sala-bankietowa"],
     kategorieUslugodawcow: ["zespol-muzyczny", "dj", "florysta", "fotograf"],
-    opis: "Na walentynki lokale przygotowują zwykle kolację dla dwojga z ustalonym menu albo wieczór z muzyką na żywo i tańcami. Przed rezerwacją sprawdź, czy cena dotyczy osoby czy pary, o której zaczyna się kolacja i co podają osobom na diecie. Część lokali organizuje bal w najbliższą sobotę, a nie 14 lutego.",
+    opis: "Na walentynki lokale przygotowują zwykle kolację dla dwojga z ustalonym menu albo wieczór z muzyką na żywo i tańcami. Przed rezerwacją sprawdź, czy cena dotyczy osoby czy pary. Zapytaj też, o której zaczyna się kolacja i co podają osobom na diecie. Część lokali organizuje bal w najbliższą sobotę, a nie 14 lutego.",
   },
 ] as const;
 
