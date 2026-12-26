@@ -12,8 +12,8 @@
  *
  * DLACZEGO `<img>`, A NIE `next/image`. Zdjęcie jest już przeskalowane do 1600
  * pikseli i zapisane jako WebP przez lib/zdjecia/obrobka.ts, więc `next/image`
- * nie ma czego optymalizować, a przepuszczałby je przez płatny limit
- * optymalizatora Vercela. Wymagałby też wpisania domeny z `SUPABASE_URL`
+ * nie ma czego optymalizować, a przetwarzałby je drugi raz, kosztem
+ * procesora i pamięci kontenera. Wymagałby też wpisania domeny z `SUPABASE_URL`
  * drugi raz, do `next.config.ts`, jako wzorca adresu zdalnego.
  */
 /**

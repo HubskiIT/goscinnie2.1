@@ -2,7 +2,7 @@
  * Składowanie zdjęć w Supabase Storage.
  *
  * DLACZEGO SUPABASE, A NIE KOLEJNY DOSTAWCA. Baza już tam stoi, więc nie
- * dokładamy trzeciego rachunku obok Vercela i Resend. Darmowy próg to 1 GB,
+ * dokładamy trzeciego rachunku obok Railwaya i Resend. Darmowy próg to 1 GB,
  * co przy zdjęciach po obróbce ważących około 200 kB wystarcza na kilka
  * tysięcy — czyli na długo dłużej niż na start.
  *
@@ -100,7 +100,7 @@ export async function wyslijZdjecie(
         powod: "konfiguracja",
         opis:
           "Brak SUPABASE_URL albo SUPABASE_KLUCZ_SERWISOWY. Bez nich zdjęcia nie mają " +
-          "gdzie trafić. Ustaw zmienne w Vercel, patrz README.",
+          "gdzie trafić. Ustaw zmienne w usłudze na Railwayu, patrz README.",
       },
     };
   }

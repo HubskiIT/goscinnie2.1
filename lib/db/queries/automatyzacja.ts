@@ -1,5 +1,5 @@
 /**
- * Zapytania obsługujące automatycznego opiekuna klienta (Vercel Cron).
+ * Zapytania obsługujące automatycznego opiekuna klienta (cron na Railwayu).
  *
  * KONWENCJA MODUŁU: każda eksportowana funkcja przyjmuje widza jako pierwszy
  * argument i odmawia, zanim dotknie pozostałych. Pilnuje tego
