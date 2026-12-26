@@ -33,7 +33,11 @@ function stronyPubliczne(katalog: string = KATALOG_PUBLICZNY): string[] {
 
 /** Trasa pod adresem pliku strony: `app/(publiczne)/lokale/page.tsx` → `/lokale`. */
 function trasaPliku(sciezka: string): string {
-  const bez = sciezka.slice(KATALOG_PUBLICZNY.length).replace(/\/page\.tsx$/, "");
+  const bez = sciezka
+    .slice(KATALOG_PUBLICZNY.length)
+    .replace(/\/page\.tsx$/, "")
+    // Grupa w nawiasie, np. `(lista)`, porządkuje pliki i nie trafia do adresu.
+    .replace(/\/\([^)]+\)/g, "");
   return bez === "" ? "/" : bez;
 }
 
