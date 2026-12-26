@@ -152,8 +152,8 @@ describe("pole wyboru dla dorosłych", () => {
 });
 
 describe("okazje dozwolone w sekcji Imprezy", () => {
-  it("przepuszcza imprezy otwarte (sylwester, andrzejki, wigilia-firmowa)", () => {
-    for (const okazja of ["sylwester", "andrzejki", "wigilia-firmowa"]) {
+  it("przepuszcza imprezy otwarte (sylwester, karnawał, walentynki, andrzejki, wigilia firmowa)", () => {
+    for (const okazja of ["sylwester", "karnawal", "walentynki", "andrzejki", "wigilia-firmowa"]) {
       expect(sprawdz({ okazja }).success, `powinno przejść dla ${okazja}`).toBe(true);
     }
   });

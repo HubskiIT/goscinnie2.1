@@ -209,7 +209,7 @@ export const daneNowegoPozyskania = z
   })
   .refine((d) => d.okazja === null || czyOkazjaImprezyOtwartej(d.okazja), {
     message:
-      "Do imprez otwartych pasują wyłącznie okazje biletowane (np. sylwester, andrzejki, wigilia firmowa).",
+      "Do imprez otwartych pasują wyłącznie okazje biletowane (np. sylwester, karnawał, walentynki, andrzejki).",
     path: ["okazja"],
   })
   .refine(

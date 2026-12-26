@@ -40,7 +40,7 @@ export const daneNowejImprezy = z
       .regex(/^[a-z0-9-]+$/, "Nieprawidłowa okazja.")
       .refine(
         czyOkazjaImprezyOtwartej,
-        "W sekcji Imprezy można publikować wyłącznie wydarzenia otwarte (np. sylwester, andrzejki, wigilia firmowa lub inna impreza z wejściówką).",
+        "W sekcji Imprezy można publikować wyłącznie wydarzenia otwarte (np. sylwester, karnawał, walentynki lub inna impreza z wejściówką).",
       ),
 
     innaOkazja: z.preprocess((wartosc) => {

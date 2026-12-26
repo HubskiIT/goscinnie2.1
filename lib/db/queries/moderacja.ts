@@ -928,6 +928,60 @@ export async function utworzOgloszenieModeratora(
   return { ok: true, dane: utworzona };
 }
 
+export type LokalDoImportuImprez = {
+  id: string;
+  slug: string;
+  nazwa: string;
+  imprezy: { nazwa: string; data: string }[];
+};
+
+/**
+ * Aktywne lokale o podanych slugach razem z imprezami, które już mają.
+ *
+ * Imprezy wracają wszystkie, także niezatwierdzone i minione, bo służą
+ * rozpoznaniu duplikatu, a nie pokazaniu na stronie.
+ */
+export async function pobierzLokaleDoImportuImprez(
+  widz: Widz,
+  slugi: readonly string[],
+): Promise<WynikModeracji<LokalDoImportuImprez[]>> {
+  const rozstrzygniecie = mozeModerowac(widz);
+  if (!rozstrzygniecie.wolno) return { ok: false, powod: rozstrzygniecie.powod };
+  if (slugi.length === 0) return { ok: true, dane: [] };
+
+  const lokale = await db
+    .select({ id: companies.id, slug: companies.slug, nazwa: companies.name })
+    .from(companies)
+    .where(
+      and(
+        inArray(companies.slug, [...slugi]),
+        eq(companies.kind, "venue"),
+        eq(companies.status, "active"),
+      ),
+    );
+  if (lokale.length === 0) return { ok: true, dane: [] };
+
+  const imprezy = await db
+    .select({ companyId: events.companyId, nazwa: events.name, data: events.eventDate })
+    .from(events)
+    .where(
+      inArray(
+        events.companyId,
+        lokale.map((l) => l.id),
+      ),
+    );
+
+  return {
+    ok: true,
+    dane: lokale.map((lokal) => ({
+      ...lokal,
+      imprezy: imprezy
+        .filter((i) => i.companyId === lokal.id)
+        .map(({ nazwa, data }) => ({ nazwa, data })),
+    })),
+  };
+}
+
 /** Bezpośrednie dodanie imprezy dla wybranego lokalu przez moderatora. */
 export async function utworzImprezeModeratora(
   widz: Widz,

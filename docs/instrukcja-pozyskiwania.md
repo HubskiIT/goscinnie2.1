@@ -70,8 +70,11 @@ O dziale decyduje `kategoria`. Wpisuj dokładnie te slugi.
 `animator`, `fotobudka`, `transport`, `tort`, `zaproszenia`, `florysta`, `inne`
 
 **Imprezy** nie są osobnym wpisem. Są częścią wpisu lokalu. Okazje:
-`andrzejki`, `chrzciny`, `komunia`, `osiemnastka`, `rocznica`, `spotkanie-firmowe`, `stypa`,
-`sylwester`, `urodziny`, `wesele`, `wigilia-firmowa`
+`andrzejki`, `chrzciny`, `karnawal`, `komunia`, `osiemnastka`, `rocznica`, `spotkanie-firmowe`, `stypa`,
+`sylwester`, `urodziny`, `walentynki`, `wesele`, `wigilia-firmowa`
+
+Kolejną imprezę lokalu, który **już jest w katalogu**, dodaje osobny skrypt:
+`scripts/import-imprez.ts`. Format pliku i użycie opisuje jego nagłówek.
 
 Okazji `inna` import nie przyjmuje.
 
