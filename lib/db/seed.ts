@@ -1236,6 +1236,20 @@ export async function zasiej(): Promise<void> {
         adultsOnly: false,
       },
       {
+        // Wycofana przez lokal: wiersz jest, na stronie i w panelu go nie ma.
+        companyId: firmaAktywna.id,
+        slug: "zasiew-impreza-wycofana",
+        name: "Bal odwołany",
+        eventTypeId: okazjaSylwester.id,
+        eventDate: dzien(zaMiesiac),
+        startsAt: "20:00",
+        endsAt: null,
+        ticketPrice: null,
+        description: "Zapowiedź, którą lokal wycofał przed terminem.",
+        adultsOnly: false,
+        withdrawnAt: new Date(),
+      },
+      {
         companyId: firmaAktywna.id,
         slug: "zasiew-impreza-oczekujaca",
         name: "Potańcówka w stodole",
@@ -1284,7 +1298,8 @@ export async function zasiej(): Promise<void> {
     ])
     .returning();
 
-  const [imprezaWidoczna, imprezaOczekujaca, imprezaPoDacie, imprezaZPrzejsciem] = wstawioneImprezy;
+  const [imprezaWidoczna, , imprezaOczekujaca, imprezaPoDacie, imprezaZPrzejsciem] =
+    wstawioneImprezy;
   if (!imprezaWidoczna || !imprezaOczekujaca || !imprezaPoDacie || !imprezaZPrzejsciem) {
     throw new Error("Zasiew: nie wstawiono kompletu imprez.");
   }
@@ -1502,6 +1517,7 @@ export async function zasiej(): Promise<void> {
       companyId: niedawne.id,
       email: "kontakt@zaproszenie-niedawne.przyklad.pl",
       temat: "Profil „Sala Zaproszona Niedawno” w Gościnnie czeka na odbiór",
+      zgoda: "Zasiew: zgoda z rozmowy telefonicznej",
       wyslalUserId: moderator.id,
       wyslanoO: terazZaproszenia,
     },

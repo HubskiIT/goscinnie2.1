@@ -17,12 +17,15 @@
  * — czyli dziurę na karcie w katalogu. Tak zostaje najwyżej plik bez wiersza,
  * czyli bajty, których nikt nie zobaczy.
  */
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { widzZZadania } from "@/lib/auth/widz";
 import { pobierzSzkicFirmy } from "@/lib/db/queries/kreator";
 import { dodajZdjecie, pobierzZdjeciaFirmy, usunZdjecie } from "@/lib/db/queries/zdjecia";
 import type { StanFormularza } from "@/lib/formularze";
+import { odswiezKatalog } from "@/lib/odswiez-katalog";
 import { KONTAKT_EMAIL } from "@/lib/serwis";
 import { daneUsunieciaZdjecia, kluczWysylki } from "@/lib/validators/zdjecia";
 import { MAKS_MEGABAJTOW, MAKS_ZDJEC } from "@/lib/zdjecia/granice";
@@ -73,7 +76,16 @@ export async function dodajZdjecieFirmy(
   const widz = await widzZZadania(await headers());
   if (widz.rodzaj === "anonim") redirect("/logowanie");
 
-  const szkic = await pobierzSzkicFirmy(widz);
+  /*
+   * Zdjęcie imprezy idzie do tej firmy, której imprezy pokazuje panel.
+   * O tym, czy impreza jest jej, rozstrzyga zapytanie.
+   */
+  const impreza = z.uuid().safeParse(dane.get("impreza"));
+  const eventId = impreza.success ? impreza.data : null;
+  const szkic =
+    eventId !== null && widz.rodzaj === "firma"
+      ? { id: widz.companyId }
+      : await pobierzSzkicFirmy(widz);
   if (!szkic) return blad("Nie znaleziono Twojej firmy. Zacznij od pierwszego kroku kreatora.");
 
   const obrobione = await przygotujZdjecie(Buffer.from(await plik.arrayBuffer()), plik.type);
@@ -93,12 +105,17 @@ export async function dodajZdjecieFirmy(
     );
   }
 
-  const zapis = await dodajZdjecie(widz, szkic.id, {
-    sciezka,
-    szerokosc: obrobione.zdjecie.szerokosc,
-    wysokosc: obrobione.zdjecie.wysokosc,
-    kluczWysylki: klucz.data,
-  });
+  const zapis = await dodajZdjecie(
+    widz,
+    szkic.id,
+    {
+      sciezka,
+      szerokosc: obrobione.zdjecie.szerokosc,
+      wysokosc: obrobione.zdjecie.wysokosc,
+      kluczWysylki: klucz.data,
+    },
+    eventId,
+  );
 
   if (!zapis.ok) {
     if (zapis.powod === "limit-zdjec") {
@@ -107,6 +124,8 @@ export async function dodajZdjecieFirmy(
     return blad("Nie masz prawa zmieniać zdjęć tej firmy.");
   }
 
+  odswiezKatalog();
+  if (eventId !== null) revalidatePath("/panel/imprezy");
   return { status: "zapisano" };
 }
 
@@ -123,12 +142,17 @@ export async function usunZdjecieFirmy(
   const widz = await widzZZadania(await headers());
   if (widz.rodzaj === "anonim") redirect("/logowanie");
 
-  const szkic = await pobierzSzkicFirmy(widz);
+  const szkic =
+    dane.get("zImprezy") === "1" && widz.rodzaj === "firma"
+      ? { id: widz.companyId }
+      : await pobierzSzkicFirmy(widz);
   if (!szkic) return blad("Nie znaleziono Twojej firmy.");
 
   const wynik = await usunZdjecie(widz, szkic.id, wejscie.data.zdjecieId);
   if (!wynik.ok) return blad("Nie udało się usunąć tego zdjęcia.");
 
+  odswiezKatalog();
+  revalidatePath("/panel/imprezy");
   return { status: "zapisano" };
 }
 

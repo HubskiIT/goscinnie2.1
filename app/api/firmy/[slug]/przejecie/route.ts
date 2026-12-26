@@ -13,6 +13,7 @@ import { NextResponse } from "next/server";
 import { odpowiedzNaOdmowe } from "@/lib/api/odmowy";
 import { widzZZadania } from "@/lib/auth/widz";
 import { zglosPrzejecie } from "@/lib/db/queries/firmy";
+import { zawiadomModeratora } from "@/lib/poczta/zawiadom-moderatora";
 import { daneZgloszenia } from "@/lib/validators/profil";
 
 export async function POST(
@@ -41,6 +42,8 @@ export async function POST(
     const widz = await widzZZadania(zadanie.headers);
     const wynik = await zglosPrzejecie(widz, slug, dane.data.uzasadnienie);
     if (!wynik.ok) return odpowiedzNaOdmowe(wynik.powod);
+
+    await zawiadomModeratora("przejecie");
 
     return NextResponse.json(
       {

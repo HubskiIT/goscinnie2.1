@@ -99,5 +99,11 @@ export function krokPoczatkowy(
   if (trafiony !== undefined && trafiony <= osiagalny && trafiony >= minimalny) {
     return trafiony;
   }
+  /*
+   * Opublikowany profil otwiera się na treści i zdjęciach. Firma po przejęciu
+   * nie ma NIP-u, więc wznawianie „od pierwszego braku” lądowało w kroku
+   * czwartym, a to, po co przyszła, leżało krok wcześniej.
+   */
+  if (szkic?.opublikowany && osiagalny > 3) return 3;
   return osiagalny;
 }

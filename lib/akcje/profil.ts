@@ -29,7 +29,9 @@ import {
 } from "@/lib/db/queries/kreator";
 import { zapiszSzczegolyLokalu, zapiszSzczegolyUslugodawcy } from "@/lib/db/queries/szczegoly";
 import type { StanFormularza } from "@/lib/formularze";
+import { odswiezKatalog } from "@/lib/odswiez-katalog";
 import type { PowodOdmowy, Widz } from "@/lib/permissions";
+import { zawiadomModeratora } from "@/lib/poczta/zawiadom-moderatora";
 import { DARMOWY_DOSTEP_DO, PLATNOSCI_WLACZONE } from "@/lib/serwis";
 import {
   daneKategorii,
@@ -37,7 +39,13 @@ import {
   daneOpisu,
   daneWeryfikacji,
 } from "@/lib/validators/kreator";
-import { listaWCenie, szczegolyLokalu, szczegolyUslugodawcy } from "@/lib/validators/szczegoly";
+import {
+  brakiLokalu,
+  brakiUslugodawcy,
+  listaWCenie,
+  szczegolyLokalu,
+  szczegolyUslugodawcy,
+} from "@/lib/validators/szczegoly";
 
 type WynikWalidacji<T> = { ok: true; dane: T } | { ok: false; stan: StanFormularza };
 
@@ -148,6 +156,7 @@ export async function zapiszKrokOpis(
   const wynik = await zapiszOpisSzkicu(widz, szkic.companyId, wejscie.dane);
   if (!wynik.ok) return odmowa(wynik.powod);
 
+  odswiezKatalog();
   return { status: "zapisano" };
 }
 
@@ -199,6 +208,7 @@ export async function zapiszKrokDaneKontaktowe(
   const wynik = await zapiszWeryfikacjeSzkicu(widz, szkic.companyId, wejscie.dane);
   if (!wynik.ok) return odmowa(wynik.powod);
 
+  odswiezKatalog();
   return { status: "zapisano" };
 }
 
@@ -260,10 +270,31 @@ export async function wyslijDoZatwierdzenia(
   const payuDziala = Boolean(process.env.PAYU_CLIENT_ID && process.env.PAYU_CLIENT_SECRET);
   if (PLATNOSCI_WLACZONE && payuDziala) redirect("/panel/wybierz-plan");
 
+  const szkic = await pobierzSzkicFirmy(widz);
   const wynik = await opublikujSzkic(widz, gotowosc.dane.companyId, DARMOWY_DOSTEP_DO);
   if (!wynik.ok) return odmowa(wynik.powod);
 
+  // Poprawka opublikowanego profilu też tędy idzie, a o niej nie piszemy.
+  if (szkic?.status !== "active") await zawiadomModeratora("nowa-firma");
+  odswiezKatalog();
+
   redirect("/panel?opublikowano=1");
+}
+
+/**
+ * Przed pierwszą publikacją braki mówimy już w kroku piątym, a nie dopiero
+ * po kliknięciu „Opublikuj profil”. Odpowiedzi są w tym momencie zapisane.
+ * Opublikowanej firmy nic tu nie zatrzymuje.
+ */
+async function brakiPrzedPublikacja(widz: Widz, braki: string[]): Promise<StanFormularza | null> {
+  if (braki.length === 0) return null;
+  const szkic = await pobierzSzkicFirmy(widz);
+  if (szkic?.status === "active") return null;
+  return {
+    status: "bledy",
+    bledy: { _: [`Zapisane. Do publikacji brakuje jeszcze: ${braki.join(", ")}.`] },
+    wartosci: {},
+  };
 }
 
 /**
@@ -289,7 +320,8 @@ export async function zapiszKrokSzczegolowLokalu(
   const wynik = await zapiszSzczegolyLokalu(widz, szkic.companyId, wejscie.dane);
   if (!wynik.ok) return odmowa(wynik.powod);
 
-  return { status: "zapisano" };
+  odswiezKatalog();
+  return (await brakiPrzedPublikacja(widz, brakiLokalu(wejscie.dane))) ?? { status: "zapisano" };
 }
 
 /** Krok 5: szczegóły usługodawcy, razem z listą „co jest w cenie”. */
@@ -326,7 +358,9 @@ export async function zapiszKrokSzczegolowUslugodawcy(
   const wynik = await zapiszSzczegolyUslugodawcy(widz, szkic.companyId, wejscie.dane, pozycje.data);
   if (!wynik.ok) return odmowa(wynik.powod);
 
-  return { status: "zapisano" };
+  odswiezKatalog();
+  const braki = brakiUslugodawcy(wejscie.dane, pozycje.data.length);
+  return (await brakiPrzedPublikacja(widz, braki)) ?? { status: "zapisano" };
 }
 
 export async function dodajWolnyTermin(

@@ -31,6 +31,7 @@ import {
 import { pobierzDopasowaneFirmyDoZlecenia } from "@/lib/db/queries/requests";
 import { dodajZdjecieModeratora } from "@/lib/db/queries/zdjecia";
 import { bledyZod, type StanFormularza } from "@/lib/formularze";
+import { odswiezKatalog } from "@/lib/odswiez-katalog";
 import { pobierzNadawce } from "@/lib/poczta";
 import { decyzjaModeracjiWpisu, noweZlecenieDlaFirmy } from "@/lib/poczta/szablony";
 import { KONTAKT_EMAIL } from "@/lib/serwis";
@@ -76,6 +77,7 @@ export async function rozstrzygnijZgloszenie(
   }
 
   const wpis = rozstrzygniete.dane;
+  odswiezKatalog();
   revalidatePath("/moderacja");
 
   const adresat = await pobierzAdresataDecyzji(widz, wpis.subjectKind, wpis.subjectId);
@@ -415,6 +417,7 @@ export async function rozstrzygnijPrzejecieAkcja(
     // Awaria poczty nie cofa decyzji.
   }
 
+  odswiezKatalog();
   revalidatePath("/moderacja");
   revalidatePath("/lokale");
   revalidatePath("/uslugodawcy");

@@ -270,6 +270,7 @@ const KOLUMNY = {
     join event_types et on et.id = e.event_type_id
     where e.company_id = ${companies.id}
       and e.event_date >= current_date
+      and e.withdrawn_at is null
       and exists (
         select 1 from moderation_submissions ms
         where ms.subject_kind = 'event' and ms.subject_id = e.id and ms.status = 'approved'
@@ -521,6 +522,7 @@ export async function pobierzFirmyKatalogu(
         select 1 from events e2
         where e2.company_id = ${companies.id}
           and e2.event_date >= current_date
+          and e2.withdrawn_at is null
           and e2.ticket_price is not null
       ))`,
       asc(companies.name),

@@ -233,13 +233,14 @@ export async function pobierzKolejke(widz: Widz): Promise<WynikModeracji<Pozycja
         data: events.eventDate,
         lokal: companies.name,
         opis: events.description,
+        wycofana: events.withdrawnAt,
       })
       .from(events)
       .innerJoin(companies, eq(companies.id, events.companyId))
       .where(inArray(events.id, idImprez));
     for (const wiersz of wiersze) {
       imprezy.set(wiersz.id, {
-        nazwa: wiersz.nazwa,
+        nazwa: wiersz.wycofana ? `Wycofana przez lokal: ${wiersz.nazwa}` : wiersz.nazwa,
         slug: wiersz.slug,
         data: wiersz.data,
         lokal: wiersz.lokal,

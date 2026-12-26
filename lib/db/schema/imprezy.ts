@@ -1,4 +1,14 @@
-import { boolean, date, index, integer, pgTable, text, time, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  pgTable,
+  text,
+  time,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { companies, eventTypes } from "./katalog";
 import { znacznikiCzasu } from "./typy";
 
@@ -64,6 +74,9 @@ export const events = pgTable(
 
     description: text("description").notNull(),
     adultsOnly: boolean("adults_only").notNull().default(false),
+
+    /** Lokal wycofał zapowiedź. Wiersz zostaje (zasada 5), znika z list. */
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
 
     ...znacznikiCzasu,
   },
