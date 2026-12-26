@@ -1,5 +1,15 @@
 import { sql } from "drizzle-orm";
-import { boolean, date, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { companies } from "./katalog";
 import { users } from "./tozsamosc";
 import { znacznikiCzasu } from "./typy";
@@ -25,6 +35,11 @@ export const inquiries = pgTable(
     odbiorcaPowiadomienia: text("odbiorca_powiadomienia"),
     powiadomionoFirmeO: timestamp("powiadomiono_firme_o", { withTimezone: true }),
     bladPowiadomienia: text("blad_powiadomienia"),
+    /** Numer listu w Resend. Po nim webhook doręczeń znajduje zapytanie. */
+    idWiadomosciPoczty: text("id_wiadomosci_poczty"),
+    doreczonoFirmieO: timestamp("doreczono_firmie_o", { withTimezone: true }),
+    odbitoO: timestamp("odbito_o", { withTimezone: true }),
+    powodOdbicia: text("powod_odbicia"),
     ...znacznikiCzasu,
   },
   (t) => [
@@ -33,6 +48,9 @@ export const inquiries = pgTable(
     index("inquiries_niepowiadomione_idx")
       .on(t.createdAt)
       .where(sql`${t.bladPowiadomienia} is not null`),
+    uniqueIndex("inquiries_id_wiadomosci_poczty_idx")
+      .on(t.idWiadomosciPoczty)
+      .where(sql`${t.idWiadomosciPoczty} is not null`),
   ],
 );
 

@@ -246,7 +246,7 @@ export async function utworzZapytaniaZbiorcze(
 }
 
 export type WynikWysylkiPowiadomienia =
-  | { ok: true; odbiorca: string }
+  | { ok: true; odbiorca: string; idListu: string | null }
   | { ok: false; odbiorca: string; blad: string };
 
 /**
@@ -281,6 +281,14 @@ export async function zapiszWynikPowiadomieniaFirmy(
             odbiorcaPowiadomienia: wynik.odbiorca,
             powiadomionoFirmeO: teraz,
             bladPowiadomienia: null,
+            /*
+             * Nowy list ma własny los. Doręczenie albo odbicie poprzedniego
+             * nic o nim nie mówi, więc zaczynamy od czystego stanu.
+             */
+            idWiadomosciPoczty: wynik.idListu,
+            doreczonoFirmieO: null,
+            odbitoO: null,
+            powodOdbicia: null,
             updatedAt: teraz,
           }
         : {
@@ -293,6 +301,54 @@ export async function zapiszWynikPowiadomieniaFirmy(
     .where(eq(inquiries.id, zapytanieId));
 
   return { ok: true, dane: true };
+}
+
+export type LosListu =
+  | { rodzaj: "doreczony" }
+  | {
+      rodzaj: "odbity";
+      powod: string;
+    };
+
+/**
+ * Zapisuje, co stało się z listem do firmy po przyjęciu go przez Resend.
+ *
+ * Zwraca `false`, gdy numeru listu nie zna żadne zapytanie. To codzienność,
+ * a nie błąd: Resend zgłasza też kody logowania i listy do klientów.
+ *
+ * Odbicie wygrywa z doręczeniem. Serwer poczty potrafi przyjąć list, a dopiero
+ * potem go odrzucić, i zdarzenia mogą dotrzeć do nas w dowolnej kolejności.
+ */
+export async function zapiszLosListuDoFirmy(
+  widz: Widz,
+  idListu: string,
+  los: LosListu,
+): Promise<Wynik<boolean>> {
+  const rozstrzygniecie = mozeModerowac(widz);
+  if (!rozstrzygniecie.wolno) return { ok: false, powod: rozstrzygniecie.powod };
+
+  const teraz = new Date();
+  const zmienione = await db
+    .update(inquiries)
+    .set(
+      los.rodzaj === "doreczony"
+        ? { doreczonoFirmieO: teraz, updatedAt: teraz }
+        : {
+            doreczonoFirmieO: null,
+            odbitoO: teraz,
+            powodOdbicia: los.powod.slice(0, 1000) || "Serwer poczty nie podał powodu.",
+            updatedAt: teraz,
+          },
+    )
+    .where(
+      and(
+        eq(inquiries.idWiadomosciPoczty, idListu),
+        los.rodzaj === "doreczony" ? isNull(inquiries.odbitoO) : undefined,
+      ),
+    )
+    .returning({ id: inquiries.id });
+
+  return { ok: true, dane: zmienione.length > 0 };
 }
 
 type SurowyWierszZapytania = Omit<WiadomoscWIdoku, "wiadomosciCzatu">;

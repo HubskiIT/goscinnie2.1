@@ -159,6 +159,7 @@ export async function wyslijZapytanieDoFirmy(
       await zapiszWynikPowiadomieniaFirmy(widz, zapis.dane.id, {
         ok: true,
         odbiorca: zapis.dane.wlascicielEmail,
+        idListu: wynikFirmy.value.id,
       });
     } else {
       const powod = tekstBledu(wynikFirmy.reason);
@@ -276,6 +277,7 @@ export async function wyslijZapytanieZbiorcze(
         await zapiszWynikPowiadomieniaFirmy(widz, wpis.id, {
           ok: true,
           odbiorca: wpis.wlascicielEmail,
+          idListu: rezultat.value.id,
         });
       } else {
         console.error(
