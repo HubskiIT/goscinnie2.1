@@ -7,20 +7,29 @@
  * stronami nie jest przeładowaniem: przeglądarka nie rysuje własnego paska
  * ładowania. Bez granicy Suspense router czekał w ciszy na całą odpowiedź,
  * a człowiek widział niezmieniony ekran i klikał drugi raz. Ten sam problem
- * panel rozwiązał wcześniej własnym `loading.tsx`, część publiczna go nie
- * miała.
+ * panel rozwiązał wcześniej własnym `loading.tsx`.
  *
  * Drugi zysk: Next pobiera z wyprzedzeniem stronę widoczną w linku aż do tej
  * granicy, więc szkielet pojawia się natychmiast po kliknięciu, a treść
  * dopływa za nim.
  *
+ * GDZIE WOLNO GO PODPIĄĆ
+ *
+ * Tylko w `loading.tsx`, pod którym żadna strona nie woła `notFound()`. Granica
+ * Suspense wysyła nagłówki odpowiedzi od razu, ze statusem 200, więc późniejsze
+ * `notFound()` pokazuje „Nie ma takiej strony” z kodem 200 (miękkie 404).
+ * Dlatego nie ma wspólnego `app/(publiczne)/loading.tsx`, tylko osobny plik
+ * przy każdej trasie statycznej, a tam, gdzie obok strony leży `[parametr]`,
+ * strona i szkielet siedzą w grupie `(lista)` albo `(start)`. Pilnuje tego
+ * `tests/miekkie-404.test.ts`.
+ *
  * KSZTAŁT
  *
- * Ogólny, bo ten sam plik obsługuje listy, profile i strony imprez:
- * nagłówek z tytułem, a pod nim siatka kart. Kolor `linen`, nie miodowy:
- * miodowy oznacza fakty i działania, nigdy brak (docs/tokeny.md, zasada 2).
+ * Ogólny, bo ten sam komponent obsługuje listy i strony formularzy: nagłówek
+ * z tytułem, a pod nim siatka kart. Kolor `linen`, nie miodowy: miodowy
+ * oznacza fakty i działania, nigdy brak (docs/tokeny.md, zasada 2).
  */
-export default function Wczytywanie() {
+export function SzkieletStrony() {
   return (
     <main className="w-full max-w-[1440px] mx-auto px-6 sm:px-12 md:px-[130px] pt-10 pb-20 bg-[#FBF7F4] text-[#241C2B]">
       <p role="status" className="sr-only">
