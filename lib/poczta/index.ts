@@ -50,7 +50,7 @@ export async function pobierzNadawce(
       throw new BladWysylki({
         komunikat:
           "Brak RESEND_API_KEY na produkcji. Bez niego kody i linki z maili nie docierają " +
-          "do ludzi. Ustaw zmienną w Vercel, patrz README.",
+          "do ludzi. Ustaw zmienną w usłudze na Railwayu, patrz README.",
         klasyfikacja: { rodzaj: "konfiguracja", kodResend: null, zaleznyOdOdbiorcy: false },
       });
     }

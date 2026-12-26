@@ -43,7 +43,7 @@ Dwa lokale weszły bez imprezy: w pliku źródłowym jej nie miały. Sprawdzono 
   - `SUPABASE_KLUCZ_SERWISOWY`: klucz `sb_secret_...`, nie `sb_publishable_...`.
 - Adres e-mail konta z rolą `moderator`. Zapytaj właściciela. Nie szukaj go w bazie.
 - Nie resetuj hasła bazy. Poprzednio reset wyłączył stronę do czasu podmiany zmiennych
-  (`DATABASE_URL`, `DATABASE_URL_MIGRACJE`) na Vercel i ponownego wdrożenia.
+  (`DATABASE_URL`, `DATABASE_URL_MIGRACJE`) w usłudze na Railwayu i ponownego wdrożenia.
 
 ## 4. Kolejność pracy
 
