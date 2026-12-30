@@ -414,6 +414,7 @@ describe("odbiorca zapytania o profil firmy", () => {
     await zapiszWynikPowiadomieniaFirmy(widzKlient, udane.dane.id, {
       ok: true,
       odbiorca: udane.dane.wlascicielEmail,
+      idListu: null,
     });
     await zapiszWynikPowiadomieniaFirmy(widzKlient, zOdpowiedzia.dane.id, {
       ok: false,
@@ -439,6 +440,7 @@ describe("odbiorca zapytania o profil firmy", () => {
     // Po udanym ponowieniu zapytanie wypada z kolejki ponowień, a błąd znika.
     await zapiszWynikPowiadomieniaFirmy(widzMod, nieudane.dane.id, {
       ok: true,
+      idListu: null,
       odbiorca: nieudane.dane.wlascicielEmail,
     });
 

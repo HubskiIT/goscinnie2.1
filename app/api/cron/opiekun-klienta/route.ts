@@ -8,9 +8,12 @@
  *   1. Wygasza przeterminowane zlecenia (`open` -> `expired`).
  *   2. Przy zapytaniach bez odpowiedzi > 24h wysyła przypomnienie do lokalu
  *      oraz proponuje klientowi 1-klikowe wystawienie zlecenia na giełdzie.
- *   3. Przy otwartych zleceniach z 0 ofert > 24h automatycznie poszerza
+ *      Gdy list do lokalu się odbił, pisze tylko do klienta.
+ *   3. Gdy żaden z zapytanych lokali nie odpowie w 48h (albo list się odbije),
+ *      wysyła klientowi do trzech podobnych lokali z okolicy.
+ *   4. Przy otwartych zleceniach z 0 ofert > 24h automatycznie poszerza
  *      zasięg poszukiwań z 35 km do 65 km i powiadamia kolejne firmy oraz klienta.
- *   4. Przy zleceniach z ofertami czekającymi > 72h bez wyboru krótkiej listy
+ *   5. Przy zleceniach z ofertami czekającymi > 72h bez wyboru krótkiej listy
  *      wysyła klientowi podsumowanie z najniższą wyceną i linkiem do porównania.
  *
  * Każde zdarzenie jest rejestrowane w `automation_events` (`event_key` UNIQUE),
@@ -23,6 +26,7 @@ import { adresAplikacji } from "@/lib/adres";
 import { widzZZadania } from "@/lib/auth/widz";
 import {
   pobierzFirmyWPoszerzonymPasie,
+  pobierzKlientowBezOdpowiedzi,
   pobierzNiepowiadomioneZapytaniaDoPonowienia,
   pobierzZapytaniaBezOdpowiedziDoEskalacji,
   pobierzZleceniaBezOfertDoPoszerzenia,
@@ -31,7 +35,7 @@ import {
   zarezerwujZdarzenieAutomatyzacji,
 } from "@/lib/db/queries/automatyzacja";
 import { zapiszWynikPowiadomieniaFirmy } from "@/lib/db/queries/zapytania";
-import { adresDodajZlecenieZKontekstem } from "@/lib/kontekst-klienta";
+import { adresDodajZlecenieZKontekstem, adresProfiluZKontekstem } from "@/lib/kontekst-klienta";
 import { mozeModerowac, type Widz } from "@/lib/permissions";
 import { pobierzNadawce } from "@/lib/poczta";
 import { celOdpowiedziNaZapytanie } from "@/lib/poczta/odpowiedzi";
@@ -40,6 +44,7 @@ import {
   noweZapytanieDlaFirmy,
   noweZapytanieDlaNieprzejetejFirmy,
   noweZlecenieDlaFirmy,
+  podobneLokaleDlaKlienta,
   poszerzonoZasiegZleceniaDlaKlienta,
   przypomnienieOOfertachDlaKlienta,
   przypomnienieOZapytaniuDlaFirmy,
@@ -102,6 +107,7 @@ export async function GET(zadanie: Request): Promise<NextResponse> {
   const wygaszone = await wygasPrzeterminowaneZlecenia(WIDZ_CRON);
   let ponowioneZapytania = 0;
   let eskalowaneZapytania = 0;
+  let podobneLokale = 0;
   let poszerzoneZlecenia = 0;
   let przypomnianeOferty = 0;
 
@@ -110,7 +116,7 @@ export async function GET(zadanie: Request): Promise<NextResponse> {
     for (const zap of niepowiadomione.dane) {
       const cel = celOdpowiedziNaZapytanie(zap.id, zap.emailKlienta);
       try {
-        await nadawca.wyslij(
+        const list = await nadawca.wyslij(
           zap.nieprzejetyProfil
             ? noweZapytanieDlaNieprzejetejFirmy({
                 do: zap.wlascicielEmail,
@@ -143,6 +149,7 @@ export async function GET(zadanie: Request): Promise<NextResponse> {
         await zapiszWynikPowiadomieniaFirmy(WIDZ_CRON, zap.id, {
           ok: true,
           odbiorca: zap.wlascicielEmail,
+          idListu: list.id,
         });
         ponowioneZapytania += 1;
       } catch (blad) {
@@ -177,45 +184,85 @@ export async function GET(zadanie: Request): Promise<NextResponse> {
       });
       const cel = celOdpowiedziNaZapytanie(zap.id, zap.emailKlienta);
 
-      const wyniki = await Promise.allSettled([
-        nadawca.wyslij(
-          zap.nieprzejetyProfil
-            ? noweZapytanieDlaNieprzejetejFirmy({
-                do: zap.wlascicielEmail,
-                replyTo: cel.replyTo,
-                odpowiedzPrzezSerwis: cel.przezSerwis,
-                zapytanieId: zap.id,
-                nazwaFirmy: zap.nazwaFirmy,
-                imieKlienta: zap.imieKlienta,
-                emailKlienta: zap.emailKlienta,
-                telefonKlienta: zap.telefonKlienta,
-                dataWydarzenia: zap.dataWydarzenia,
-                liczbaOsob: zap.liczbaOsob,
-                wiadomosc: zap.wiadomosc,
-                adresWizytowki: `${baza}/f/${zap.firmaSlug}`,
-                adresPrzejecia: `${baza}${trasaPrzejecia(zap.firmaSlug)}`,
-              })
-            : przypomnienieOZapytaniuDlaFirmy({
-                do: zap.wlascicielEmail,
-                nazwaFirmy: zap.nazwaFirmy,
-                imieKlienta: zap.imieKlienta,
-                adresWiadomosci: `${baza}/wiadomosci`,
-              }),
-        ),
-        nadawca.wyslij(
+      /*
+       * Odbity adres pomijamy: drugi list wróci tak samo, a każde odbicie
+       * obniża ocenę naszej domeny u dostawców poczty.
+       */
+      if (!zap.odbite) {
+        const listDoFirmy = zap.nieprzejetyProfil
+          ? noweZapytanieDlaNieprzejetejFirmy({
+              do: zap.wlascicielEmail,
+              replyTo: cel.replyTo,
+              odpowiedzPrzezSerwis: cel.przezSerwis,
+              zapytanieId: zap.id,
+              nazwaFirmy: zap.nazwaFirmy,
+              imieKlienta: zap.imieKlienta,
+              emailKlienta: zap.emailKlienta,
+              telefonKlienta: zap.telefonKlienta,
+              dataWydarzenia: zap.dataWydarzenia,
+              liczbaOsob: zap.liczbaOsob,
+              wiadomosc: zap.wiadomosc,
+              adresWizytowki: `${baza}/f/${zap.firmaSlug}`,
+              adresPrzejecia: `${baza}${trasaPrzejecia(zap.firmaSlug)}`,
+            })
+          : przypomnienieOZapytaniuDlaFirmy({
+              do: zap.wlascicielEmail,
+              nazwaFirmy: zap.nazwaFirmy,
+              imieKlienta: zap.imieKlienta,
+              adresWiadomosci: `${baza}/wiadomosci`,
+            });
+        try {
+          const list = await nadawca.wyslij(listDoFirmy);
+          await zapiszWynikPowiadomieniaFirmy(WIDZ_CRON, zap.id, {
+            ok: true,
+            odbiorca: zap.wlascicielEmail,
+            idListu: list.id,
+          });
+        } catch (blad) {
+          // Bez zapisu w bazie: pierwszy list wyszedł, więc nie ma czego ponawiać.
+          console.error(`Przypomnienie 24h dla zapytania ${zap.id} do firmy nie wyszło:`, blad);
+        }
+      }
+
+      try {
+        await nadawca.wyslij(
           eskalacjaZapytaniaNaGieldeDlaKlienta({
             do: zap.emailKlienta,
             nazwaFirmy: zap.nazwaFirmy,
             adresDodajZlecenie: `${baza}${sciezkaZlecenia}`,
           }),
-        ),
-      ]);
-      for (const w of wyniki) {
-        if (w.status === "rejected") {
-          console.error(`Eskalacja 24h dla zapytania ${zap.id} zwróciła błąd wysyłki:`, w.reason);
-        }
+        );
+      } catch (blad) {
+        console.error(`Eskalacja 24h dla zapytania ${zap.id} do klienta nie wyszła:`, blad);
       }
       eskalowaneZapytania += 1;
+    }
+  }
+
+  const bezOdpowiedzi = await pobierzKlientowBezOdpowiedzi(WIDZ_CRON);
+  if (bezOdpowiedzi.ok) {
+    for (const klient of bezOdpowiedzi.dane) {
+      const rezerwacja = await zarezerwujZdarzenieAutomatyzacji(WIDZ_CRON, klient.kluczZdarzenia);
+      if (!rezerwacja.ok || !rezerwacja.dane) continue;
+
+      const kontekst = { termin: klient.dataWydarzenia, goscie: klient.liczbaOsob };
+      try {
+        await nadawca.wyslij(
+          podobneLokaleDlaKlienta({
+            do: klient.emailKlienta,
+            nazwaFirmy: klient.nazwaFirmy,
+            lokale: klient.podobne.map((lokal) => ({
+              nazwa: lokal.nazwa,
+              miejscowosc: lokal.miejscowosc,
+              adres: `${baza}${adresProfiluZKontekstem(lokal.slug, kontekst)}`,
+            })),
+            adresDodajZlecenie: `${baza}${adresDodajZlecenieZKontekstem(kontekst)}`,
+          }),
+        );
+        podobneLokale += 1;
+      } catch (blad) {
+        console.error(`Podobne lokale (${klient.kluczZdarzenia}) nie wyszły do klienta:`, blad);
+      }
     }
   }
 
@@ -297,6 +344,7 @@ export async function GET(zadanie: Request): Promise<NextResponse> {
     wygaszoneZlecenia: wygaszone.ok ? wygaszone.dane : 0,
     ponowioneZapytania,
     eskalowaneZapytania,
+    podobneLokale,
     poszerzoneZlecenia,
     przypomnianeOferty,
   });

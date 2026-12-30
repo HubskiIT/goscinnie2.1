@@ -111,11 +111,20 @@ describe("adres nadawcy", () => {
 describe("odmowy Resend docierają do wywołującego jako BladWysylki", () => {
   const email = { do: "ktos@przyklad.pl", temat: "Temat", html: "<p>treść</p>" };
 
-  it("nie rzuca, gdy Resend przyjął wiadomość", async () => {
+  it("oddaje numer listu, gdy Resend przyjął wiadomość", async () => {
     const nadawca = new ResendNadawca("re_testowy", undefined, odpowiedz(200, '{"id":"abc"}'));
 
-    await expect(nadawca.wyslij(email)).resolves.toBeUndefined();
+    await expect(nadawca.wyslij(email)).resolves.toEqual({ id: "abc" });
   });
+
+  it.each(["", "{}", "<html>"])(
+    "przyjęty list z nieczytelną odpowiedzią %j nie jest błędem",
+    async (cialo) => {
+      const nadawca = new ResendNadawca("re_testowy", undefined, odpowiedz(200, cialo));
+
+      await expect(nadawca.wyslij(email)).resolves.toEqual({ id: null });
+    },
+  );
 
   it("niezweryfikowana domena wraca jako konfiguracja niezależna od odbiorcy", async () => {
     const cialo = JSON.stringify({

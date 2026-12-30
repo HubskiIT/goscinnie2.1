@@ -595,6 +595,43 @@ export function eskalacjaZapytaniaNaGieldeDlaKlienta(dane: {
   };
 }
 
+export function podobneLokaleDlaKlienta(dane: {
+  do: string;
+  nazwaFirmy: string;
+  lokale: readonly { nazwa: string; miejscowosc: string; adres: string }[];
+  adresDodajZlecenie: string;
+}): Email {
+  const pozycje = dane.lokale
+    .map(
+      (lokal) => `
+          <li style="margin: 0 0 12px 0;">
+            <a href="${bezpiecznyHtml(lokal.adres)}" style="color: #241C2B; font-weight: bold;">${bezpiecznyHtml(lokal.nazwa)}</a>,
+            ${bezpiecznyHtml(lokal.miejscowosc)}
+          </li>`,
+    )
+    .join("");
+
+  return {
+    do: dane.do,
+    temat: `„${dane.nazwaFirmy}” nie odpowiada? Zobacz podobne miejsca w okolicy | Gościnnie`,
+    html: ramkaWiadomosci(
+      "Podobne miejsca, które możesz zapytać od razu",
+      `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 18px 0;">
+          Obiekt <strong>${bezpiecznyHtml(dane.nazwaFirmy)}</strong> nadal nie odpowiedział na Twoje zapytanie.
+          Żeby termin nie uciekł, wybraliśmy najbliższe podobne lokale. Data i liczba gości są już wpisane w odnośnikach.
+        </p>
+        <ul style="font-size: 16px; line-height: 1.6; margin: 0 0 18px 0; padding-left: 20px;">${pozycje}
+        </ul>
+        <p style="font-size: 16px; line-height: 1.6; margin: 0;">
+          Wolisz, żeby lokale odezwały się same?
+          <a href="${bezpiecznyHtml(dane.adresDodajZlecenie)}" style="color: #241C2B; font-weight: bold;">Wystaw bezpłatne zlecenie</a>.
+        </p>
+      `,
+    ),
+  };
+}
+
 export function poszerzonoZasiegZleceniaDlaKlienta(dane: {
   do: string;
   okazja: string;

@@ -15,7 +15,7 @@ import {
   utworzZlecenie,
 } from "@/lib/db/queries/requests";
 import { bledyZod, type StanFormularza } from "@/lib/formularze";
-import { pobierzNadawce } from "@/lib/poczta";
+import { type PrzyjetyList, pobierzNadawce } from "@/lib/poczta";
 import { noweZlecenieDlaFirmy, potwierdzenieZleceniaDlaKlienta } from "@/lib/poczta/szablony";
 import { TRASY } from "@/lib/trasy";
 import { daneNowegoZlecenia } from "@/lib/validators/zlecenia";
@@ -63,7 +63,7 @@ export async function dodajZlecenie(
 
   try {
     const nadawca = await pobierzNadawce();
-    const wysylki: Promise<void>[] = [];
+    const wysylki: Promise<PrzyjetyList>[] = [];
 
     if (zapis.dane.autorEmail) {
       wysylki.push(

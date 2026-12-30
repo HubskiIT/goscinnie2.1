@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { adresAplikacji } from "@/lib/adres";
-import { zapiszOdpowiedzFirmyZMaila } from "@/lib/db/queries/zapytania";
+import { zapiszLosListuDoFirmy, zapiszOdpowiedzFirmyZMaila } from "@/lib/db/queries/zapytania";
 import type { Widz } from "@/lib/permissions";
 import { pobierzNadawce } from "@/lib/poczta";
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/lib/poczta/odpowiedzi";
 import { odpowiedzNaZapytanieDlaKlienta } from "@/lib/poczta/szablony";
 import { KONTAKT_EMAIL } from "@/lib/serwis";
+import { zdarzenieDoreczenia } from "@/lib/validators/poczta";
 
 /**
  * Webhook odbioru poczty z Resend (`POST /api/webhooks/resend-inbound`).
@@ -18,6 +19,9 @@ import { KONTAKT_EMAIL } from "@/lib/serwis";
  * Kiedy nieprzejęta firma z katalogu odpowie bezpośrednio na powiadomienie e-mail
  * (adres `zapytanie+<uuid>@<RESEND_INBOUND_DOMENA>`), ten endpoint zapisuje jej
  * odpowiedź w wątku klienta na Gościnnie i wysyła klientowi powiadomienie.
+ *
+ * Ten sam adres przyjmuje zdarzenia `email.delivered` i `email.bounced`, czyli
+ * los naszych listów do firm. Trzeba je zaznaczyć przy webhooku w panelu Resend.
  */
 const WIDZ_WEBHOOK: Widz = {
   rodzaj: "moderator",
@@ -111,6 +115,18 @@ export async function POST(request: NextRequest) {
     zdarzenie = JSON.parse(suroweCialo) as ZdarzenieResendInbound;
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const los = zdarzenieDoreczenia.safeParse(zdarzenie);
+  if (los.success) {
+    const zapisLosu = await zapiszLosListuDoFirmy(
+      WIDZ_WEBHOOK,
+      los.data.data.email_id,
+      los.data.type === "email.delivered"
+        ? { rodzaj: "doreczony" }
+        : { rodzaj: "odbity", powod: los.data.data.bounce?.message ?? "" },
+    );
+    return NextResponse.json({ status: "ok", zapisano: zapisLosu.ok && zapisLosu.dane });
   }
 
   if (zdarzenie.type !== "email.received" || !zdarzenie.data) {

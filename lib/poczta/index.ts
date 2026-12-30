@@ -11,8 +11,13 @@ export interface Email {
   replyTo?: string;
 }
 
+/** Potwierdzenie przyjęcia listu. `id` jest puste, gdy dostawca go nie nadaje. */
+export interface PrzyjetyList {
+  id: string | null;
+}
+
 export interface Nadawca {
-  wyslij(email: Email): Promise<void>;
+  wyslij(email: Email): Promise<PrzyjetyList>;
 }
 
 /**

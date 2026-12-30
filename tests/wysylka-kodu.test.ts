@@ -21,7 +21,7 @@ import { db } from "@/lib/db";
 import { accounts, sessions, verifications } from "@/lib/db/schema/sesje";
 import { users } from "@/lib/db/schema/tozsamosc";
 import { STAN_POCZATKOWY, type StanFormularza } from "@/lib/formularze";
-import type { Email, Nadawca } from "@/lib/poczta";
+import type { Email, Nadawca, PrzyjetyList } from "@/lib/poczta";
 import { BladWysylki } from "@/lib/poczta/bledy";
 
 vi.mock("next/headers", () => ({
@@ -51,14 +51,15 @@ function adres(co: string): string {
 class NadawcaZapisujacy implements Nadawca {
   wyslane: Email[] = [];
 
-  async wyslij(email: Email): Promise<void> {
+  async wyslij(email: Email): Promise<PrzyjetyList> {
     this.wyslane.push(email);
+    return { id: null };
   }
 }
 
 /** Nadawca, który odmawia tak, jak odmawia Resend przy zepsutej konfiguracji. */
 class NadawcaOdmawiajacy implements Nadawca {
-  async wyslij(): Promise<void> {
+  async wyslij(): Promise<PrzyjetyList> {
     throw new BladWysylki({
       komunikat: "Resend API zwróciło 403",
       klasyfikacja: {
