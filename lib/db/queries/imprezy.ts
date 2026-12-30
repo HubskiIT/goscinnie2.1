@@ -56,6 +56,8 @@ export type ImprezaPubliczna = {
    */
   cenaUOrganizatora: boolean;
   opis: string;
+  /** Menu zwykłym tekstem, `null` gdy organizator go nie podał. */
+  menu: string | null;
   dlaDoroslych: boolean;
   lokal: {
     slug: string;
@@ -71,7 +73,14 @@ export type ImprezaPubliczna = {
    * zdjęć: pokazujemy salę, w której się odbędzie. Pusta lista znaczy,
    * że lokal nie dodał żadnego.
    */
-  zdjecia: string[];
+  zdjecia: ZdjecieImprezy[];
+};
+
+/** Zdjęcie z wymiarami, żeby strona znała jego proporcje przed pobraniem pliku. */
+export type ZdjecieImprezy = {
+  adres: string;
+  szerokosc: number;
+  wysokosc: number;
 };
 
 export type KryteriaImprez = {
@@ -152,17 +161,20 @@ const ZDJEC_IMPREZY = 3;
  * zwielokrotniłoby wiersz imprezy, a osobne zapytanie na imprezę znaczyłoby
  * tyle zapytań, ile kafelków w zapowiedziach.
  */
-const sciezkiZdjecImprezy = sql<string[]>`coalesce((
-  select array_agg(z.path order by z.lokalu, z.position)
+const zdjeciaImprezy = sql<WierszZdjecia[]>`coalesce((
+  select json_agg(
+    json_build_object('sciezka', z.path, 'szerokosc', z.width, 'wysokosc', z.height)
+    order by z.lokalu, z.position
+  )
   from (
-    select p.path, p.position, p.event_id is null as lokalu
+    select p.path, p.position, p.width, p.height, p.event_id is null as lokalu
     from company_photos p
     where p.company_id = ${companies.id} and p.archived_at is null
       and (p.event_id is null or p.event_id = ${events.id})
     order by lokalu asc, p.position asc
     limit ${sql.raw(String(ZDJEC_IMPREZY))}
   ) z
-), '{}')`;
+), '[]'::json)`;
 
 /**
  * Czy lokal podał adres swojej strony.
@@ -221,13 +233,14 @@ export async function pobierzImprezy(
       cenaBiletuGrosze: events.ticketPrice,
       cenaUOrganizatora,
       opis: events.description,
+      menu: events.menu,
       dlaDoroslych: events.adultsOnly,
       lokalSlug: companies.slug,
       lokalNazwa: companies.name,
       miejscowosc: cities.name,
       miejscowoscSlug: cities.slug,
       powiat: cities.powiat,
-      sciezkiZdjec: sciezkiZdjecImprezy,
+      zdjecia: zdjeciaImprezy,
       lokalMaStrone,
     })
     .from(events)
@@ -267,13 +280,14 @@ export async function pobierzImpreze(widz: Widz, slug: string): Promise<ImprezaP
       cenaBiletuGrosze: events.ticketPrice,
       cenaUOrganizatora,
       opis: events.description,
+      menu: events.menu,
       dlaDoroslych: events.adultsOnly,
       lokalSlug: companies.slug,
       lokalNazwa: companies.name,
       miejscowosc: cities.name,
       miejscowoscSlug: cities.slug,
       powiat: cities.powiat,
-      sciezkiZdjec: sciezkiZdjecImprezy,
+      zdjecia: zdjeciaImprezy,
       lokalMaStrone,
     })
     .from(events)
@@ -317,13 +331,14 @@ export async function pobierzImprezyLokalu(
       cenaBiletuGrosze: events.ticketPrice,
       cenaUOrganizatora,
       opis: events.description,
+      menu: events.menu,
       dlaDoroslych: events.adultsOnly,
       lokalSlug: companies.slug,
       lokalNazwa: companies.name,
       miejscowosc: cities.name,
       miejscowoscSlug: cities.slug,
       powiat: cities.powiat,
-      sciezkiZdjec: sciezkiZdjecImprezy,
+      zdjecia: zdjeciaImprezy,
       lokalMaStrone,
     })
     .from(events)
@@ -415,6 +430,7 @@ export type DaneImprezy = {
   godzinaDo: string | null;
   cenaBiletu: number | null;
   opis: string;
+  menu?: string | null | undefined;
   dlaDoroslych: boolean;
 };
 
@@ -473,6 +489,7 @@ export async function utworzImpreze(
       endsAt: dane.godzinaDo,
       ticketPrice: dane.cenaBiletu,
       description: dane.opis,
+      menu: dane.menu,
       adultsOnly: dane.dlaDoroslych,
     })
     .returning({ id: events.id, slug: events.slug });
@@ -563,6 +580,8 @@ function bezZnakow(tekst: string): string {
     .slice(0, 60);
 }
 
+type WierszZdjecia = { sciezka: string; szerokosc: number; wysokosc: number };
+
 type WierszImprezy = {
   slug: string;
   nazwa: string;
@@ -575,13 +594,14 @@ type WierszImprezy = {
   cenaBiletuGrosze: number | null;
   cenaUOrganizatora: boolean;
   opis: string;
+  menu: string | null;
   dlaDoroslych: boolean;
   lokalSlug: string;
   lokalNazwa: string;
   miejscowosc: string;
   miejscowoscSlug: string;
   powiat: string;
-  sciezkiZdjec: string[];
+  zdjecia: WierszZdjecia[];
   lokalMaStrone: boolean;
 };
 
@@ -598,6 +618,7 @@ function doImprezy(w: WierszImprezy): ImprezaPubliczna {
     cenaBiletuGrosze: w.cenaBiletuGrosze,
     cenaUOrganizatora: w.cenaUOrganizatora,
     opis: w.opis,
+    menu: w.menu,
     dlaDoroslych: w.dlaDoroslych,
     lokal: {
       slug: w.lokalSlug,
@@ -608,9 +629,9 @@ function doImprezy(w: WierszImprezy): ImprezaPubliczna {
       maStrone: w.lokalMaStrone,
     },
     // Adres składamy tu, a nie w bazie, z tego samego powodu co w katalogu.
-    zdjecia: w.sciezkiZdjec.flatMap((sciezka) => {
+    zdjecia: w.zdjecia.flatMap(({ sciezka, szerokosc, wysokosc }) => {
       const adres = adresZdjecia(sciezka);
-      return adres ? [adres] : [];
+      return adres ? [{ adres, szerokosc, wysokosc }] : [];
     }),
   };
 }

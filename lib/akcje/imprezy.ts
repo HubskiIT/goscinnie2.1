@@ -52,6 +52,7 @@ export async function dodajImpreze(
     godzinaDo: wynik.data.godzinaDo,
     cenaBiletu: wynik.data.cenaBiletu,
     opis: wynik.data.opis,
+    menu: wynik.data.menu,
     dlaDoroslych: wynik.data.dlaDoroslych,
   });
 

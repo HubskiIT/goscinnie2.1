@@ -63,6 +63,12 @@ export const events = pgTable(
     ticketPrice: integer("ticket_price"),
 
     description: text("description").notNull(),
+    /**
+     * Menu zwykłym tekstem, w układzie z lib/menu-imprezy.ts. Puste, gdy
+     * organizator go nie podał. Osobno od opisu, bo opis trafia też na
+     * kafelki, a menu tylko na stronę imprezy.
+     */
+    menu: text("menu"),
     adultsOnly: boolean("adults_only").notNull().default(false),
 
     ...znacznikiCzasu,

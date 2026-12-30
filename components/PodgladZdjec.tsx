@@ -179,6 +179,8 @@ interface ZdjecieDoPowiekszeniaProps {
   etykieta: string;
   /** Wymiary przycisku. Zwykle te same co zdjęcia w środku. */
   className?: string;
+  /** Udział w szerokości rzędu, gdy zdjęcie stoi w galerii obok innych. */
+  udzial?: number;
   children: ReactNode;
 }
 
@@ -192,6 +194,7 @@ export function ZdjecieDoPowiekszenia({
   indeks,
   etykieta,
   className = "",
+  udzial,
   children,
 }: ZdjecieDoPowiekszeniaProps) {
   const kontekst = useContext(KontekstPodgladu);
@@ -202,6 +205,7 @@ export function ZdjecieDoPowiekszenia({
       type="button"
       onClick={() => kontekst.otworz(indeks)}
       aria-label={etykieta}
+      style={udzial === undefined ? undefined : { flexGrow: udzial }}
       className={`block p-0 m-0 border-0 bg-transparent cursor-zoom-in w-full ${className}`}
     >
       {children}

@@ -178,7 +178,7 @@ export function MainScreen({
                 >
                   <div className="relative h-[190px] overflow-hidden">
                     <ZdjecieFirmy
-                      adres={impreza.zdjecia[0] ?? null}
+                      adres={impreza.zdjecia[0]?.adres ?? null}
                       nazwaFirmy={impreza.lokal.nazwa}
                       className="absolute inset-0 w-full h-full transition-transform duration-500 group-hover:scale-[1.03]"
                     />

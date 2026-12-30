@@ -116,6 +116,23 @@ describe("tylko lokal dodaje imprezę", () => {
     expect(wynik.dane.slug.length).toBeGreaterThan(0);
   });
 
+  it("lokal zapisuje menu razem z imprezą", async () => {
+    const widz = await widzFirmy(await firmaORodzaju("venue"));
+    const wynik = await utworzImpreze(widz, widz.companyId, {
+      ...nowaImpreza("Test: impreza z menu"),
+      menu: "Desery\nPanna cotta",
+    });
+
+    expect(wynik.ok).toBe(true);
+    if (!wynik.ok) return;
+    UTWORZONE.push(wynik.dane.id);
+    const [zapisana] = await db
+      .select({ menu: events.menu })
+      .from(events)
+      .where(eq(events.id, wynik.dane.id));
+    expect(zapisana?.menu).toBe("Desery\nPanna cotta");
+  });
+
   it("usługodawca dostaje odmowę i nie powstaje żaden wiersz", async () => {
     const widz = await widzFirmy(await firmaORodzaju("service"));
     const przed = await db.select({ id: events.id }).from(events);
@@ -308,6 +325,15 @@ describe("imprezy na profilu lokalu", () => {
   });
 });
 
+describe("menu imprezy", () => {
+  it("strona imprezy dostaje menu z bazy, osobno od opisu", async () => {
+    const impreza = await pobierzImpreze(ANONIM, "zasiew-impreza-widoczna");
+
+    expect(impreza?.menu).toBe("Dania główne\nPieczony dorsz\n\nDesery\nSernik");
+    expect(impreza?.opis).not.toContain("Pieczony dorsz");
+  });
+});
+
 describe("zdjęcia lokalu przy imprezie", () => {
   /*
    * Adres zdjęcia składa się z SUPABASE_URL, którego w testach nie ma.
@@ -329,9 +355,14 @@ describe("zdjęcia lokalu przy imprezie", () => {
 
     // Zasiew: główne (pozycja 0), galeria (1) i zarchiwizowane z pozycją 0.
     expect(impreza.zdjecia).toHaveLength(2);
-    expect(impreza.zdjecia[0]).toContain("0-zasiew-glowne.webp");
-    expect(impreza.zdjecia[1]).toContain("1-zasiew-galeria.webp");
-    expect(impreza.zdjecia.join(" ")).not.toContain("zastapione");
+    expect(impreza.zdjecia[0]?.adres).toContain("0-zasiew-glowne.webp");
+    // Różne wymiary w zasiewie, więc zamiana zdjęć albo osi wyjdzie na jaw.
+    expect(impreza.zdjecia.map((z) => [z.szerokosc, z.wysokosc])).toEqual([
+      [1600, 1200],
+      [1600, 1067],
+    ]);
+    expect(impreza.zdjecia[1]?.adres).toContain("1-zasiew-galeria.webp");
+    expect(impreza.zdjecia.map((z) => z.adres).join(" ")).not.toContain("zastapione");
   });
 
   it("kafelek zapowiedzi dostaje te same zdjęcia co strona imprezy", async () => {
@@ -340,7 +371,7 @@ describe("zdjęcia lokalu przy imprezie", () => {
     const zapowiedzi = await pobierzImprezy(ANONIM, BEZ_FILTROW);
     const kafelek = zapowiedzi.find((i) => i.slug === "zasiew-impreza-widoczna");
 
-    expect(kafelek?.zdjecia[0]).toContain("0-zasiew-glowne.webp");
+    expect(kafelek?.zdjecia[0]?.adres).toContain("0-zasiew-glowne.webp");
   });
 });
 
