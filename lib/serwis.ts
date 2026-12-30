@@ -14,12 +14,13 @@ export const NAZWA = "Gościnnie";
  * wraca jako pretensja przy pierwszej rozmowie. Słabsza obietnica, ale taka,
  * której dotrzymamy.
  *
- * Wzmianka o okolicy Wrocławia tłumaczy przy okazji, dlaczego profil jest pusty:
- * katalog dopiero powstaje, a nie jest zaniedbany.
+ * Drugie zdanie tłumaczy przy okazji, dlaczego profil bywa pusty: katalog
+ * dopiero powstaje, a nie jest zaniedbany. Do grudnia 2026 mówiło o okolicy
+ * Wrocławia i zniechęcało lokale z innych miast, które już w nim były.
  */
 export const CZYM_JESTESMY =
   "Katalog lokali i usługodawców na wesela, komunie, chrzciny i imprezy firmowe. " +
-  "Budujemy go teraz w okolicy Wrocławia.";
+  "Obejmuje całą Polskę i wciąż go budujemy.";
 
 /**
  * Wersja na wąski ekran, jedna linia.

@@ -159,6 +159,12 @@ export function ModeracjaScreen({ pozycje, statystyki, firmy, przejecia }: Moder
           </div>
           <div className="flex flex-wrap gap-3">
             <Link
+              href="/moderacja/zgloszenia-imprez"
+              className="text-[14px] font-semibold text-[#241C2B] bg-white border border-[#D9CCC2] hover:bg-[#F2E9E2] rounded-[12px] px-4 py-2.5 transition-colors"
+            >
+              Zgłoszenia imprez
+            </Link>
+            <Link
               href="/moderacja/pozyskania"
               className="text-[14px] font-semibold text-[#241C2B] bg-white border border-[#D9CCC2] hover:bg-[#F2E9E2] rounded-[12px] px-4 py-2.5 transition-colors"
             >

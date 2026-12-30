@@ -11,7 +11,7 @@
  * a każdy następny — czy jest członkiem **tej** firmy, przez
  * `mozeEdytowacProfil` z lib/permissions.ts. Innej drogi do zapisu nie ma.
  */
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { czyRodzajLokalu } from "@/content/rodzaje-lokali";
 import { db } from "@/lib/db";
 import { pobierzSzczegolyFirmy } from "@/lib/db/queries/szczegoly";
@@ -380,6 +380,39 @@ async function podmienKategorie(companyId: string, categoryId: string): Promise<
         set: { archivedAt: null },
       });
   });
+}
+
+/**
+ * Profil tego samego lokalu, który czeka w katalogu na właściciela.
+ *
+ * Kreator pyta o niego przed założeniem drugiego: lokale z pozyskania mają
+ * gotowe profile, a właściciel zwykle o tym nie wie. Porównujemy nazwę i slug,
+ * bo „Beef & Pepper” i „Beef Pepper” dają ten sam slug przy różnych nazwach.
+ */
+export async function znajdzNieprzejetyProfil(
+  widz: Widz,
+  nazwa: string,
+  cityId: string,
+): Promise<{ nazwa: string; slug: string } | null> {
+  upewnijSieZeGalazUprawnienIstnieje(widz, "znajdzNieprzejetyProfil");
+
+  const [profil] = await db
+    .select({ nazwa: companies.name, slug: companies.slug })
+    .from(companies)
+    .where(
+      and(
+        eq(companies.cityId, cityId),
+        eq(companies.status, "active"),
+        isNull(companies.przejetyO),
+        or(
+          sql`lower(${companies.name}) = ${nazwa.trim().toLowerCase()}`,
+          eq(companies.slug, doSlugu(nazwa)),
+        ),
+      ),
+    )
+    .limit(1);
+
+  return profil ?? null;
 }
 
 export type DaneOpisu = {

@@ -10,6 +10,7 @@ import { PokazKontakt } from "@/components/PokazKontakt";
 import { SaleLokalu } from "@/components/SaleLokalu";
 import { UdostepnijPrzycisk } from "@/components/UdostepnijPrzycisk";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
+import { ZwijanyPanelZapytania } from "@/components/ZwijanyPanelZapytania";
 import { dataDluga, dzienMiesiaca, dzienTygodnia, miesiacSkrot, zlote } from "@/content/format";
 import { pobierzKategorie_ } from "@/content/kategorie";
 import { pobierzOkazje_ } from "@/content/okazje";
@@ -352,9 +353,14 @@ export function ProfilFirmyScreen({
             id="zapytanie"
             className="border border-[#E2D5CA] rounded-[20px] bg-white p-6 scroll-mt-4"
           >
-            <h2 className="m-0 mb-2 font-fraunces font-medium text-[22px]">Zapytaj o termin</h2>
             {przyjmujeZapytania ? (
-              <>
+              <ZwijanyPanelZapytania
+                otwarty={Boolean(
+                  domyslneZapytanie?.dataWydarzenia ||
+                    domyslneZapytanie?.liczbaOsob ||
+                    domyslneZapytanie?.wiadomosc,
+                )}
+              >
                 <p className="m-0 mb-5 text-[15px] leading-[1.6] text-[#6A5C70]">
                   Wyślij bezpłatne zapytanie bezpośrednio do {firma.nazwa}. Zero prowizji.
                 </p>
@@ -373,9 +379,10 @@ export function ProfilFirmyScreen({
                   czyUslugodawca={!rodzajLokalu}
                   wolneTerminy={wolneTerminy}
                 />
-              </>
+              </ZwijanyPanelZapytania>
             ) : (
               <div className="flex flex-col gap-3">
+                <h2 className="m-0 font-fraunces font-medium text-[22px]">Zapytaj o termin</h2>
                 <p className="m-0 text-[15px] leading-[1.6] text-[#6A5C70]">
                   Ten wpis nie ma publicznego adresu e-mail, więc rezerwacje przyjmuje bezpośrednio
                   telefonicznie. Możesz też zebrać oferty od innych obiektów z okolicy.

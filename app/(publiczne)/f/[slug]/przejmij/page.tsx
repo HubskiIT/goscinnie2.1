@@ -55,7 +55,11 @@ export default async function Strona({ params }: { params: Promise<{ slug: strin
       </p>
 
       {profil.widocznosc.wezwanieDoPrzejecia ? (
-        <PrzejmijProfilFormularz slug={slug} nazwaFirmy={profil.nazwa} />
+        <PrzejmijProfilFormularz
+          slug={slug}
+          nazwaFirmy={profil.nazwa}
+          zalogowany={widz.rodzaj !== "anonim"}
+        />
       ) : (
         /*
          * Stan pusty, czyli profil już odebrany albo odbiera go ktoś,

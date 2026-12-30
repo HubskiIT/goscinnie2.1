@@ -11,6 +11,8 @@ export const TRASY = {
   dodajZlecenie: "/dodaj-zlecenie",
   krotkaLista: "/krotka-lista",
   imprezy: "/imprezy",
+  /** Zgłoszenie imprezy bez konta. */
+  zglosImpreze: "/zglos-impreze",
   poradnik: "/poradnik",
   dlaFirm: "/dla-firm",
   cennik: "/cennik",
@@ -61,6 +63,9 @@ export function bezpiecznyPowrot(wartosc: unknown): string | null {
 }
 
 export const firma = (slug: string) => `/f/${slug}`;
+/** Logowanie albo rejestracja klienta z powrotem pod wskazany adres. */
+export const zPowrotem = (trasa: string, powrot: string) =>
+  `${trasa}?powrot=${encodeURIComponent(powrot)}`;
 export const zapytanieDoFirmy = (slug: string) => `/f/${slug}/zapytanie`;
 /** Odbiór profilu przez lokal. Adres z zaproszeń, poza mapą strony i poza indeksem. */
 export const przejecieProfilu = (slug: string) => `/f/${slug}/przejmij`;

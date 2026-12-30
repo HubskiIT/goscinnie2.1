@@ -185,6 +185,21 @@ export async function dodajZdjecie(
   return wstawZdjecieDoBazy(companyId, zdjecie);
 }
 
+/** Plakat do imprezy własnego lokalu. Impreza cudzej firmy to odmowa. */
+export async function dodajPlakatImprezy(
+  widz: Widz,
+  companyId: string,
+  eventId: string,
+  zdjecie: DaneNowegoZdjecia,
+): Promise<
+  { ok: true; dane: { id: string; pozycja: number } } | { ok: false; powod: OdmowaZdjecia }
+> {
+  const dostep = await dostepDoZdjec(widz, companyId);
+  if (!dostep.ok) return { ok: false, powod: "brak-dostepu" };
+
+  return wstawZdjecieDoBazy(companyId, zdjecie, eventId);
+}
+
 /** Dodanie zdjęcia dowolnej firmy przez moderatora. */
 export async function dodajZdjecieModeratora(
   widz: Widz,

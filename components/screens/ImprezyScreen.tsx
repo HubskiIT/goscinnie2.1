@@ -6,6 +6,7 @@ import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { ZwijaneFiltry } from "@/components/ZwijaneFiltry";
 import { CENA_U_ORGANIZATORA, odmiana, WSTEP_WOLNY } from "@/content/format";
 import { type KryteriaImprez, PARAMETRY_IMPREZ } from "@/lib/filtry";
+import { TRASY, zPowrotem } from "@/lib/trasy";
 
 /**
  * Jeden kafelek zapowiedzi, gotowy do narysowania.
@@ -74,6 +75,12 @@ export function ImprezyScreen({ imprezy, wszystkich, adresWiecej, kryteria }: Im
               {wszystkich} {odmiana(wszystkich, "impreza", "imprezy", "imprez")}
             </div>
             <div className="text-[14px] text-[#6A5C70]">w najbliższych trzech miesiącach</div>
+            <Link
+              href={TRASY.zglosImpreze}
+              className="mt-3 inline-block text-[15px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors rounded-[12px] px-5 py-3"
+            >
+              Dodaj swoją imprezę
+            </Link>
           </div>
         </div>
       </section>
@@ -133,10 +140,10 @@ export function ImprezyScreen({ imprezy, wszystkich, adresWiecej, kryteria }: Im
               </Link>
             </p>
             <Link
-              href="/rejestracja-firmy"
+              href={TRASY.zglosImpreze}
               className="inline-block text-[15px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors rounded-[12px] px-6 py-3"
             >
-              Dodaj swój lokal, aby zapowiadać imprezy
+              Dodaj swoją imprezę
             </Link>
           </div>
         ) : null}
@@ -265,10 +272,16 @@ export function ImprezyScreen({ imprezy, wszystkich, adresWiecej, kryteria }: Im
           </div>
           <div>
             <Link
-              href="/panel/imprezy"
+              href={TRASY.zglosImpreze}
               className="inline-block text-[15px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors rounded-[12px] px-6 py-3"
             >
-              Dodaj imprezę w panelu lokalu
+              Zgłoś imprezę bez zakładania konta
+            </Link>
+            <Link
+              href={zPowrotem(TRASY.logowanie, "/panel/imprezy")}
+              className="ml-4 inline-block py-3 text-[15px] font-semibold text-[#8A5405] underline"
+            >
+              Mam konto lokalu
             </Link>
           </div>
         </div>
@@ -283,8 +296,8 @@ export function ImprezyScreen({ imprezy, wszystkich, adresWiecej, kryteria }: Im
                 1
               </span>
               <div className="text-[14px] leading-[1.6] text-[#3E3344]">
-                Wybiera okazję ze słownika i datę z własnego kalendarza. Zajęty termin nie da się
-                wystawić dwa razy.
+                Podaje lokal, datę, godzinę i cenę od osoby albo zaznacza wstęp wolny. Konto nie
+                jest potrzebne.
               </div>
             </div>
             <div className="flex gap-3.5">
@@ -292,8 +305,7 @@ export function ImprezyScreen({ imprezy, wszystkich, adresWiecej, kryteria }: Im
                 2
               </span>
               <div className="text-[14px] leading-[1.6] text-[#3E3344]">
-                Podaje cenę od osoby, liczbę miejsc i co jest w cenie. Bez ceny wpis się nie
-                zapisuje.
+                Opisuje, co jest w cenie, i dołącza plakat oraz menu, jeśli je ma.
               </div>
             </div>
             <div className="flex gap-3.5">
@@ -301,8 +313,8 @@ export function ImprezyScreen({ imprezy, wszystkich, adresWiecej, kryteria }: Im
                 3
               </span>
               <div className="text-[14px] leading-[1.6] text-[#3E3344]">
-                Zapytania o rezerwację wpadają na skrzynkę lokalu. Licznik wolnych miejsc zmienia
-                właściciel, serwis nie pobiera płatności.
+                Sprawdzamy zgłoszenie, publikujemy stronę imprezy i odsyłamy link. Bilety sprzedaje
+                lokal, serwis nie pobiera płatności.
               </div>
             </div>
           </div>

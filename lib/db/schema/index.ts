@@ -16,3 +16,4 @@ export * from "./typy";
 export * from "./wyszukiwania";
 export * from "./zaproszenia";
 export * from "./zapytania";
+export * from "./zgloszenia-imprez";

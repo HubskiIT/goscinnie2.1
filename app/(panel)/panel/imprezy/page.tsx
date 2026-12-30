@@ -6,6 +6,7 @@ import { ImprezyFirmyScreen } from "@/components/screens/ImprezyFirmyScreen";
 import { widzZZadania } from "@/lib/auth/widz";
 import { pobierzImprezyFirmy } from "@/lib/db/queries/imprezy";
 import { mozeModerowac } from "@/lib/permissions";
+import { TRASY } from "@/lib/trasy";
 
 export const metadata: Metadata = {
   title: "Twoje imprezy",
@@ -30,8 +31,8 @@ export default async function Strona() {
     return (
       <StanPusty
         tytul="Dodawanie imprez otwartych"
-        opis="Imprezy otwarte mogą zapowiadać lokale (sale, restauracje, dworki, stodoły). Dodaj swój lokal do katalogu bezpłatnie, aby wystawiać wydarzenia."
-        akcja={{ etykieta: "Dodaj swój lokal", adres: "/rejestracja-firmy" }}
+        opis="Imprezy otwarte mogą zapowiadać lokale (sale, restauracje, dworki, stodoły). Pojedyncze wydarzenie zgłosisz bez zakładania profilu firmy."
+        akcja={{ etykieta: "Zgłoś imprezę", adres: TRASY.zglosImpreze }}
       />
     );
   }

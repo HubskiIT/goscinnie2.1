@@ -26,11 +26,13 @@ import {
   zapiszLokalizacjeSzkicu,
   zapiszOpisSzkicu,
   zapiszWeryfikacjeSzkicu,
+  znajdzNieprzejetyProfil,
 } from "@/lib/db/queries/kreator";
 import { zapiszSzczegolyLokalu, zapiszSzczegolyUslugodawcy } from "@/lib/db/queries/szczegoly";
 import type { StanFormularza } from "@/lib/formularze";
 import type { PowodOdmowy, Widz } from "@/lib/permissions";
 import { DARMOWY_DOSTEP_DO, PLATNOSCI_WLACZONE } from "@/lib/serwis";
+import { przejecieProfilu } from "@/lib/trasy";
 import {
   daneKategorii,
   daneLokalizacji,
@@ -103,10 +105,18 @@ async function widzKreatora(): Promise<Widz> {
  */
 async function szkicAlboOdmowa(
   widz: Widz,
-): Promise<{ ok: true; companyId: string } | { ok: false; stan: StanFormularza }> {
+): Promise<
+  | { ok: true; companyId: string; nazwa: string; opublikowany: boolean }
+  | { ok: false; stan: StanFormularza }
+> {
   const szkic = await pobierzSzkicFirmy(widz);
   if (!szkic) return { ok: false, stan: odmowa("brak-dostepu") };
-  return { ok: true, companyId: szkic.id };
+  return {
+    ok: true,
+    companyId: szkic.id,
+    nazwa: szkic.nazwa,
+    opublikowany: szkic.status !== "draft",
+  };
 }
 
 /** Krok 1: rodzaj ogłoszenia i kategoria. Tu powstaje szkic firmy. */
@@ -167,6 +177,23 @@ export async function zapiszKrokLokalizacja(
   const widz = await widzKreatora();
   const szkic = await szkicAlboOdmowa(widz);
   if (!szkic.ok) return szkic.stan;
+
+  /*
+   * Miejscowość znamy dopiero tutaj, a bez niej nazwa niczego nie rozstrzyga:
+   * „Dworek” jest w kilkunastu miastach. Człowiek może uznać, że to inna
+   * firma, i wtedy formularz wraca z `innaFirma`.
+   */
+  if (!szkic.opublikowany && dane.get("innaFirma") !== "1") {
+    const gotowy = await znajdzNieprzejetyProfil(widz, szkic.nazwa, wejscie.dane.cityId);
+    if (gotowy) {
+      return {
+        status: "informacja",
+        waga: "ostrzezenie",
+        tresc: `Profil „${gotowy.nazwa}” w tej miejscowości już jest w katalogu i czeka na właściciela. Jeśli to Twoja firma, odbierz go zamiast zakładać drugi.`,
+        odnosnik: { tekst: "To moja firma, odbieram profil", adres: przejecieProfilu(gotowy.slug) },
+      };
+    }
+  }
 
   const wynik = await zapiszLokalizacjeSzkicu(widz, szkic.companyId, wejscie.dane.cityId);
 

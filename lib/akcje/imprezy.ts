@@ -17,8 +17,10 @@ import { headers } from "next/headers";
 import { widzZZadania } from "@/lib/auth/widz";
 import { utworzImpreze } from "@/lib/db/queries/imprezy";
 import { zglosDoModeracji } from "@/lib/db/queries/moderacja";
+import { dodajPlakatImprezy } from "@/lib/db/queries/zdjecia";
 import { bledyZod, type StanFormularza } from "@/lib/formularze";
 import { daneNowejImprezy } from "@/lib/validators/imprezy";
+import { POLE_PLAKATU, przyjmijPlakat } from "@/lib/zdjecia/plakat";
 
 export async function dodajImpreze(
   _poprzedni: StanFormularza,
@@ -41,6 +43,11 @@ export async function dodajImpreze(
       waga: "ostrzezenie",
       tresc: "Imprezy dodaje lokal. Zaloguj się na konto firmy, która ją organizuje.",
     };
+  }
+
+  const plakat = await przyjmijPlakat(dane, widz.companyId);
+  if (!plakat.ok) {
+    return { status: "bledy", bledy: { [POLE_PLAKATU]: [plakat.komunikat] }, wartosci: {} };
   }
 
   const zapis = await utworzImpreze(widz, widz.companyId, {
@@ -90,6 +97,13 @@ export async function dodajImpreze(
    * w kolejce wiersz wskazujący w pustkę.
    */
   await zglosDoModeracji(widz, "event", zapis.dane.id);
+
+  if (plakat.plakat) {
+    await dodajPlakatImprezy(widz, widz.companyId, zapis.dane.id, {
+      ...plakat.plakat,
+      kluczWysylki: crypto.randomUUID(),
+    });
+  }
 
   revalidatePath("/panel/imprezy");
   revalidatePath("/imprezy");

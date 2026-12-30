@@ -54,8 +54,7 @@ export function ONasScreen() {
         <p className="m-0 mb-10 text-[19px] leading-[1.6] text-[#3E3344] max-w-[70ch]">
           Gościnnie to polski katalog miejsc i usługodawców na uroczystości oraz giełda zleceń,
           dostępny pod adresem goscinnie.pl. Łączymy osoby organizujące przyjęcie z salami,
-          restauracjami i firmami usługowymi. Katalog obejmuje całą Polskę, a teraz rozbudowujemy go
-          przede wszystkim w okolicy Wrocławia.
+          restauracjami i firmami usługowymi. Katalog obejmuje całą Polskę i wciąż go rozbudowujemy.
         </p>
 
         <div className="grid gap-5 sm:grid-cols-2 mb-11">
