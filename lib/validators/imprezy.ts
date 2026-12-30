@@ -18,6 +18,7 @@ import {
   MIN_ZNAKOW_INNEJ_OKAZJI,
   OKAZJA_INNA,
 } from "@/content/okazje";
+import { MAKS_ZNAKOW_MENU } from "@/lib/menu-imprezy";
 import { kwotaZlotowkiOpcjonalna } from "@/lib/validators/kwoty";
 
 /** Jak daleko w przód wolno zapowiedzieć imprezę. */
@@ -93,6 +94,15 @@ export const daneNowejImprezy = z
       .trim()
       .min(20, "Opisz w kilku zdaniach, co się będzie działo.")
       .max(2000, "Opis jest za długi."),
+
+    /** Nieobowiązkowe. Puste pole znaczy „menu nie podano”, czyli `null`. */
+    menu: z
+      .preprocess((wartosc) => {
+        if (typeof wartosc !== "string") return null;
+        const przyciete = wartosc.trim();
+        return przyciete === "" ? null : przyciete;
+      }, z.string().max(MAKS_ZNAKOW_MENU, "Menu jest za długie.").nullable())
+      .optional(),
 
     dlaDoroslych: z.preprocess((wartosc) => wartosc === "on" || wartosc === "true", z.boolean()),
   })

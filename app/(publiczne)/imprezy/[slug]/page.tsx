@@ -38,6 +38,7 @@ async function znajdz(
         cenaBiletuGrosze: zBazy.cenaBiletuGrosze,
         cenaUOrganizatora: zBazy.cenaUOrganizatora,
         opis: zBazy.opis,
+        menu: zBazy.menu,
         dlaDoroslych: zBazy.dlaDoroslych,
         zdjecia: zBazy.zdjecia,
         przykladowe: false,
@@ -74,6 +75,7 @@ async function znajdz(
       cenaBiletuGrosze: przyklad.cenaBiletuGrosze,
       cenaUOrganizatora: false,
       opis: przyklad.opis,
+      menu: null,
       dlaDoroslych: przyklad.dlaDoroslych,
       zdjecia: [],
       przykladowe: przyklad.przykladowe,
@@ -117,7 +119,7 @@ export default async function Strona({ params }: Props) {
   const adres = adresAplikacji();
   const adresImprezy = new URL(trasaImprezy(slug), adres).toString();
   const adresLokalu = new URL(trasaFirmy(wynik.lokal.slug), adres).toString();
-  const zdjecia = wynik.impreza.zdjecia.filter((z) => z.length > 0);
+  const zdjecia = wynik.impreza.zdjecia.map((z) => z.adres);
   const obrazkiJsonLd =
     zdjecia.length > 0 ? zdjecia : [new URL("/opengraph-image", adres).toString()];
   const { startDate, endDate } = datyWydarzeniaJsonLd(

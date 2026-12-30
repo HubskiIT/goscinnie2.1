@@ -7,7 +7,10 @@ import { PodgladZdjec, ZdjecieDoPowiekszenia } from "@/components/PodgladZdjec";
 import { ZdjecieFirmy } from "@/components/ZdjecieFirmy";
 import { dataDluga, dzienTygodnia, zlote } from "@/content/format";
 import { adresZapytaniaZImprezy } from "@/lib/kontekst-klienta";
+import { czesciMenu } from "@/lib/menu-imprezy";
 import { wyjscie } from "@/lib/trasy";
+import { udzialZdjecia, ukladGalerii, type ZdjecieGalerii } from "@/lib/uklad-galerii";
+
 /**
  * Impreza i jej lokal w zakresie, jakiego potrzebuje ten ekran.
  *
@@ -29,9 +32,11 @@ export type ImprezaDoPokazania = {
   /** Ceny nie znamy: impreza z importu, ogłoszenie nie podało ceny. */
   cenaUOrganizatora: boolean;
   opis: string;
+  /** Menu zwykłym tekstem, w układzie z lib/menu-imprezy.ts. */
+  menu: string | null;
   dlaDoroslych: boolean;
   /** Zdjęcia lokalu, najwyżej trzy. Pusta lista: nagłówek bez zdjęć. */
-  zdjecia: readonly string[];
+  zdjecia: readonly ZdjecieGalerii[];
   przykladowe: boolean;
 };
 
@@ -78,8 +83,13 @@ export function ImprezaScreen({ impreza, lokal, slug }: ImprezaScreenProps) {
       </section>
 
       {/* Main Content Area */}
-      <section className="grow px-6 sm:px-12 md:px-[130px] pt-8 flex flex-col lg:flex-row gap-10 lg:gap-14 items-start pb-16">
-        <main className="grow w-full">
+      {/*
+        Menu stoi w kodzie po rezerwacji, bo na telefonie wszystko idzie jedno
+        pod drugim i długa lista dań spychałaby cenę i przycisk na sam dół.
+        Na szerokim ekranie siatka stawia je pod opisem, obok rezerwacji.
+      */}
+      <section className="grow px-6 sm:px-12 md:px-[130px] pt-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr] gap-x-14 items-start pb-16">
+        <main className="min-w-0">
           <div className="flex items-center gap-3 mb-3.5 flex-wrap">
             <span className="text-[13px] text-[#3F5142] bg-[#E7EDE7] rounded-[8px] px-3 py-1.5 font-medium">
               {impreza.okazja}
@@ -138,7 +148,7 @@ export function ImprezaScreen({ impreza, lokal, slug }: ImprezaScreenProps) {
         </main>
 
         {/* Aside Booking */}
-        <aside className="w-full lg:w-[360px] shrink-0">
+        <aside className="mb-10 lg:mb-0 lg:col-start-2 lg:row-start-1 lg:row-span-2">
           <div className="border border-[#D9CCC2] rounded-[20px] bg-white p-[26px] flex flex-col gap-4 shadow-sm">
             <div>
               {/*
@@ -257,71 +267,114 @@ export function ImprezaScreen({ impreza, lokal, slug }: ImprezaScreenProps) {
             </Link>
           </div>
         </aside>
+
+        <MenuImprezy menu={impreza.menu} />
       </section>
     </div>
   );
 }
 
+/**
+ * Menu imprezy, część po części. Bez menu nie ma nic, także nagłówka:
+ * „brak menu” przy każdej imprezie byłby szumem, a nie informacją.
+ *
+ * Kolumny gazetowe, a nie siatka: części mają bardzo różną długość i w siatce
+ * krótka lista deserów zostawiałaby dziurę obok długiej listy przystawek.
+ */
+function MenuImprezy({ menu }: { menu: string | null }) {
+  const czesci = czesciMenu(menu);
+  if (czesci.length === 0) return null;
+
+  return (
+    <section aria-labelledby="menu-imprezy" className="min-w-0 lg:col-start-1">
+      <h2 id="menu-imprezy" className="m-0 mb-4 font-fraunces font-medium text-[26px]">
+        Menu
+      </h2>
+      <div className="border border-[#E2D5CA] rounded-[20px] bg-white px-6 pt-6 sm:px-8 sm:pt-8 sm:columns-2 gap-10">
+        {czesci.map((czesc) => (
+          <div key={czesc.nazwa} className="break-inside-avoid pb-7">
+            <h3 className="m-0 mb-2 font-fraunces font-medium text-[19px] text-[#8A5405]">
+              {czesc.nazwa}
+            </h3>
+            <ul className="m-0 p-0 list-none">
+              {czesc.pozycje.map((pozycja) => (
+                <li
+                  key={pozycja}
+                  className="py-2 border-b border-[#EFE5DD] last:border-b-0 text-[15px] leading-[1.5] text-[#3E3344]"
+                >
+                  {pozycja}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 interface ZdjeciaImprezyProps {
-  zdjecia: readonly string[];
+  zdjecia: readonly ZdjecieGalerii[];
   nazwaLokalu: string;
 }
 
 /**
- * Nagłówek strony imprezy ze zdjęciami lokalu.
+ * Nagłówek strony imprezy: plakat i zdjęcia lokalu.
  *
- * Wcześniej stały tu trzy kolorowe prostokąty wpisane na sztywno, bo ekran
- * powstał z prototypu. Układ zależy od liczby zdjęć: jedno na całą
- * szerokość, dwa obok siebie, trzy jak w prototypie (duże i dwa małe).
  * Bez zdjęć nagłówka nie ma wcale. Pusty beżowy prostokąt na pierwszym
  * ekranie wyglądał jak niewczytana strona.
  *
- * ZDJĘCIA W CAŁOŚCI, NIE W KADRZE
+ * POLE MA PROPORCJE ZDJĘCIA, A NIE ODWROTNIE
  *
- * Wcześniej nagłówek miał sztywne 300 px wysokości przy pełnej szerokości
- * strony, a zdjęcie wypełniało go przez `object-cover`. Przy proporcjach
- * paska (prawie 4 do 1) z typowego zdjęcia sali zostawał wąski pas sufitu:
- * żyrandole były, stołów i ludzi nie. Teraz zdjęcie główne ma swoje własne
- * proporcje (jak na profilu lokalu), a kolejne stoją pod nim, też w całości.
- * Górna granica wysokości ogranicza tylko miejsce, nie ucina obrazu.
+ * Były tu już dwa podejścia. Sztywny pasek ucinał zdjęcia, a szerokie pole
+ * ze zdjęciem w całości zostawiało po bokach beżowe ramki, najgorsze przy
+ * pionowym plakacie. Teraz szerokość pola wynika z proporcji zdjęcia
+ * (lib/uklad-galerii.ts), więc nie ma czego dopełniać.
+ *
+ * `h-full` z `object-cover` wyrównuje tylko odstępy między zdjęciami, czyli
+ * kilka pikseli. Na telefonie główne stoi na całą szerokość, reszta pod nim.
  */
 function ZdjeciaImprezy({ zdjecia, nazwaLokalu }: ZdjeciaImprezyProps) {
-  if (zdjecia.length === 0) return null;
-
   const [pierwsze, ...pozostale] = zdjecia;
+  if (!pierwsze) return null;
+
+  const uklad = ukladGalerii(zdjecia);
 
   return (
-    <PodgladZdjec zdjecia={zdjecia} nazwa={nazwaLokalu}>
-      <div className="flex flex-col gap-2">
-        {pierwsze ? (
-          <ZdjecieDoPowiekszenia
-            indeks={0}
-            etykieta={`Powiększ zdjęcie 1 z ${zdjecia.length}`}
-            className="block rounded-[16px] overflow-hidden bg-[#F2E9E2]"
-          >
-            <ZdjecieFirmy
-              adres={pierwsze}
-              nazwaFirmy={nazwaLokalu}
-              dopasowanie="cale"
-              className="block w-full h-auto max-h-[620px] mx-auto"
-            />
-          </ZdjecieDoPowiekszenia>
-        ) : null}
+    <PodgladZdjec zdjecia={zdjecia.map((z) => z.adres)} nazwa={nazwaLokalu}>
+      <div className="flex flex-col sm:flex-row gap-2" style={{ maxWidth: uklad.maksSzerokosc }}>
+        <ZdjecieDoPowiekszenia
+          indeks={0}
+          etykieta={`Powiększ zdjęcie 1 z ${zdjecia.length}`}
+          udzial={uklad.udzialGlownego}
+          className="sm:basis-0 min-w-0 rounded-[16px] overflow-hidden"
+        >
+          <ZdjecieFirmy
+            adres={pierwsze.adres}
+            nazwaFirmy={nazwaLokalu}
+            wymiary={pierwsze}
+            className="block w-full h-full"
+          />
+        </ZdjecieDoPowiekszenia>
 
         {pozostale.length > 0 ? (
-          <div className="grid grid-cols-2 gap-2">
-            {pozostale.map((adres, i) => (
+          <div
+            className={`flex gap-2 min-w-0 sm:basis-0 ${uklad.kolumna ? "sm:flex-col" : ""}`}
+            style={{ flexGrow: uklad.udzialReszty }}
+          >
+            {pozostale.map((zdjecie, i) => (
               <ZdjecieDoPowiekszenia
-                key={adres}
+                key={zdjecie.adres}
                 indeks={i + 1}
                 etykieta={`Powiększ zdjęcie ${i + 2} z ${zdjecia.length}`}
-                className="flex items-center justify-center rounded-[12px] overflow-hidden bg-[#F2E9E2]"
+                udzial={udzialZdjecia(zdjecie)}
+                className={`basis-0 min-w-0 rounded-[16px] overflow-hidden ${uklad.kolumna ? "sm:basis-auto sm:grow-0!" : ""}`}
               >
                 <ZdjecieFirmy
-                  adres={adres}
+                  adres={zdjecie.adres}
                   nazwaFirmy={nazwaLokalu}
-                  dopasowanie="cale"
-                  className="block w-full h-auto max-h-[300px]"
+                  wymiary={zdjecie}
+                  className="block w-full h-full"
                 />
               </ZdjecieDoPowiekszenia>
             ))}

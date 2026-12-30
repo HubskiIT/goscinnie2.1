@@ -29,6 +29,7 @@ import type {
   WniosekPrzejeciaDlaModeratora,
 } from "@/lib/db/queries/moderacja";
 import { STAN_POCZATKOWY, wartoscPola } from "@/lib/formularze";
+import { MAKS_ZNAKOW_MENU } from "@/lib/menu-imprezy";
 import { MAKS_ZNAKOW_POWODU } from "@/lib/validators/moderacja";
 
 interface ModeracjaScreenProps {
@@ -1045,6 +1046,26 @@ export function ModeracjaScreen({ pozycje, statystyki, firmy, przejecia }: Moder
                       className={KLASA_POLA}
                     />
                     <BladPola stan={stanImprezy} pole="opis" />
+                  </div>
+
+                  <div>
+                    <label htmlFor="imp-menu" className={KLASA_ETYKIETY}>
+                      Menu (opcjonalnie)
+                    </label>
+                    <p id="imp-menu-podpowiedz" className="m-0 mb-2 text-[13px] text-[#6A5C70]">
+                      Pusta linia rozdziela części. Pierwsza linia części to jej nazwa, każda
+                      następna to jedno danie.
+                    </p>
+                    <textarea
+                      id="imp-menu"
+                      name="menu"
+                      maxLength={MAKS_ZNAKOW_MENU}
+                      rows={4}
+                      defaultValue={wartoscPola(stanImprezy, "menu")}
+                      aria-describedby="imp-menu-podpowiedz"
+                      className={KLASA_POLA}
+                    />
+                    <BladPola stan={stanImprezy} pole="menu" />
                   </div>
 
                   <label className="flex items-center gap-2 text-[14px] cursor-pointer">

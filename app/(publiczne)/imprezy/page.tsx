@@ -52,7 +52,7 @@ function zBazy(impreza: ImprezaPubliczna): PozycjaZapowiedzi {
     time: `${dzienTygodnia(impreza.data)}, ${godziny(impreza.godzinaOd, impreza.godzinaDo)}`,
     tags: impreza.dlaDoroslych ? ["dla dorosłych"] : [],
     price: cena(impreza.cenaBiletuGrosze, impreza.cenaUOrganizatora),
-    zdjecie: impreza.zdjecia[0] ?? null,
+    zdjecie: impreza.zdjecia[0]?.adres ?? null,
     opis: impreza.opis,
     przykladowe: false,
   };

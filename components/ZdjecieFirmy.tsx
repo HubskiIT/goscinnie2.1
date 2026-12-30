@@ -45,6 +45,11 @@ interface ZdjecieFirmyProps {
    * i miniatury galerii. Profil firmy prosi o `cale`.
    */
   dopasowanie?: DopasowanieZdjecia;
+  /**
+   * Wymiary pliku, gdy ekran je zna. Przeglądarka rezerwuje wtedy miejsce
+   * o właściwych proporcjach i strona nie skacze przy wczytywaniu.
+   */
+  wymiary?: { szerokosc: number; wysokosc: number };
 }
 
 export function ZdjecieFirmy({
@@ -52,6 +57,7 @@ export function ZdjecieFirmy({
   nazwaFirmy,
   className,
   dopasowanie = "kadr",
+  wymiary,
 }: ZdjecieFirmyProps) {
   if (!adres) return <div className={`${className} bg-[#E4D9CF]`} />;
 
@@ -61,6 +67,8 @@ export function ZdjecieFirmy({
       src={adres}
       alt={`Zdjęcie: ${nazwaFirmy}`}
       loading="lazy"
+      width={wymiary?.szerokosc}
+      height={wymiary?.wysokosc}
       className={`${className} bg-[#E4D9CF] ${dopasowanie === "cale" ? "object-contain" : "object-cover"}`}
     />
   );

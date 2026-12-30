@@ -426,7 +426,7 @@ describe("plakat należy do imprezy, nie do lokalu", () => {
     process.env.SUPABASE_URL = "https://przyklad.supabase.co";
     try {
       const impreza = await pobierzImpreze(ANONIM, wynik.slugImprezy ?? "");
-      expect(impreza?.zdjecia).toEqual([
+      expect(impreza?.zdjecia.map((z) => z.adres)).toEqual([
         expect.stringContaining(plakat.path),
         expect.stringContaining(sala.path),
       ]);
@@ -463,7 +463,7 @@ describe("plakat należy do imprezy, nie do lokalu", () => {
     try {
       const impreza = await pobierzImpreze(ANONIM, druga.dane.slug);
       expect(impreza?.zdjecia).toHaveLength(1);
-      expect(impreza?.zdjecia.join(" ")).not.toContain(plakat.path);
+      expect(impreza?.zdjecia.map((z) => z.adres).join(" ")).not.toContain(plakat.path);
     } finally {
       delete process.env.SUPABASE_URL;
     }

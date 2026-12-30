@@ -139,6 +139,19 @@ describe("okazja wpisana własnymi słowami", () => {
   });
 });
 
+describe("menu", () => {
+  it("jest nieobowiązkowe, a puste pole znaczy brak menu", () => {
+    expect(sprawdz({}).success).toBe(true);
+    const wynik = sprawdz({ menu: "  \n " });
+    expect(wynik.success && wynik.data.menu).toBeNull();
+  });
+
+  it("odpada powyżej 4000 znaków", () => {
+    expect(sprawdz({ menu: "a".repeat(4000) }).success).toBe(true);
+    expect(sprawdz({ menu: "a".repeat(4001) }).success).toBe(false);
+  });
+});
+
 describe("pole wyboru dla dorosłych", () => {
   it("nieobecne znaczy nie", () => {
     const wynik = sprawdz({});

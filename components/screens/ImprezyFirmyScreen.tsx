@@ -10,6 +10,7 @@ import { MAKS_ZNAKOW_INNEJ_OKAZJI, OKAZJA_INNA, OKAZJE_IMPREZ } from "@/content/
 import { dodajImpreze } from "@/lib/akcje/imprezy";
 import type { ImprezaWPanelu } from "@/lib/db/queries/imprezy";
 import { STAN_POCZATKOWY } from "@/lib/formularze";
+import { MAKS_ZNAKOW_MENU } from "@/lib/menu-imprezy";
 
 interface Props {
   imprezy: readonly ImprezaWPanelu[];
@@ -61,6 +62,7 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
   const [wstep, setWstep] = useState("");
   const [cenaBiletu, setCenaBiletu] = useState("");
   const [opis, setOpis] = useState("");
+  const [menu, setMenu] = useState("");
   const [dlaDoroslych, setDlaDoroslych] = useState(false);
 
   useEffect(() => {
@@ -75,6 +77,7 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
       setWstep("");
       setCenaBiletu("");
       setOpis("");
+      setMenu("");
       setDlaDoroslych(false);
     }
   }, [stan]);
@@ -352,6 +355,29 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
               className={KLASA_POLA}
             />
             <BladPola stan={stan} pole="opis" />
+          </div>
+
+          <div>
+            <label htmlFor="i-menu" className={KLASA_ETYKIETY}>
+              Menu (opcjonalnie)
+            </label>
+            <p id="i-menu-podpowiedz" className="m-0 mb-2 text-[13px] text-[#6A5C70]">
+              Pusta linia rozdziela części. Pierwsza linia części to jej nazwa, każda następna to
+              jedno danie.
+            </p>
+            <textarea
+              id="i-menu"
+              name="menu"
+              rows={6}
+              maxLength={MAKS_ZNAKOW_MENU}
+              value={menu}
+              onChange={(e) => setMenu(e.currentTarget.value)}
+              placeholder={"Dania główne\nDorsz w sosie paprykowym\n\nDesery\nPanna cotta"}
+              aria-invalid={maBlad(stan, "menu")}
+              aria-describedby={maBlad(stan, "menu") ? idBledu("menu") : "i-menu-podpowiedz"}
+              className={KLASA_POLA}
+            />
+            <BladPola stan={stan} pole="menu" />
           </div>
 
           <label className="flex items-center gap-2.5 text-[15px] text-[#3E3344]">

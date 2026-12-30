@@ -1233,6 +1233,7 @@ export async function zasiej(): Promise<void> {
         ticketPrice: 8000,
         description:
           "Koncert zespołu i kolacja w cenie biletu. Sala na sto osób, parking przy obiekcie.",
+        menu: "Dania główne\nPieczony dorsz\n\nDesery\nSernik",
         adultsOnly: false,
       },
       {

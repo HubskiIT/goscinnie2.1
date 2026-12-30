@@ -1030,6 +1030,7 @@ export async function utworzImprezeModeratora(
         endsAt: dane.godzinaDo,
         ticketPrice: dane.cenaBiletu,
         description: dane.opis,
+        menu: dane.menu,
         adultsOnly: dane.dlaDoroslych,
       })
       .returning({ id: events.id, slug: events.slug, nazwa: events.name });

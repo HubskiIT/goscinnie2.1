@@ -395,6 +395,14 @@ wpisu publikuje się normalnie.
 
 ## Obszar: wyżywienie
 
+### `events.menu`
+
+Menu jednej imprezy zwykłym tekstem (migracja 0037), `null` gdy organizator go
+nie podał. Układ opisuje `lib/menu-imprezy.ts`: pusta linia rozdziela części,
+pierwsza linia części to jej nazwa. Osobno od opisu, bo opis pokazujemy też na
+kafelkach i profilu lokalu. To nie jest pakiet menu lokalu: tamten ma cenę od
+osoby i dotyczy przyjęć, a ten jednego wieczoru w cenie biletu.
+
 ### `venue_menu_packages`
 
 Pakiety menu lokalu: `nazwa`, `cena_od_osoby` (w groszach, wymagana),
