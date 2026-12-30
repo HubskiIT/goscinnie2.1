@@ -34,6 +34,7 @@ import * as zapytaniaWyszukiwan from "@/lib/db/queries/wyszukiwania";
 import * as zapytaniaZaproszen from "@/lib/db/queries/zaproszenia";
 import * as zapytaniaZapytan from "@/lib/db/queries/zapytania";
 import * as zapytaniaZdjec from "@/lib/db/queries/zdjecia";
+import * as zapytaniaZgloszenImprez from "@/lib/db/queries/zgloszenia-imprez";
 import { NiezaimplementowanaGalazUprawnien, type Widz } from "@/lib/permissions";
 
 /**
@@ -104,6 +105,7 @@ const MODULY: Array<[string, Record<string, unknown>]> = [
   ["menu", zapytaniaMenu],
   ["wyszukiwania", zapytaniaWyszukiwan],
   ["zaproszenia", zapytaniaZaproszen],
+  ["zgloszenia-imprez", zapytaniaZgloszenImprez],
 ];
 
 function funkcyjneEksporty(): Array<[string, DowolneZapytanie]> {

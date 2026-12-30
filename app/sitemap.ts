@@ -53,6 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     TRASY.zlecenia,
     TRASY.dodajZlecenie,
     TRASY.imprezy,
+    TRASY.zglosImpreze,
     TRASY.dlaFirm,
     ...(PLATNOSCI_WLACZONE ? [TRASY.cennik] : []),
     TRASY.kontakt,

@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { przejecieProfilu, TRASY, zPowrotem } from "@/lib/trasy";
 
 /**
  * Formularz zgłoszenia przejęcia profilu.
@@ -13,9 +15,11 @@ import { useState } from "react";
 export function PrzejmijProfilFormularz({
   slug,
   nazwaFirmy,
+  zalogowany,
 }: {
   slug: string;
   nazwaFirmy: string;
+  zalogowany: boolean;
 }) {
   const [otwarty, setOtwarty] = useState(false);
   const [uzasadnienie, setUzasadnienie] = useState("");
@@ -72,7 +76,26 @@ export function PrzejmijProfilFormularz({
         </p>
       )}
 
-      {!otwarty ? (
+      {!zalogowany ? (
+        /*
+         * Konto klienta, nie firmy: kreator firmy założyłby drugi profil
+         * tego samego lokalu, zamiast przekazać ten, który już jest.
+         */
+        <div className="flex flex-wrap items-center gap-4">
+          <Link
+            href={zPowrotem(TRASY.rejestracjaKlienta, przejecieProfilu(slug))}
+            className="text-[14px] font-bold text-[#241C2B] bg-[#F0A62E] hover:bg-[#e29922] transition-colors rounded-[10px] px-4 py-2.5"
+          >
+            Załóż konto i odbierz profil
+          </Link>
+          <Link
+            href={zPowrotem(TRASY.logowanie, przejecieProfilu(slug))}
+            className="text-[14px] font-semibold text-[#8A5405] underline"
+          >
+            Mam już konto
+          </Link>
+        </div>
+      ) : !otwarty ? (
         <button
           type="button"
           onClick={() => setOtwarty(true)}

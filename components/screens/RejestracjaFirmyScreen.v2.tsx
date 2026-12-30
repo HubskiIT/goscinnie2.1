@@ -288,6 +288,7 @@ export function RejestracjaFirmyScreen({
 
       const lokalizacjaForm = new FormData();
       lokalizacjaForm.append(POLE_CITY_ID, String(dane.get(POLE_CITY_ID) ?? ""));
+      lokalizacjaForm.append("innaFirma", String(dane.get("innaFirma") ?? ""));
 
       const wynikLokalizacji = await zapiszKrokLokalizacja(STAN_POCZATKOWY, lokalizacjaForm);
       setStanKroku(wynikLokalizacji);
@@ -765,6 +766,13 @@ export function RejestracjaFirmyScreen({
 
                 <div className="pt-4">
                   <KomunikatFormularza stan={stanKroku} />
+                  {/* Jedyna informacja w tym kroku: taki profil już czeka w katalogu. */}
+                  {stanKroku.status === "informacja" ? (
+                    <label className="mt-3 flex items-center gap-2.5 text-[14px] text-[#3E3344]">
+                      <input type="checkbox" name="innaFirma" value="1" className="w-4 h-4" />
+                      To inna firma, zakładam nowy profil
+                    </label>
+                  ) : null}
                 </div>
 
                 <div className="mt-8 pt-6 border-t border-[#EFE5DD] flex justify-between">

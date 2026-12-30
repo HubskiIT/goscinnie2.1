@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { BladPola, idBledu, maBlad } from "@/components/BladPola";
 import { KomunikatFormularza } from "@/components/KomunikatFormularza";
+import { PolePlakatu } from "@/components/PolePlakatu";
 import { PytaniaPomocnicze, type PytaniePomocnicze } from "@/components/PytaniaPomocnicze";
 import { dataDluga } from "@/content/format";
 import { MAKS_ZNAKOW_INNEJ_OKAZJI, OKAZJA_INNA, OKAZJE_IMPREZ } from "@/content/okazje";
@@ -378,6 +379,11 @@ export function ImprezyFirmyScreen({ imprezy }: Props) {
               className={KLASA_POLA}
             />
             <BladPola stan={stan} pole="menu" />
+          </div>
+
+          <div>
+            <PolePlakatu id="i-plakat" klasaEtykiety={KLASA_ETYKIETY} klasaPola={KLASA_POLA} />
+            <BladPola stan={stan} pole="plakat" />
           </div>
 
           <label className="flex items-center gap-2.5 text-[15px] text-[#3E3344]">

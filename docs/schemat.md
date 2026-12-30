@@ -395,6 +395,16 @@ wpisu publikuje się normalnie.
 
 ## Obszar: wyżywienie
 
+### `zgloszenia_imprez`
+
+Imprezy przysłane formularzem `/zglos-impreze` bez zakładania konta (migracja
+0038). Zgłaszający podaje lokal własnymi słowami, a firmę z katalogu wskazuje
+moderator przy publikacji, dlatego to nie są wiersze w `events`. `status`
+przechodzi z `nowe` w `opublikowane` albo `odrzucone`, nic nie jest usuwane.
+`email` i `telefon` widzi tylko moderator. Trzy kolumny `plakat_*` są wypełnione
+razem albo wcale, pilnuje tego ograniczenie w bazie. Po publikacji `event_id`
+wskazuje powstałą imprezę, a zgłaszający dostaje mail z linkiem.
+
 ### `events.menu`
 
 Menu jednej imprezy zwykłym tekstem (migracja 0037), `null` gdy organizator go

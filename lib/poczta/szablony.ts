@@ -784,3 +784,77 @@ export function zaproszenieDoPrzejeciaProfilu(dane: {
     ),
   };
 }
+
+/** Powiadomienie dla nas: ktoś zgłosił imprezę formularzem bez konta. */
+export function noweZgloszenieImprezy(dane: {
+  do: string;
+  nazwaLokalu: string;
+  nazwaImprezy: string;
+  data: string;
+  email: string;
+  adresPanelu: string;
+}): Email {
+  return {
+    do: dane.do,
+    replyTo: dane.email,
+    temat: `Zgłoszenie imprezy: ${dane.nazwaImprezy}`,
+    html: ramkaWiadomosci(
+      "Nowe zgłoszenie imprezy",
+      `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 18px 0;">
+          <strong>${bezpiecznyHtml(dane.nazwaImprezy)}</strong>, ${bezpiecznyHtml(dane.nazwaLokalu)},
+          ${bezpiecznyHtml(dane.data)}.<br/>
+          Zgłasza: ${bezpiecznyHtml(dane.email)}
+        </p>
+        <p style="margin: 0;">
+          <a href="${bezpiecznyHtml(dane.adresPanelu)}" style="color: #8A5405;">Sprawdź i opublikuj</a>
+        </p>
+      `,
+    ),
+  };
+}
+
+/**
+ * Odpowiedź dla zgłaszającego po publikacji imprezy.
+ *
+ * Zaproszenie do odbioru profilu tylko wtedy, gdy nikt go jeszcze nie
+ * prowadzi (`adresPrzejecia` puste znaczy „profil ma właściciela”).
+ */
+export function imprezaOpublikowana(dane: {
+  do: string;
+  nazwaImprezy: string;
+  nazwaLokalu: string;
+  adresImprezy: string;
+  adresPrzejecia: string | null;
+}): Email {
+  const odbior = dane.adresPrzejecia
+    ? `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 14px 0;">
+          Lokal ${bezpiecznyHtml(dane.nazwaLokalu)} ma u nas gotowy profil. Mogą go Państwo
+          bezpłatnie odebrać, dodać zdjęcia sali i samodzielnie zapowiadać kolejne wydarzenia.
+        </p>
+        <p style="margin: 0;">
+          <a href="${bezpiecznyHtml(dane.adresPrzejecia)}" style="color: #8A5405;">Odbierz profil lokalu</a>
+        </p>`
+    : "";
+
+  return {
+    do: dane.do,
+    temat: `„${dane.nazwaImprezy}” jest już w zapowiedziach`,
+    html: ramkaWiadomosci(
+      "Impreza jest opublikowana",
+      `
+        <p style="font-size: 16px; line-height: 1.6; margin: 0 0 18px 0;">
+          Dziękujemy za zgłoszenie. Wydarzenie „${bezpiecznyHtml(dane.nazwaImprezy)}” ma już własną stronę.
+        </p>
+        <p style="margin: 0 0 22px 0;">
+          <a href="${bezpiecznyHtml(dane.adresImprezy)}" style="display: inline-block; background: #F0A62E; color: #241C2B; font-weight: bold; text-decoration: none; padding: 12px 22px; border-radius: 10px;">
+            Zobacz stronę imprezy
+          </a>
+        </p>
+        ${odbior}
+      `,
+      "Wiadomość wysłana w odpowiedzi na zgłoszenie imprezy w Gościnnie. Jeśli coś trzeba poprawić, wystarczy odpisać.",
+    ),
+  };
+}

@@ -1876,6 +1876,21 @@ export async function zasiej(): Promise<void> {
     "Filtr udogodnień: /f/lokal-z-noclegiem ma nocleg, /f/lokal-bez-noclegu jawnie go nie ma, " +
       "/f/lokal-bez-szczegolow nie wypełnił szczegółów (stan „nie wiadomo”).",
   );
+  // Zgłoszenie bez konta: lokal z katalogu, którego profil czeka na właściciela.
+  await db.insert(schema.zgloszeniaImprez).values({
+    nazwaLokalu: "Zasiewowy lokal ze zgłoszenia",
+    cityId: firmaAktywna.cityId,
+    email: "organizator@przyklad.pl",
+    nazwa: "Zasiew: impreza zgłoszona bez konta",
+    okazja: "karnawal",
+    data: dzien(zaMiesiac),
+    godzinaOd: "20:00",
+    cenaBiletu: 15000,
+    opis: "Impreza przysłana formularzem bez konta, czeka na decyzję moderatora.",
+    menu: "Desery\nSernik",
+  });
+  console.log("Zgłoszenia imprez: jedno nowe w /moderacja/zgloszenia-imprez.");
+
   console.log(
     "Pozyskania: dwa do publikacji w /moderacja/pozyskania (karczma z imprezą, DJ) i jedno wstrzymane.",
     "Zaproszenia: /moderacja/zaproszenia ma cztery wpisy, po jednym na każdy stan wysyłki (świeży, po wysłaniu, po limicie, po nieudanej próbie). Świeży ma 12 odsłonięć kontaktu, czyli dobry wynik.",
