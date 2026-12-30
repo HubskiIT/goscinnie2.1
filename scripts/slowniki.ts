@@ -8,7 +8,7 @@
  * tylko podstawą działania katalogu.
  *
  * Skrypt jest idempotentny. Uruchomiony dwa razy nie tworzy duplikatów, bo
- * wdrożenie na Vercel wywołuje go przy każdym wypuszczeniu nowej wersji.
+ * `scripts/start-produkcyjny.sh` wywołuje go przy każdym starcie kontenera.
  *
  * Użycie: tsx scripts/slowniki.ts
  */
@@ -212,7 +212,7 @@ export function polacz(): { db: Baza; zamknij: () => Promise<void> } {
   const url = process.env.DATABASE_URL_MIGRACJE ?? process.env.DATABASE_URL;
   if (!url) {
     throw new Error(
-      "Brak DATABASE_URL. Lokalnie: pnpm db:up. Na Vercelu: zmienne projektu. Patrz docs/decyzje/007.",
+      "Brak DATABASE_URL. Lokalnie: pnpm db:up. Na Railwayu: zmienne usługi. Patrz docs/decyzje/012.",
     );
   }
   const klient = postgres(url, { max: 1, prepare: false, onnotice: () => {} });

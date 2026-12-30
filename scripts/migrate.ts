@@ -148,7 +148,7 @@ export async function zamknij(): Promise<void> {
 /*
  * Uruchomienie z wiersza poleceń, nie przy imporcie.
  *
- * Bez tego warunku `await import("./migrate.js")` w `scripts/vercel-build.ts`
+ * Bez tego warunku `await import("./migrate.js")` w dawnym skrypcie budowania
  * przepuszczał cały zestaw migracji już w trakcie importu, a `finally` zamykał
  * połączenie. Wywołanie `wPrzod()` linijkę dalej trafiało na zamkniętego
  * klienta i wdrożenie kończyło się `CONNECTION_ENDED` tuż po ostatniej

@@ -1,8 +1,8 @@
 /**
  * Import `scripts/migrate.ts` nie uruchamia migracji.
  *
- * Reguła wdrożeniowa: `scripts/vercel-build.ts` najpierw importuje runner,
- * a dopiero potem woła `wPrzod()`. Dopóki runner wykonywał migracje w ciele
+ * Kto importuje runner, sam decyduje, kiedy zawołać `wPrzod()`. Dawny skrypt
+ * budowania robił to tuż po imporcie. Dopóki runner wykonywał migracje w ciele
  * modułu, cały zestaw szedł już przy imporcie, `finally` zamykał połączenie,
  * a jawne wywołanie linijkę dalej trafiało na zamkniętego klienta. Wdrożenie
  * kończyło się wtedy `CONNECTION_ENDED` **po** ostatniej udanej migracji,

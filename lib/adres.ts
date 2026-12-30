@@ -2,7 +2,7 @@
  * Adres, pod którym stoi aplikacja.
  *
  * Dlaczego to ma własny plik zamiast jednej linii w sitemapie: wartość
- * wpisuje człowiek ręcznie w panelu Vercela, a `new URL(sciezka, adres)`
+ * wpisuje człowiek ręcznie w panelu dostawcy, a `new URL(sciezka, adres)`
  * wymaga adresu **z protokołem**. Wpisanie „moja-domena.vercel.app” zamiast
  * „https://moja-domena.vercel.app” kończyło się `TypeError: Invalid URL`
  * w trakcie prerenderowania i **wywracało całe wdrożenie**, z komunikatem
@@ -18,8 +18,9 @@ const LOKALNY = "http://localhost:3000";
 /**
  * Adres aplikacji, zawsze z protokołem i zawsze parsowalny przez `new URL`.
  *
- * Kolejność: `APP_URL`, potem adres wdrożenia od Vercela, na końcu localhost.
- * `VERCEL_URL` Vercel podaje **bez protokołu**, co jest dokładnie tym
+ * Kolejność: `APP_URL`, potem `COOLIFY_URL`, potem `VERCEL_URL`, na końcu
+ * localhost. Dwie środkowe to zapas; produkcja stoi na Railwayu.
+ * `VERCEL_URL` przychodzi **bez protokołu**, co jest dokładnie tym
  * przypadkiem, który ta funkcja obsługuje.
  */
 /**
@@ -70,9 +71,9 @@ export function adresAplikacji(srodowisko: SrodowiskoAdresu = process.env): stri
  * `*.vercel.app`. Awaria tego rodzaju nie krzyczy, tylko cicho psuje
  * logowanie na każdej gałęzi.
  *
- * Zapas schodzi więc na `adresAplikacji()`, które zna `VERCEL_URL`, czyli
- * adres nadany przez Vercela temu konkretnemu wdrożeniu. Dzięki temu podgląd
- * działa bez ustawiania czegokolwiek per gałąź, a produkcja, która ma
+ * Zapas schodzi więc na `adresAplikacji()`, które zna też adres nadany
+ * wdrożeniu przez platformę. Dzięki temu takie wdrożenie działa bez
+ * ustawiania czegokolwiek per gałąź, a produkcja, która ma
  * `BETTER_AUTH_URL` wpisane wprost, zachowuje się dokładnie jak dotąd.
  *
  * Pusta wartość traktowana jak brak: zmienna skasowana w panelu do pustego

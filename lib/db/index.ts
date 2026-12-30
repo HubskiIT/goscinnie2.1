@@ -8,8 +8,8 @@ import * as schema from "./schema";
  *
  * Supabase i większość zarządzanych Postgresów wystawia dwa adresy: bezpośredni
  * (port 5432) i przez pulę (port 6543, pgBouncer w trybie transakcyjnym).
- * Na Vercelu trzeba użyć puli, bo każda funkcja bezserwerowa otwiera własne
- * połączenie i baza kończy się limity szybciej, niż zdąży się zorientować.
+ * Aplikacja łączy się przez pulę (`DATABASE_URL`), a migracje bezpośrednio
+ * (`DATABASE_URL_MIGRACJE`), patrz docs/decyzje/012-produkcja-na-railwayu.md.
  *
  * Pula w trybie transakcyjnym **nie obsługuje instrukcji przygotowanych**:
  * połączenie wraca do puli po każdej transakcji, więc przygotowana instrukcja

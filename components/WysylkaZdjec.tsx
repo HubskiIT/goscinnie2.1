@@ -217,9 +217,8 @@ export function WysylkaZdjec({ zdjecia, onZmiana }: WysylkaZdjecProps) {
           {zdjecia.map((zdjecie, numer) => (
             <li key={zdjecie.id} className="relative">
               {/* biome-ignore lint/performance/noImgElement: zdjęcie jest już
-              przeskalowane i w WebP, a `next/image` przepuszczałby je przez
-              optymalizator Vercela, czyli przez płatny limit, za nic. Powód
-              w nagłówku pliku. */}
+              przeskalowane i w WebP, a `next/image` przetwarzałby je drugi
+              raz, kosztem serwera, za nic. Powód w nagłówku pliku. */}
               <img
                 src={zdjecie.adres}
                 alt={numer === 0 ? "Zdjęcie główne firmy" : `Zdjęcie firmy numer ${numer + 1}`}

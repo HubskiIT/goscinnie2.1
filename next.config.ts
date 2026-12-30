@@ -67,11 +67,9 @@ const nextConfig: NextConfig = {
        * Formularz obiecywał 8 MB, więc praktycznie każde zdjęcie z telefonu
        * dostawało 413, a `WysylkaZdjec` nie łapał tego wyjątku i milczał.
        *
-       * Dlaczego akurat 4,5 MB, a nie tyle, ile wynosi MAKS_BAJTOW: Vercel
-       * ucina ciało żądania na 4,5 MB na poziomie infrastruktury i żadna
-       * opcja tego nie podnosi (FUNCTION_PAYLOAD_TOO_LARGE). Wpisanie tu
-       * większej liczby dałoby limit, który działa lokalnie i nie działa na
-       * produkcji, czyli najgorszy rodzaj limitu.
+       * Dlaczego akurat 4,5 MB: tyle wynosiło twarde ograniczenie Vercela,
+       * na którym serwis stał wcześniej. Na Railwayu tę granicę trzymamy sami,
+       * właśnie tutaj.
        *
        * MAKS_BAJTOW w lib/zdjecia/granice.ts jest o pół megabajta niższe
        * i musi takie zostać: różnica to narzut multipart, czyli nagłówki

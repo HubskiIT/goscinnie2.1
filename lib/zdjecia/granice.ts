@@ -22,10 +22,11 @@ export const MAKS_BOK = 1600;
  * Ile plik może ważyć **przed** obróbką.
  *
  * Było tu 8 MB i to była obietnica niemożliwa do spełnienia. Zdjęcie jedzie
- * do akcji serwerowej, a Vercel ucina ciało żądania na 4,5 MB na poziomie
- * infrastruktury, czego nie podnosi żadna opcja. Plik 8 MB nie miał jak
- * dojść: dostawał 413, zanim akcja się zaczęła, więc żadna z odmów
- * w `KOMUNIKAT_ODRZUCENIA` nigdy się dla niego nie pokazywała.
+ * do akcji serwerowej, a ówczesny hosting (Vercel) ucinał ciało żądania na
+ * 4,5 MB. Plik 8 MB nie miał jak dojść: dostawał 413, zanim akcja się
+ * zaczęła, więc żadna z odmów w `KOMUNIKAT_ODRZUCENIA` nigdy się dla niego
+ * nie pokazywała. Produkcja stoi dziś na Railwayu, a granicę trzyma
+ * `bodySizeLimit` w next.config.ts.
  *
  * 4 MB, a nie 4,5 MB, bo razem z bajtami zdjęcia jadą nagłówki części
  * multipart i nazwa pliku. Pół megabajta zapasu zostaje na ten narzut, patrz
